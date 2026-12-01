@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大飞企鹅 · Unity 6 开发架构审核稿</title><style>
+:root{color-scheme:light;--paper:#fbfcf8;--ink:#182e32;--text:#283e41;--sub:#53686a;--accent:#195e5d;--line:#d3dfd9;--pale:#e7f0eb;--hero:#133c41;--focus:#a44619}
+*{box-sizing:border-box}
+html{scroll-padding-top:22px;background:var(--paper)}
+body{margin:0;font:16px/1.85 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--text);background:var(--paper)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:1rem;top:-6rem;z-index:10;padding:.4rem 1rem;background:#fff}.skip:focus{top:.4rem}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.top-inner,.layout{max-width:1470px;padding-inline:clamp(18px,4vw,66px);margin:auto}
+.top-inner{height:61px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+.mark{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--accent);color:#fff;font:22px/1 Arial,sans-serif}
+button{background:#fff;color:var(--ink);border:1px solid #b2c1ba;border-radius:5px;padding:5px 14px;font:14px/1.5 inherit;font-family:inherit;cursor:pointer}
+button:hover{background:var(--pale)}
+.layout{display:grid;grid-template-columns:clamp(194px,17vw,245px) minmax(0,1fr);gap:clamp(26px,4vw,64px);align-items:start;padding-block:32px 80px}
+aside{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;scrollbar-width:thin}
+summary{cursor:pointer;padding:3px 0 10px;font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--accent)}
+nav{padding:1px 7px 7px 0}nav ul{list-style:none;margin:0;padding:0}
+nav a{display:block;border-left:2px solid var(--line);padding:5px 11px;color:var(--sub);font-size:13px;line-height:1.65;text-decoration:none}
+nav a:hover,nav a[aria-current="location"]{background:var(--pale);color:var(--accent);border-color:var(--accent)}
+main{min-width:0}
+.hero{border-radius:8px;background:var(--hero);border-left:5px solid #7daaa0;color:#f7faf6;padding:clamp(24px,3.1vw,45px);margin:0 0 24px}
+.hero h1{margin:0;line-height:1.35;font-size:clamp(29px,3.1vw,47px);font-weight:740;overflow-wrap:anywhere}
+.hero .document-meta{color:#d1e5dd;font-size:14px;line-height:1.7;margin:13px 0 0}.hero .document-meta strong{color:inherit;font-weight:500}
+article>p,article>ul,article>ol,article>blockquote{margin:14px 0}article>h2{margin:40px 0 15px;border-top:2px solid var(--accent);padding-top:20px;color:var(--ink);font-size:clamp(22px,2vw,30px);font-weight:730;line-height:1.45;letter-spacing:.005em}
+article>h3{margin:24px 0 9px;color:var(--ink);font-size:19px;line-height:1.55}
+article>h4{margin:17px 0 7px;color:var(--ink);font-size:16px}
+article p,article li,article td,article th{overflow-wrap:anywhere}
+article ul,article ol{padding-left:1.6em}article li{padding:2px 0}strong{color:var(--ink)}
+blockquote{padding:4px 17px;background:var(--pale);border-left:3px solid #539688}blockquote p{margin:8px 0}
+code,pre{font-family:Consolas,"Cascadia Code","Microsoft YaHei",monospace}
+:not(pre)>code{color:#204d4d;background:#edf2ed;padding:.08em .27em;border-radius:3px;font-size:.94em}
+pre{max-width:100%;margin:14px 0 18px;padding:16px 20px;color:#213d3a;background:#f1f5f0;border:1px solid var(--line);border-left:3px solid #5b9589;border-radius:4px;overflow-x:auto;font-size:14px;line-height:1.65;tab-size:4}
+.table-wrap{margin:16px 0 22px;border:1px solid var(--line);border-radius:6px;overflow:auto;scrollbar-width:thin;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;line-height:1.75}
+thead{background:#e5efea;color:#163d3d}
+th,td{padding:9px 12px;text-align:left;vertical-align:top}
+th{font-weight:700}
+td{border-top:1px solid var(--line)}
+tbody tr:nth-child(even){background:#f7faf6}
+td:first-child{color:#264b49}
+th+th,td+td{border-left:1px solid #e3ebe4}
+hr{border:0;border-top:1px solid var(--line);margin:25px 0}
+@media(max-width:850px){.layout{display:block;padding-top:17px}.top-inner{height:52px}aside{position:static;max-height:none;overflow:visible;margin-bottom:14px}aside details{border:1px solid var(--line);border-radius:6px;background:#fff}aside summary{padding:9px 12px}nav{padding:0 12px 10px;max-height:55vh;overflow:auto}.hero{margin-bottom:16px}article>h2{margin-top:30px}}
+@media(max-width:630px){body{font-size:15px}.top-inner,.layout{padding-inline:15px}.layout{padding-bottom:42px}.hero{padding:22px 16px}.hero h1{font-size:27px}.hero .document-meta{font-size:13px}table{font-size:13px}.columns-2{min-width:370px}.columns-3{min-width:540px}.columns-4,.columns-5,.columns-6{min-width:640px}th,td{padding:8px 9px}pre{padding:12px;font-size:12px}}
+@media screen and (max-width:630px){
+.table-wrap table{min-width:0}.columns-2 tbody td:first-child{min-width:5.2em}
+.table-wrap table:not(.columns-2){display:block}
+.table-wrap table:not(.columns-2) thead{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden}
+.table-wrap table:not(.columns-2) tbody,.table-wrap table:not(.columns-2) tr{display:block}
+.table-wrap table:not(.columns-2) tr+tr{border-top:1px solid var(--line)}
+.table-wrap table:not(.columns-2) td{display:block;padding:6px 11px;border:0}
+.table-wrap table:not(.columns-2) td:first-child{background:var(--pale);font-weight:700;padding-block:8px}
+.table-wrap table:not(.columns-2) td:not(:first-child)::before{content:attr(data-label);display:block;color:var(--sub);font-weight:700;font-size:12px}
+}
+@page{size:auto;margin:15mm}
+@media print{*{print-color-adjust:exact}body,html{background:#fff;color:#182a28;font-size:10pt;line-height:1.55}.top,aside,.skip{display:none!important}.layout,main,article{display:block;max-width:none;width:100%;margin:0;padding:0}.hero{padding:0 0 10pt;border:0;border-radius:0;border-bottom:1.3pt solid #538076;background:#fff;color:#142e31;margin:0 0 10pt}.hero h1{font-size:23pt}.hero .document-meta{font-size:10pt;color:#425e59;margin-top:6pt}article>h2{font-size:15pt;padding-top:7pt;margin:13pt 0 5pt;border-top:1pt solid #799a92}article>h3{margin:8pt 0 4pt;font-size:12pt}article>p,article>ul,article>ol,article>blockquote{margin:5pt 0}h1,h2,h3,h4{break-after:avoid}p,li{orphans:2;widows:2}.table-wrap{display:block;overflow:visible;border:0;border-radius:0;margin:6pt 0}table{min-width:0!important;width:100%;border:1px solid var(--line);font-size:8.6pt}th,td{padding:4pt 5pt}thead{display:table-header-group}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;font-size:8.4pt;padding:6pt 8pt}a{color:inherit}}
+</style></head>
+<body id="top"><a class="skip" href="#main">跳到正文</a><header class="top"><div class="top-inner"><a class="brand" href="#top"><span class="mark" aria-hidden="true">↗</span>大飞企鹅</a><button type="button">打印审核稿</button></div></header>
+<div class="layout"><aside><details open><summary>文档目录</summary><nav aria-label="架构章节"><ul><li><a href="#section-1">1. 研究基线与审核范围</a></li><li><a href="#section-2">2. 功能区怎么划分</a></li><li><a href="#section-3">3. 程序集和场景如何连接</a></li><li><a href="#section-4">4. 运动后端选型</a></li><li><a href="#section-5">5. 模块交接的数据</a></li><li><a href="#section-6">6. 一个固定步，谁先做什么</a></li><li><a href="#section-7">7. 接力、镜头与声音怎样独立工作</a></li><li><a href="#section-8">8. 配置、版本和资源归属</a></li><li><a href="#section-9">9. 怎样验证模块真的解耦</a></li><li><a href="#section-10">10. 审核决定与后续验证顺序</a></li></ul></nav></details></aside>
+<main id="main" aria-labelledby="document-title"><article><header class="hero"><h1 id="document-title">大飞企鹅 · Unity 6 开发架构审核稿</h1>
+<p class="document-meta"><strong>架构提案 v0.1 · 2026-12-02 · 对应玩法稿 v0.2、声音稿 v0.1 · 待审核</strong></p>
+</header><p>一局中，负责带企鹅前进的角色可以换很多次，计分、镜头和风声却必须始终认得同一只企鹅。建议由<strong>运动模块独占主角的位置和速度，接力模块独占持有者及动作编号</strong>。两者在同一步生效，计分和演出读取同一份已提交结果。这样添加一种动物、换一种声音或改一条地形摩擦曲线，各有明确的修改位置。</p>
+<h2 id="section-1">1. 研究基线与审核范围</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="1. 研究基线与审核范围 · 对照表"><table class="columns-2">
+<thead>
+<tr>
+<th scope="col">事项</th>
+<th scope="col">工程核查或决策状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="事项">工程现状</td>
+<td data-label="工程核查或决策状态">编辑器 6000.4.0b9，URP 17.4.0，Input System 1.18.0，Test Framework 1.6.0。固定时间步为 0.02 秒。构建列表里只有 SampleScene，内含透视相机、平行光、全局体积。Assets 中两份 C# 脚本均属于模板说明页。尚无游戏业务程序集、角色预制体或混音器。</td>
+</tr>
+<tr>
+<td data-label="事项">已确定的玩法约束</td>
+<td data-label="工程核查或决策状态">每次争取飞得更远。整趟到达的最远位置计分。开局可挥空，只有开局击飞锁姿态。空中按键只转身体；正向高速仅免除重力；旋转中心最高到画面 70%。地表摩擦、四类角色接力、翻滚与变速风声都属于共用玩法。</td>
+</tr>
+<tr>
+<td data-label="事项">本稿提出的架构</td>
+<td data-label="工程核查或决策状态">四个运行时程序集，一个固定步入口，分开处理成绩、企鹅运动、角色动作和视听表现。建议采用侧视平面运动规则配合 Unity 3D 空间查询。以下名称、接口、资产布局均用于审核。</td>
+</tr>
+<tr>
+<td data-label="事项">证据与限制</td>
+<td data-label="工程核查或决策状态">版本及组件来自仓库的 ProjectVersion.txt、TimeManager.asset、packages-lock.json、构建列表和场景。Unity 能力依据列于相应章节。架构选择是针对本项目的推论；速度上限、检测精度、性能和实际手感均待获准后做原型验证。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>文档分工。</strong> 本 Markdown 是下次迭代读取和修订的架构记录；同版本 HTML 用同一正文生成，供同事离线审核。确认或否决一项提案时，先在这里更新决定、原因和影响，再同步 HTML。玩法细节见仓库的 game-design.md 与 flight-audio.md。</p>
+<h2 id="section-2">2. 功能区怎么划分</h2>
+<p>下面的“拥有”指唯一能修改某项业务数据的地方。功能区按需要一起变化的规则划分；同一程序集内可以有多个功能区。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="2. 功能区怎么划分 · 对照表"><table class="columns-4">
+<thead>
+<tr>
+<th scope="col">功能区</th>
+<th scope="col">独占的数据与职责</th>
+<th scope="col">输入 → 输出</th>
+<th scope="col">典型修改位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="功能区">回合与输入</td>
+<td data-label="独占的数据与职责">本局编号、开始/暂停/结束、已经消费的输入序号；翻译蓄力按下、松手、左右调姿和重来</td>
+<td data-label="输入 → 输出">带时序的玩家意图 → 本步有效命令。锁定资格从运动阶段读取</td>
+<td data-label="典型修改位置">改键位改输入映射；改何时允许重开改回合规则</td>
+</tr>
+<tr>
+<td data-label="功能区">开局击球</td>
+<td data-label="独占的数据与职责">雪人的蓄力进度、棒头轨迹、有效挥棒窗口、同一挥击是否已命中</td>
+<td data-label="输入 → 输出">释放时刻、棒头与身体的接触几何 → 一次出射结果或挥空</td>
+<td data-label="典型修改位置">改蓄力曲线、起挥动作和偏心出射计算</td>
+</tr>
+<tr>
+<td data-label="功能区">企鹅运动</td>
+<td data-label="独占的数据与职责">主角旋转中心 P 的世界位置、速度、姿态、角速度、运动阶段及初击锁时长；统一提交最终位姿</td>
+<td data-label="输入 → 输出">输入、出射结果、地表接触、持有指令 → 一步实际走过的轨迹和运动快照</td>
+<td data-label="典型修改位置">改迎风面积、免重力、限高、接地与离地</td>
+</tr>
+<tr>
+<td data-label="功能区">场地与地表</td>
+<td data-label="独占的数据与职责">地形几何、地表标识、固定动物的位置、相机与运动共享的竖直基准</td>
+<td data-label="输入 → 输出">拟走路径 → 地表命中位置、真实地面法线、材质标识及可能接触的角色</td>
+<td data-label="典型修改位置">改动物间距、滑道形状和冰/雪分布；运动模块按指定材质结算一次摩擦</td>
+</tr>
+<tr>
+<td data-label="功能区">接力与角色</td>
+<td data-label="独占的数据与职责">各角色自身的动作进度、跑动与接取区；接力裁决维护唯一持有者、动作编号与再接取资格</td>
+<td data-label="输入 → 输出">候选接触与角色配置 → 接住、跟随锚点、放手或结束滑行的请求</td>
+<td data-label="典型修改位置">长颈鹿摆头、大象卷鼻、企鹅叠滑、野人抱跑由这里扩展</td>
+</tr>
+<tr>
+<td data-label="功能区">距离与成绩</td>
+<td data-label="独占的数据与职责">本局已到达的最远位置、结算结果；可选保存上局与最佳成绩</td>
+<td data-label="输入 → 输出">各段实际前进的最远点、回合结束 → 本局成绩及比较值</td>
+<td data-label="典型修改位置">改零点、显示精度或纪录保存策略；接力角色无需识别计分规则</td>
+</tr>
+<tr>
+<td data-label="功能区">镜头、角色外观与界面</td>
+<td data-label="独占的数据与职责">镜头前视、视觉插值、受击形变、角色动画、输入与成绩提示</td>
+<td data-label="输入 → 输出">运动快照、接力目标和一次性事实 → 画面</td>
+<td data-label="典型修改位置">调镜头前视、压扁回弹、搞笑表情、显示纪录线</td>
+</tr>
+<tr>
+<td data-label="功能区">音频</td>
+<td data-label="独占的数据与职责">空速变化的滤波历史、翻滚声相位映射、循环声、动作重音与混音</td>
+<td data-label="输入 → 输出">同一运动快照和一次性事实 → 风底、破风、掠风、加减速、地表及角色声</td>
+<td data-label="典型修改位置">换素材、增益、曲线和过渡时间；可独立静音或试听</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>为什么成绩单列。</strong> 如果把距离写在飞行脚本中，野人抱跑就会漏记。如果每只动物自己加里程，接住和松手都可能重复累加。所有方式都报告主角本步实际经过的最远点，成绩只取整局最大值，这两类错误在同一处就能验证。</p>
+<h2 id="section-3">3. 程序集和场景如何连接</h2>
+<p>建议把业务放在 Assets/Qiefei 下，按以下四个目录设置程序集定义。箭头表示<strong>编译时允许引用</strong>。运行时可以通过 Rules 定义的查询接口调用 World 提供的实现。</p>
+<pre><code class="language-text">App   → Rules、World、View
+World → Rules
+View  → Rules
+Rules → 基础 .NET 类型
+</code></pre>
+<div class="table-wrap" tabindex="0" role="region" aria-label="3. 程序集和场景如何连接 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">程序集 / 拟定目录</th>
+<th scope="col">放什么</th>
+<th scope="col">允许看到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="程序集 / 拟定目录">Qiefei.Rules / Rules</td>
+<td data-label="放什么">Run、Launch、Motion、Relay、Distance 功能区，配置值、查询契约和只读结果</td>
+<td data-label="允许看到什么">普通数值、平面坐标与规则类型。建议启用 No Engine References；可用虚拟输入、地面和接力对象运行规则测试。</td>
+</tr>
+<tr>
+<td data-label="程序集 / 拟定目录">Qiefei.World / World</td>
+<td data-label="放什么">场景地形查询、接取区、地表与角色配置资产、角色玩法锚点、运动结果到场景的映射</td>
+<td data-label="允许看到什么">Unity 3D 和 Rules。查询适配器将 Collider 等对象映射为稳定标识和几何数据。</td>
+</tr>
+<tr>
+<td data-label="程序集 / 拟定目录">Qiefei.View / View</td>
+<td data-label="放什么">企鹅模型、动物演出绑定、相机、界面、风声与混音</td>
+<td data-label="允许看到什么">Unity 表现组件和 Rules 的输出类型。所需的世界位置、姿态、地表与角色标识均随快照提供。</td>
+</tr>
+<tr>
+<td data-label="程序集 / 拟定目录">Qiefei.App / App</td>
+<td data-label="放什么">开局场景入口、输入适配、固定步调度、版本配置选择、成绩存取适配</td>
+<td data-label="允许看到什么">显式连接以上三个程序集。这里创建和销毁一局，业务计算各归其功能区。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>场景装配。</strong> 主场景入口引用关卡配置、企鹅玩法根、角色列表、摄像机、界面与声音输出，开局时按稳定角色 ID 配对玩法锚点和演出对象。企鹅玩法根表示 P，模型是可独立形变的子物体。可替换的输入、场地查询、成绩存取才需要跨模块接口；飞行公式、角度和本局最大值可直接用普通类型。首版用场景显式引用和有范围的订阅即可。</p>
+<p><strong>依赖的验收。</strong> 关闭整个 View，预设输入仍可走完一局并算出成绩；移除音频素材不会让 Rules 丢失类型。World 与 View 各自从边界接收数据，程序集引用列表即可检查有无倒置或循环。Unity 会按目录及嵌套的程序集定义确定脚本归属；以后若有编辑器工具，单列 Editor 程序集。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/assembly-definitions-intro.html">Unity 程序集概述</a> · <a href="https://docs.unity3d.com/6000.4/Documentation/Manual/assembly-definitions-referencing.html">程序集引用规则</a></p>
+<h2 id="section-4">4. 运动后端选型</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="4. 运动后端选型 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">候选方案</th>
+<th scope="col">能解决什么</th>
+<th scope="col">本项目要承担的代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="候选方案">3D 动态刚体，限制纵深和非翻滚轴</td>
+<td data-label="能解决什么">求解器负责自然碰撞、反弹、接触摩擦和复杂斜坡；后期如加入可推物件或堆叠会有优势</td>
+<td data-label="本项目要承担的代价">初击速度、条件免重力、精确限高、被接住和指定方向释放都要和求解器交接。每步强写速度会影响碰撞结果；用渲染后的位姿计分会混入插值。</td>
+</tr>
+<tr>
+<td data-label="候选方案"><strong>建议采用：固定步平面运动规则 + Unity 3D 查询</strong></td>
+<td data-label="能解决什么">在 X/Y 平面推进 P 和角度；场地提供接触，规则统一决定接住、摩擦、释放和限高。可以用相同输入单独验证 115 米、瞬时放手和高速免重力</td>
+<td data-label="本项目要承担的代价">需要自己处理薄地形、斜坡接缝、初始重叠、移动目标及单步内多次接触。验证这些情形的成本是首个技术原型的重点。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>选择依据。</strong> 当前要模拟一个主角、若干受控接力动作和按地形调节的滑距。两只企鹅叠滑可作为一个运动组合；长颈鹿嘴、象鼻和野人手上的运动都有明确路径。首版的核心难点是控制权和可调手感。若以后把自由滚落、物件推动、多物体堆叠变成核心玩法，或受限地形原型仍无法稳定处理合法坡面，再用同一组用例对比动态刚体，重审这一决定。两种后端只选一个负责推进主角。<a href="https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Rigidbody-linearVelocity.html">Unity 刚体速度参考</a> · <a href="https://docs.unity3d.com/6000.4/Documentation/Manual/rigidbody-interpolation.html">刚体插值</a></p>
+<p><strong>首选方案的几何约定。</strong> 世界 +X 向前、+Y 向上，绕 Z 轴翻滚。定义躯干中心 C、可调旋转中心 P、棒头接触点 B。用角色局部坐标配置 P 相对 C 的偏移；命中时计算 B→P 的速度方向，用蓄力曲线求速度大小，挥棒切向和偏心程度另给初始角速度。P 与 B 重合的退化情形建议沿挥棒方向出射。体表碰撞代理随身体绕 P 真实转动，压缩、拉长只改外观。内部角速度统一弧度/秒，Inspector 与声音接口需要度/秒时在边界转换一次。</p>
+<p><strong>空中、地面和取景共用的尺度。</strong> 姿态输入改变角速度。阻力读取相对空速和迎风面积，反向作用于速度；免重力只移除重力项，保留现有升降速度。头朝向与空速的进入、退出阈值可分别配置。建议每个场地给出竖直视野底线与高度，P 的上限为底线加 0.70 倍高度；运动与正交镜头共读该值。到线只收掉上升分量，显示效果使用水平前视或模型反馈，任何镜头演出都须维持约定的画面上限。地表提供材质及切线，运动按地表系数扣切向速度，防止一次减速变为倒滑；叠滑时只算底部接触一次。</p>
+<h2 id="section-5">5. 模块交接的数据</h2>
+<p>这是跨区交接所需的最小信息。字段按用途列出，正式 API 命名可在批准后确定。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="5. 模块交接的数据 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">数据 / 调用方向</th>
+<th scope="col">必需字段</th>
+<th scope="col">消费规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="数据 / 调用方向">玩家命令，输入 → 回合</td>
+<td data-label="必需字段">本局号、顺序号、采样时间、蓄力按下/松开、调姿方向</td>
+<td data-label="消费规则">松手是边沿事件，同一步里先按后松也要保序。按住方向是持续状态。暂停期间作废游戏输入，恢复时重采持续状态。<a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.18/manual/Actions.html">Input System 1.18 输入动作</a></td>
+</tr>
+<tr>
+<td data-label="数据 / 调用方向">场地查询，运动 ↔ 场地</td>
+<td data-label="必需字段">本步起止姿态、时间段、碰撞代理 → 命中进度、位置、法线、地表或角色 ID</td>
+<td data-label="消费规则">规则能用简单直线地面替换 Unity 查询。每次返回可比较的候选，排序与裁决在规则侧。</td>
+</tr>
+<tr>
+<td data-label="数据 / 调用方向">击飞或释放，击球/接力 → 运动</td>
+<td data-label="必需字段">来源、动作编号、生效时刻、出口 P、世界线速度、角速度、离地或贴地</td>
+<td data-label="消费规则">野人跑速如需继承，由释放方一次合成世界速度。运动端按结果接手，只有初次棒击附控制锁。</td>
+</tr>
+<tr>
+<td data-label="数据 / 调用方向">本步结果，运动 → 成绩/表现</td>
+<td data-label="必需字段">本局号、步号、P 与身体姿态、线速度、角速度、相对空速、迎风面积、接触面、阶段、持有者、目标及其锚点</td>
+<td data-label="消费规则">插值用前后两份快照。成绩另读本步实际轨迹的最大 X，哪怕中途到达最远点又退回也能记住。</td>
+</tr>
+<tr>
+<td data-label="数据 / 调用方向">离散事实，规则 → 演出</td>
+<td data-label="必需字段">本局号、步号、步内序号、事件类型、角色或材质、位置、强度</td>
+<td data-label="消费规则">挥中、接住、释放、着地按序一次消费；一帧经过两个固定步，要保留两个步的事实。风底和摄像机位置可读最新快照。</td>
+</tr>
+<tr>
+<td data-label="数据 / 调用方向">成绩记录，成绩 → 存取适配</td>
+<td data-label="必需字段">本次有效距离、候选最佳值、记录版本；显示值单独取整</td>
+<td data-label="消费规则">每局只结算一次。若采用历史纪录，写入失败仍显示本局成绩，重复保存同一局不重复结算。是否保留上局、如何显示由策划审核。</td>
+</tr>
+</tbody>
+</table>
+</div><h2 id="section-6">6. 一个固定步，谁先做什么</h2>
+<ol>
+<li><strong>取输入。</strong> 入口按采样时间与顺序号取出截至本步的输入，更新蓄力和调姿意图。一次渲染可能横跨多个固定步，也可能没有固定步；按钮的松手只消费一次。先以本工程现有 0.02 秒为起点。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/fixed-updates.html">Unity 固定更新</a></li>
+<li><strong>推算候选轨迹。</strong> 自由状态由运动模块推算企鹅轨迹，角色区同时给出棒头、动物接取区和野人在同一时间段的轨迹。叼住、卷起、抱跑时，角色给出 P 的连续锚点轨迹。叠滑时角色只给初始滑速、上下偏移与脱离条件，由运动模块解算组合体的地面轨迹。两种情况都由运动模块提交 P 的位置，演出按同一进度对齐角色。</li>
+<li><strong>找最早接触。</strong> 地形查询使用简单体扫掠并补查起点重叠。旋转棒头和偏心身体需按弧线拆段；高速移动的野人用双方相对轨迹测试。所有候选使用同一套步内进度。先处理最早可达的接触，地面阻挡后重新计算剩余路径；真正同时接触时按显式优先级及稳定 ID 消歧。Unity 的扫掠式 CCD 对纯旋转有局限，单次直线检测无法覆盖旋转弧段。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/sweep-based-ccd.html">Unity 扫掠式 CCD</a> · <a href="https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Physics.SphereCast.html">SphereCast 的起始相交限制</a></li>
+<li><strong>移交或继续。</strong> 同一接触只接住一次。步内放手时应用一次出口速度，用剩余步长推进，并允许已有调姿意图立即生效。确保子段有时间进展；异常重叠到达处理上限时停在最后有效位置，并记录角色 ID 与步号供复查。</li>
+<li><strong>提交与读出。</strong> 先使本步接力裁决与运动阶段同时生效，再用实际子段更新最远位置，发布包含当前持有者的只读快照及事实。接持路径从当前 P 连续衔接，释放从最后合法位置继续。锚点错配时保留最后有效 P、重新对齐角色表现，以免修复产生虚假里程。重开时清空输入、持有者、待处理事件、计分和声音采样历史。晚到的上一局回调凭本局号丢弃。</li>
+</ol>
+<p><strong>控制权例子。</strong> 开局按住 → 松手起挥 → 棒头真正碰到企鹅 → 初击锁定 → 可调姿飞行 → 大象接住 → 鼻尖斜甩 → 当步可调姿。途中野人接住则换成抱跑轨迹，距离逐步增加。松手、接住或播放结束的动画回调都不能绕过这条路径直接搬动主角。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="6. 一个固定步，谁先做什么 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">当前运动状态</th>
+<th scope="col">谁决定本步怎样移动</th>
+<th scope="col">退出条件与接手状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="当前运动状态">倒栽下落</td>
+<td data-label="谁决定本步怎样移动">运动按竖直轨迹下落，击球区只检测挥棒</td>
+<td data-label="退出条件与接手状态">有效命中转自由飞行并附初击锁。挥空后依回合规则重试。</td>
+</tr>
+<tr>
+<td data-label="当前运动状态">自由飞行</td>
+<td data-label="谁决定本步怎样移动">运动处理空气、重力和限高。初击锁到期后开放调姿</td>
+<td data-label="退出条件与接手状态">有效接取转接持或叠滑，地面接触转滑行。</td>
+</tr>
+<tr>
+<td data-label="当前运动状态">锚点接持</td>
+<td data-label="谁决定本步怎样移动">接力给出合法锚点轨迹，运动按轨迹推进 P</td>
+<td data-label="退出条件与接手状态">释放转可调姿飞行，建议只有明确配置的贴地释放才转滑行。</td>
+</tr>
+<tr>
+<td data-label="当前运动状态">单体滑行 / 双企鹅叠滑</td>
+<td data-label="谁决定本步怎样移动">运动按地面切线推进一份轨迹。叠滑的下层模型由已解出的接触点定位</td>
+<td data-label="退出条件与接手状态">单体可再次被接住或停稳结算。叠滑脱离方式待定，接力结束时归还控制权。</td>
+</tr>
+<tr>
+<td data-label="当前运动状态">暂停 / 结算</td>
+<td data-label="谁决定本步怎样移动">回合冻结推进。暂停保留持有者、动作进度与上一合法 P</td>
+<td data-label="退出条件与接手状态">恢复继续原状态。重开建立新的本局编号。</td>
+</tr>
+</tbody>
+</table>
+</div><h2 id="section-7">7. 接力、镜头与声音怎样独立工作</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="7. 接力、镜头与声音怎样独立工作 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">内容</th>
+<th scope="col">玩法侧提供</th>
+<th scope="col">演出侧如何跟随</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="内容">长颈鹿 / 大象</td>
+<td data-label="玩法侧提供">共用“原地接住、按轨迹摆动、释放”行为。分别配置嘴部横摆曲线与鼻尖卷起曲线、有效范围、出口角与力度</td>
+<td data-label="演出侧如何跟随">在同一动作进度摆颈或卷鼻。放手事实驱动甩声和视觉重音。更换动画后按接触、持有、释放三个标记校准。</td>
+</tr>
+<tr>
+<td data-label="内容">接力企鹅</td>
+<td data-label="玩法侧提供">平时固定等候，接住后启用叠滑行为。给主角上层锚点，由同一滑行规则处理底部地表与移动</td>
+<td data-label="演出侧如何跟随">两个模型取同一移动基准，保留上下偏移。叠在一起也只有一份地表摩擦和一条计分轨迹。</td>
+</tr>
+<tr>
+<td data-label="内容">奔跑野人</td>
+<td data-label="玩法侧提供">跑动轨迹用于预判接触；接住后推进抱跑距离，结束时按出口数据投出</td>
+<td data-label="演出侧如何跟随">脚步、抱跑和投掷对齐跑动及动作进度。野人与角色同屏，抱跑期间读同一 P 更新成绩。</td>
+</tr>
+<tr>
+<td data-label="内容">镜头与受击形变</td>
+<td data-label="玩法侧提供">快照提供主角 P、下一个可接目标、持有者、地面及竖直基准。受击事实带方向和强度</td>
+<td data-label="演出侧如何跟随">水平前视同时框住主角和目标接取部位。挤压模型再回弹；画面插值、变形和镜头前移均不改变接触判定。</td>
+</tr>
+<tr>
+<td data-label="内容">飞行声音</td>
+<td data-label="玩法侧提供">快照提供真实空速、面积、姿态角、角速度、阶段；事实提供动作重音</td>
+<td data-label="演出侧如何跟随">持续风底随空速，翻滚脉动随转速及相位，加减速层读平滑后的空速变化率。高速结束翻滚只淡出掠风。变速重置点包括暂停、捕获、重开与释放；一次投掷只产生一次冲量重音。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>声音的调节归属。</strong> 风底、稳飞、翻滚、加速、减速、动作和地表各有试听与增益。持续调制由音频适配负责，动作避让交给混音分组。若某参数由程序实时控制，快照使用另一增益级做过渡，以免两个来源争写同一混音参数。换风声素材、混音器或曲线均应能复用原始运动录制片段试听。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/AudioMixer.html">Unity Audio Mixer</a> · <a href="https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Audio.AudioMixer.SetFloat.html">暴露参数的控制行为</a></p>
+<h2 id="section-8">8. 配置、版本和资源归属</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="8. 配置、版本和资源归属 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">资产族</th>
+<th scope="col">内容</th>
+<th scope="col">生命周期与读者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="资产族">企鹅与击球参数</td>
+<td data-label="内容">P 偏移，阻力和面积曲线，重力资格阈值，初击锁定，蓄力、旋转与棒头轨迹</td>
+<td data-label="生命周期与读者">场景入口读取共享配置，转换为规则值。局内速度、计时器、持有者、成绩放在单局对象。</td>
+</tr>
+<tr>
+<td data-label="资产族">地形、角色与关卡</td>
+<td data-label="内容">地表系数、角色稳定 ID、接持行为与路径、出射参数、动物摆位、竖直边界</td>
+<td data-label="生命周期与读者">关卡组装角色；配置检查覆盖重复 ID、P 偏移与碰撞代理、零长度释放方向、缺失锚点和超过高度线的接持路径。</td>
+</tr>
+<tr>
+<td data-label="资产族">声音与外观</td>
+<td data-label="内容">素材、声层曲线、形变强度、动画映射、摄像机前视和版本用的替换资源</td>
+<td data-label="生命周期与读者">View 按 ID 和事件选择资产；同一套规则可换表现配置。角色持有计时由玩法动作配置独占。</td>
+</tr>
+<tr>
+<td data-label="资产族">历史成绩</td>
+<td data-label="内容">若决定持久化，按本地存储记录上局与个人最佳；建议带记录版本，首次运行用空纪录</td>
+<td data-label="生命周期与读者">存取放在 App 边界。ScriptableObject 适合保存可复用的设计资产，构建后的玩家成绩应写入单独的存储位置。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/class-ScriptableObject.html">Unity ScriptableObject</a></td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>两个 Git 分支。</strong> 共用规则、契约与修正在 main 维护，再合入 funny-incremental。搞笑版用自己的配置入口引用额外动作、模型、声音和动物定义，main 的共享场景只引用两版都有的资源。若新增的是演出，给定同一输入、同一关卡和玩法参数，两版的轨迹与成绩应一致；若批准新增影响轨迹的行为，则在接力扩展点新增行为，并记录该版本预期不同的用例。</p>
+<h2 id="section-9">9. 怎样验证模块真的解耦</h2>
+<p>以下都是未来原型的验证设计。本次交付不含试跑结果。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="9. 怎样验证模块真的解耦 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">改动或故障</th>
+<th scope="col">应触及的边界</th>
+<th scope="col">验收方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="改动或故障">换冰面摩擦，或给大象换出射角</td>
+<td data-label="应触及的边界">地表资产或大象定义</td>
+<td data-label="验收方法">同一入射条件比较滑距或出口角；计分、相机与声音无需增加地形或动物分支。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">换翻滚声音，或临时关闭全部演出</td>
+<td data-label="应触及的边界">View 音频资产或表现装配</td>
+<td data-label="验收方法">固定输入重放，检查每次持有者、释放位置和成绩一致；恢复音频后盲听能分辨翻滚与稳飞、加速与减速。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">开局轻重击、偏心打、挥空</td>
+<td data-label="应触及的边界">击球规则和运动契约</td>
+<td data-label="验收方法">固定 B/P 和蓄力单独逐项变更；每次最多一笔初击事实，只有初击后锁定。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">下坠时正向高速，随后过 70% 线或换屏幕比例</td>
+<td data-label="应触及的边界">飞行规则及共用竖直基准</td>
+<td data-label="验收方法">下坠中免重力仍向下；另取上升轨迹触顶只消去上升分量。横向前视与宽窄屏下 P 均维持既定上限。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">极快翻滚经过薄接取区，同一步触及两只动物</td>
+<td data-label="应触及的边界">World 查询、Relay 裁决</td>
+<td data-label="验收方法">对照细分轨迹检查漏接和误抓；记录成功接触的时间、角色 ID 与动作号。只有一个持有者，原持有者须分离后才能再接。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">接力中暂停、重开、持有者被卸载</td>
+<td data-label="应触及的边界">回合与接力生命周期</td>
+<td data-label="验收方法">暂停冻结轨迹与计时。重开令旧回调失效。若持有者异常消失，建议从最后合法锚点进入可控运动；正常局内保持活跃角色所在场地段。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">空中到 80 米、抱跑到 100 米、叠滑至 115 米后回退到 110 米</td>
+<td data-label="应触及的边界">运动轨迹与成绩</td>
+<td data-label="验收方法">本次始终保留 115 米；重复显示结算面板或重复收到释放通知均不加分。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">接取动画的嘴部锚点被误放到主角前方数米</td>
+<td data-label="应触及的边界">World 配置、接持轨迹与成绩</td>
+<td data-label="验收方法">校验报告锚点或运行时保留最后合法 P。修复对齐的瞬间不得刷新最远纪录。</td>
+</tr>
+<tr>
+<td data-label="改动或故障">同一串按钮在 30、60、120 FPS 显示</td>
+<td data-label="应触及的边界">输入边沿、固定步、表现插值</td>
+<td data-label="验收方法">在相同时间步和已记录输入下，对照命中次数、阶段顺序、释放步号与最远距离。位置按约定容差对比；跨平台逐位一致未作承诺。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>可观察性。</strong> 原型中建议按需查看本局号、步号、P/C/B、接取区、候选命中顺序、当前持有者、空速/免重力状态、地表、最远点和各音层强度。一个错误应能归到具体环节：有候选而未接住，查裁决；已接住但嘴和企鹅错位，查锚点或演出；轨迹正确但成绩不对，查成绩读到的子段。</p>
+<h2 id="section-10">10. 审核决定与后续验证顺序</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="10. 审核决定与后续验证顺序 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">编号</th>
+<th scope="col">建议审核的决定</th>
+<th scope="col">通过后的第一个验证；需要重审的信号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="编号">A1</td>
+<td data-label="建议审核的决定">用固定步平面运动与 3D 查询推进主角，P 由运动模块独占</td>
+<td data-label="通过后的第一个验证；需要重审的信号">在坡面、薄接取区、旋转棒头上验证。若地形必须支持复杂动态堆叠，重新比较动态刚体。</td>
+</tr>
+<tr>
+<td data-label="编号">A2</td>
+<td data-label="建议审核的决定">接力行为只交付锚点轨迹与一次出口状态，角色不能各自移动主角</td>
+<td data-label="通过后的第一个验证；需要重审的信号">用一个固定甩出者和一个移动携带者演练同一步争抢及放手。若新动物需要两名共同操作者，先重审持有契约。</td>
+</tr>
+<tr>
+<td data-label="编号">A3</td>
+<td data-label="建议审核的决定">四个程序集，规则输出快照与事实，成绩和视听各自消费</td>
+<td data-label="通过后的第一个验证；需要重审的信号">关闭表现跑完 115 米用例，再替换风声试听。若修改混音必须改运动规则，退回检查数据契约。</td>
+</tr>
+<tr>
+<td data-label="编号">A4</td>
+<td data-label="建议审核的决定">两版共享玩法，通过各自入口装配差异内容</td>
+<td data-label="通过后的第一个验证；需要重审的信号">用纯净版资源独立打开共用关卡；再用搞笑版替换外观，比较运动结果。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>获准后的验证顺序。</strong> 先用最小场地跑通“下落、击飞、落地、结算、重来”，用它验证 P、挥空和计分；随后加入一对固定与移动接力角色，尽早试薄接取区和 70% 镜头；再用这些真实轨迹验证风声的四种听感与混音；最后补齐另两种角色、两版配置和跨帧率回归。每一步都有一条可玩的完整路径，并能说明是哪项研究假设通过或失败。</p>
+<p><strong>讨论留档。</strong> 架构提案 A1–A4 均待项目负责人审核。计分零点、停稳结算条件、双企鹅脱离方式、纪录展示与持久化仍按玩法稿待定。技术提案不会自动把这些玩法细节变成已确认规则。</p></article></main></div><script>
+const menu=document.querySelector('details');
+const compact=window.matchMedia('(max-width:850px)');
+function sizeMenu(){menu.open=!compact.matches}
+sizeMenu();compact.addEventListener('change',sizeMenu);
+const links=[...document.querySelectorAll('nav a')];
+const sections=links.map(a=>document.getElementById(a.hash.slice(1)));
+let ticking=false;
+function syncCurrent(){
+  let active=-1;
+  for(let i=0;i<sections.length;i++)if(sections[i].getBoundingClientRect().top<=90)active=i;
+  if(active>=0 && window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)active=sections.length-1;
+  links.forEach((a,i)=>{if(i===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+  ticking=false;
+}
+function scheduleCurrent(){if(!ticking){ticking=true;requestAnimationFrame(syncCurrent)}}
+addEventListener('scroll',scheduleCurrent,{passive:true});addEventListener('resize',scheduleCurrent);syncCurrent();
+menu.addEventListener('click',e=>{if(compact.matches&&e.target.closest('a'))menu.open=false});
+document.querySelector('button').addEventListener('click',()=>window.print());
+</script></body></html>
