@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大飞企鹅 · 游戏策划讨论稿 v0.1</title><style>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大飞企鹅 · 游戏策划讨论稿 v0.2</title><style>
 :root{--ink:#152d34;--body:#29444a;--muted:#526b70;--teal:#14615f;--line:#ccdbd8;--paper:#fffefa;--ice:#edf4ef;--focus:#bc4b13}
 *{box-sizing:border-box}
 html{scroll-padding-top:20px}
@@ -72,10 +72,10 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 <body id="top"><a class="skip" href="#main">跳到正文</a>
 <header class="top"><div class="top-inner"><div class="brand"><span class="symbol" aria-hidden="true">↗</span>大飞企鹅</div><div class="top-actions"><a href="#game-9">下轮议题</a><button onclick="window.print()">打印讨论稿</button></div></div></header>
 <div class="layout"><aside><details id="toc" open><summary>文档目录</summary><nav aria-label="章节目录"><div class="nav-group"><a class="group-link" href="#game">玩法与交互</a><ul><li><a href="#game-1">已确认的玩法</a></li><li><a href="#game-2">一回合怎样展开</a></li><li><a href="#game-3">击飞和姿态</a></li><li><a href="#game-4">空中与地面运动</a></li><li><a href="#game-5">动物接力与野人</a></li><li><a href="#game-6">运动与镜头</a></li><li><a href="#game-7">模块与技术调研</a></li><li><a href="#game-8">验收场景</a></li><li><a href="#game-9">决策与下轮议题</a></li></ul></div><div class="nav-group"><a class="group-link" href="#audio">飞行风声与混音</a><ul><li><a href="#audio-1">声音的输入</a></li><li><a href="#audio-2">声音素材与控制</a></li><li><a href="#audio-3">混音与调试</a></li><li><a href="#audio-4">试听对照表</a></li></ul></div></nav></details></aside>
-<main id="main"><div class="hero"><div class="hero-copy"><div class="kicker">纯净版与搞笑增量版 · 共用策划讨论稿</div><h1>大飞企鹅</h1><p class="hero-sub">击飞、动物接力与飞行风声</p><p class="meta">v0.1 &nbsp; / &nbsp; 2026-12-02</p></div>
+<main id="main"><div class="hero"><div class="hero-copy"><div class="kicker">纯净版与搞笑增量版 · 共用策划讨论稿</div><h1>大飞企鹅</h1><p class="hero-sub">一次比一次飞得更远</p><p class="meta">v0.2 &nbsp; / &nbsp; 2026-12-02</p></div>
 <figure class="diagram" role="img" aria-label="侧视示意图。企鹅的旋转中心位于从画面底部向上的百分之七十高度线上。"><div class="limit"><span>70% 高度上限</span></div><div class="floor"><span>画面底边 · 0%</span></div><div class="bird"><i class="wing"></i></div><i class="point"></i><span class="point-label">旋转中心</span></figure></div>
 <div class="intro-nav"><a href="#game-1">已确认的玩法 ↓</a><a href="#audio">风声与混音 ↓</a><a href="#game-9">决策与下轮议题 ↓</a></div>
-<article aria-labelledby="game"><header class="part"><h2 id="game">玩法与交互</h2><p>玩家先选挥棒时机把企鹅打出去，再靠转动身体决定飞多远、在哪里落下来。希望玩家在空中看见地面上的长颈鹿时，能做出有依据的选择：保持流线姿态越过它，或把身体横过来减速，争取落进它够得着的位置。风声要让玩家听出这次调整有没有起效。</p></header><section aria-labelledby="game-1"><h3 id="game-1">已经确认的玩法</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<article aria-labelledby="game"><header class="part"><h2 id="game">玩法与交互</h2><p><strong>游戏目标是一次比一次飞得更远。</strong> 每次出发，成绩都看整趟接力到达的最远位置。看见前方的长颈鹿时，玩家可以稳住姿态直接飞过去，也可以横过身体提前减速，让长颈鹿接住再平甩。哪种选择能把这趟送得更远，取决于当前速度和下一只动物的位置。</p></header><section aria-labelledby="game-1"><h3 id="game-1">已经确认的玩法</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
 <thead>
 <tr>
 <th scope="col">环节</th>
@@ -83,6 +83,10 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>距离成绩</td>
+<td>飞行、落地滑行、双企鹅叠滑、野人携带和再次抛飞都计入同一趟成绩。取主角沿前进方向到达的最远位置；接力和回退都保留已经到达的最远点。</td>
+</tr>
 <tr>
 <td>开局击飞</td>
 <td>企鹅头朝下垂直下落。玩家按住给雪人蓄力，松手起挥，过早、过晚都可能挥空。击中后企鹅获得速度和旋转。旋转中心可相对躯干中心偏移。出射角取决于棒子与旋转中心的连线，力度取决于蓄力。</td>
@@ -140,11 +144,12 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </tr>
 <tr>
 <td>地面滑行与结束</td>
-<td>观察剩余速度和前方动物；还在滑动就可能被再次接走。</td>
-<td>建议持续低速、已着地且无人接持后才结算。最远距离、连击奖励和胜负目标留待关卡目标确认。</td>
+<td>滑行中仍有机会接力，超过此前最远点就继续增加本局成绩。</td>
+<td>建议在主角着地停稳且无人接持后结算，展示本次距离，再让玩家重新挥棒挑战。</td>
 </tr>
 </tbody>
-</table></div></section><section aria-labelledby="game-3"><h3 id="game-3">击飞和姿态</h3><p><strong>击飞瞬间。</strong> 建议在横向运动平面取实际棒头接触点 B、企鹅旋转中心 P、躯干几何中心 C。P 的偏移沿企鹅自身的头尾、腹背方向配置。取 B 指向 P 的方向作为最终出射方向，向前水平为 0°。例如 B 在 P 左下，企鹅向右上飞；B 在 P 左侧同高，企鹅水平飞。先固定接触高度、只改蓄力，应先看到初速变化。若将开局的下落速度额外叠加到最后一步，实际出射角会偏离连线，故建议命中时重定向速度。</p>
+</table></div>
+<p><strong>怎样读成绩。</strong> 例如，主角先飞到 80 米，野人抱着它跑到 100 米，最后两只企鹅叠滑到 115 米处停下，本次成绩就是 <strong>115 米</strong>。如果到过 115 米后滑回 110 米，成绩仍是 115 米。建议从开局击球处设零点，结算时并排展示本次、上次和个人最远，让玩家看见这一次进步了多少。</p></section><section aria-labelledby="game-3"><h3 id="game-3">击飞和姿态</h3><p><strong>击飞瞬间。</strong> 建议在横向运动平面取实际棒头接触点 B、企鹅旋转中心 P、躯干几何中心 C。P 的偏移沿企鹅自身的头尾、腹背方向配置。取 B 指向 P 的方向作为最终出射方向，向前水平为 0°。例如 B 在 P 左下，企鹅向右上飞；B 在 P 左侧同高，企鹅水平飞。先固定接触高度、只改蓄力，应先看到初速变化。若将开局的下落速度额外叠加到最后一步，实际出射角会偏离连线，故建议命中时重定向速度。</p>
 <p><strong>力度和旋转分别由谁决定。</strong> 建议用可调曲线把蓄力比例换成离棒速度，两端有最小值和上限。沿 B→P 施力且 P 为质心时，单凭这一下无法绕 P 产生力矩。建议让挥棒的切向、接触偏侧与蓄力另行决定初始旋向和转速，可分别调上限。接触点与 P 重合时建议沿挥棒瞬时方向出射；朝反方向击出是否算有效，留作挥棒窗口设计的一部分。</p>
 <p><strong>受击形变。</strong> 沿受击方向压缩、垂直方向鼓起，离棒时短暂拉长，再回到原形。变形量随力度变化，碰撞体、P 和本次出射方向在形变期间保持稳定。形变恢复时间和失控时间分别可调，方便看清“被打瘪”和“空中翻滚”两个动作。建议锁定期的点按直接消耗；解锁时仍按住的方向从该刻逐渐生效。</p></section><section aria-labelledby="game-4"><h3 id="game-4">空中和地面的运动规则</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
 <thead>
@@ -245,9 +250,9 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </thead>
 <tbody>
 <tr>
-<td>回合与输入</td>
-<td>蓄力、挥棒窗口、姿态按钮、锁定与解锁、重开</td>
-<td>每个阶段谁能操作、哪些输入有效</td>
+<td>回合、输入与成绩</td>
+<td>蓄力、挥棒、姿态控制、追踪整趟最远位置、结算与重开</td>
+<td>当前可用操作、本次距离，以及供下次挑战对照的成绩</td>
 </tr>
 <tr>
 <td>击球与形变</td>
@@ -297,6 +302,10 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </thead>
 <tbody>
 <tr>
+<td>飞到 80 米，野人带到 100 米，再叠滑到 115 米；另一次从 115 米回滑到 110 米</td>
+<td>两次成绩均为 115 米。动物接手或松手时距离连续，重复经过同一段也不会增加成绩。</td>
+</tr>
+<tr>
 <td>开局轻打、重打、偏心打，各固定其他条件</td>
 <td>企鹅垂直倒栽入场；同一接触几何下重打更快。移动 P 后离棒方向随连线改变，轮廓围绕新中心翻滚。</td>
 </tr>
@@ -338,6 +347,10 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </thead>
 <tbody>
 <tr>
+<td>游戏目标与成绩</td>
+<td>玩家争取一次比一次飞得更远。整趟接力到达的最远位置就是本次成绩，动物和野人运送的路段同样有效。</td>
+</tr>
+<tr>
 <td>高速免重力</td>
 <td>保留原有升降速度，仅去掉重力加速度。</td>
 </tr>
@@ -375,7 +388,7 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </tr>
 </tbody>
 </table></div>
-<p><strong>建议下一轮先定一局的目标。</strong> 一个方向是比谁飞得最远，动物帮助延长距离；另一个方向是按关卡要求接到指定动物，落点精度比纯距离更重要。两种目标会导向不同的动物间距、瞄准难度和结算条件。</p>
+<p><strong>待讨论的结算表现。</strong> 起点建议设在开局击球处。飞行中要不要在地面标出上次成绩线或个人纪录线，让玩家看见自己何时超过了之前的距离，留待讨论。</p>
 <p>之后需决定双企鹅滑到哪里分开、能否中途交接，挥空怎样重试，以及纯净版与搞笑增量版各增加哪些演出或规则。开局称为“雪人”、途中称为“野人”，两者的美术关系待定。</p></section></article><article aria-labelledby="audio"><header class="part"><h2 id="audio">飞行风声与混音</h2><p>玩家盯着地面动物时，也应听得出企鹅有没有稳住身体、速度是在上升还是下降。最能说明目标的例子是<strong>高速翻滚后稳住</strong>：每转掠过一次的“呼、呼”逐渐消失，高速迎风的嘶声仍然持续。等玩家转成侧身、确实开始掉速后，才听到减速。</p></header><section aria-labelledby="audio-1"><h3 id="audio-1">声音跟随什么</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
 <thead>
 <tr>
@@ -514,7 +527,7 @@ footer{display:flex;align-items:center;justify-content:space-between;border-top:
 </tbody>
 </table></div>
 <p>建议以后用同一批片段做盲听，记录听者标出的“开始翻滚、稳住、加速、减速”时刻与误判，再把误判对应回具体声层。在普通扬声器和耳机上各听一遍，检查是否过分依赖低频或左右声道。本文给出的均为验收设计，试听结果待有素材后记录。</p></section></article>
-<footer><span>大飞企鹅 · 策划讨论稿 v0.1</span><a href="#top">回到顶部 ↑</a></footer></main></div>
+<footer><span>大飞企鹅 · 策划讨论稿 v0.2</span><a href="#top">回到顶部 ↑</a></footer></main></div>
 <script>
 const toc = document.querySelector('#toc');
 const compact = matchMedia('(max-width:850px)');
