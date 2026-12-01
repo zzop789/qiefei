@@ -1,0 +1,12 @@
+* text=auto
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.cs text eol=lf
+*.json text eol=lf
+*.inputactions text eol=lf
+*.md text eol=lf
+*.png binary
+*.jpg binary
+*.fbx binary
+*.wav binary

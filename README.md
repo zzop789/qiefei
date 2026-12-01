@@ -1,0 +1,18 @@
+# 大飞企鹅
+
+3D 横版游戏《大飞企鹅》的 Unity 工程。当前处于技术调研与策划设计阶段。
+
+## 打开工程
+
+1. 安装 Unity 6.4 Beta 编辑器 `6000.4.0b9`。
+2. 克隆仓库，在 Unity Hub 的「项目」中选择「从磁盘添加」，选中包含 `Assets`、`Packages` 和 `ProjectSettings` 的仓库根目录。
+3. 打开工程，等待首次导入完成，再打开 `Assets/Scenes/SampleScene.unity`。起始场景使用通用渲染管线（URP）。
+
+## 版本分支
+
+| 分支 | 用途 |
+| --- | --- |
+| `main` | 纯净版，也是默认分支，承载基础玩法和共用资源。 |
+| `funny-incremental` | 搞笑增量版，从纯净版的初始提交分出，用于开发搞笑玩法、演出和素材。 |
+
+关闭编辑器后，可以用 `git switch main` 或 `git switch funny-incremental` 切换版本。新增或移动 Unity 资源时，请一起提交对应的 `.meta` 文件，以保留场景和资源之间的引用。

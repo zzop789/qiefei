@@ -1,0 +1,32 @@
+# Unity regenerates these directories on each machine.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Bb]uild/
+/[Bb]uilds/
+/*_BackUpThisFolder_ButDontShipItWithYourGame/
+/*_BurstDebugInformation_DoNotShip/
+
+# Local IDE files and generated .NET projects
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.userprefs
+*.csproj.user
+/.utmp/
+
+# OS metadata and crash dumps
+.DS_Store
+Thumbs.db
+Desktop.ini
+/sysinfo.txt
+/crashlytics-build.properties
