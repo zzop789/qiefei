@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大飞企鹅 · 分步开发计划</title><style>
+:root{color-scheme:light;--paper:#fbfcf8;--ink:#182e32;--text:#283e41;--sub:#53686a;--accent:#195e5d;--line:#d3dfd9;--pale:#e7f0eb;--hero:#133c41;--focus:#a44619}
+*{box-sizing:border-box}
+html{scroll-padding-top:22px;background:var(--paper)}
+body{margin:0;font:16px/1.85 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--text);background:var(--paper)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:1rem;top:-6rem;z-index:10;padding:.4rem 1rem;background:#fff}.skip:focus{top:.4rem}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.top-inner,.layout{max-width:1470px;padding-inline:clamp(18px,4vw,66px);margin:auto}
+.top-inner{height:61px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+.mark{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--accent);color:#fff;font:22px/1 Arial,sans-serif}
+button{background:#fff;color:var(--ink);border:1px solid #b2c1ba;border-radius:5px;padding:5px 14px;font:14px/1.5 inherit;font-family:inherit;cursor:pointer}
+button:hover{background:var(--pale)}
+.layout{display:grid;grid-template-columns:clamp(194px,17vw,245px) minmax(0,1fr);gap:clamp(26px,4vw,64px);align-items:start;padding-block:32px 80px}
+aside{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;scrollbar-width:thin}
+summary{cursor:pointer;padding:3px 0 10px;font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--accent)}
+nav{padding:1px 7px 7px 0}nav ul{list-style:none;margin:0;padding:0}
+nav a{display:block;border-left:2px solid var(--line);padding:5px 11px;color:var(--sub);font-size:13px;line-height:1.65;text-decoration:none}
+nav a:hover,nav a[aria-current="location"]{background:var(--pale);color:var(--accent);border-color:var(--accent)}
+nav .phase-toc{margin:0 0 4px 10px}nav .phase-toc a{padding-block:3px;font-size:12px}
+main{min-width:0}
+.hero{border-radius:8px;background:var(--hero);border-left:5px solid #7daaa0;color:#f7faf6;padding:clamp(24px,3.1vw,45px);margin:0 0 24px}
+.hero h1{margin:0;line-height:1.35;font-size:clamp(29px,3.1vw,47px);font-weight:740;overflow-wrap:anywhere}
+.hero .document-meta{color:#d1e5dd;font-size:14px;line-height:1.7;margin:13px 0 0}.hero .document-meta strong{color:inherit;font-weight:500}
+article>p,article>ul,article>ol,article>blockquote{margin:14px 0}article>h2{margin:40px 0 15px;border-top:2px solid var(--accent);padding-top:20px;color:var(--ink);font-size:clamp(22px,2vw,30px);font-weight:730;line-height:1.45;letter-spacing:.005em}
+article>h3{margin:24px 0 9px;color:var(--ink);font-size:19px;line-height:1.55}
+article>h4{margin:17px 0 7px;color:var(--ink);font-size:16px}
+article p,article li,article td,article th{overflow-wrap:anywhere}
+article ul,article ol{padding-left:1.6em}article li{padding:2px 0}strong{color:var(--ink)}
+blockquote{padding:4px 17px;background:var(--pale);border-left:3px solid #539688}blockquote p{margin:8px 0}
+code,pre{font-family:Consolas,"Cascadia Code","Microsoft YaHei",monospace}
+:not(pre)>code{color:#204d4d;background:#edf2ed;padding:.08em .27em;border-radius:3px;font-size:.94em}
+pre{max-width:100%;margin:14px 0 18px;padding:16px 20px;color:#213d3a;background:#f1f5f0;border:1px solid var(--line);border-left:3px solid #5b9589;border-radius:4px;overflow-x:auto;font-size:14px;line-height:1.65;tab-size:4}
+.table-wrap{margin:16px 0 22px;border:1px solid var(--line);border-radius:6px;overflow:auto;scrollbar-width:thin;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;line-height:1.75}
+thead{background:#e5efea;color:#163d3d}
+th,td{padding:9px 12px;text-align:left;vertical-align:top}
+th{font-weight:700}
+td{border-top:1px solid var(--line)}
+tbody tr:nth-child(even){background:#f7faf6}
+td:first-child{color:#264b49}
+th+th,td+td{border-left:1px solid #e3ebe4}
+hr{border:0;border-top:1px solid var(--line);margin:25px 0}
+@media(max-width:850px){.layout{display:block;padding-top:17px}.top-inner{height:52px}aside{position:static;max-height:none;overflow:visible;margin-bottom:14px}aside details{border:1px solid var(--line);border-radius:6px;background:#fff}aside summary{padding:9px 12px}nav{padding:0 12px 10px;max-height:55vh;overflow:auto}.hero{margin-bottom:16px}article>h2{margin-top:30px}}
+@media(max-width:630px){body{font-size:15px}.top-inner,.layout{padding-inline:15px}.layout{padding-bottom:42px}.hero{padding:22px 16px}.hero h1{font-size:27px}.hero .document-meta{font-size:13px}table{font-size:13px}.columns-2{min-width:370px}.columns-3{min-width:540px}.columns-4,.columns-5,.columns-6{min-width:640px}th,td{padding:8px 9px}pre{padding:12px;font-size:12px}}
+@media screen and (max-width:630px){
+.table-wrap table{min-width:0}.columns-2 tbody td:first-child{min-width:5.2em}
+.table-wrap table:not(.columns-2){display:block}
+.table-wrap table:not(.columns-2) thead{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden}
+.table-wrap table:not(.columns-2) tbody,.table-wrap table:not(.columns-2) tr{display:block}
+.table-wrap table:not(.columns-2) tr+tr{border-top:1px solid var(--line)}
+.table-wrap table:not(.columns-2) td{display:block;padding:6px 11px;border:0}
+.table-wrap table:not(.columns-2) td:first-child{background:var(--pale);font-weight:700;padding-block:8px}
+.table-wrap table:not(.columns-2) td:not(:first-child)::before{content:attr(data-label);display:block;color:var(--sub);font-weight:700;font-size:12px}
+}
+@page{size:auto;margin:15mm}
+@media print{*{print-color-adjust:exact}body,html{background:#fff;color:#182a28;font-size:10pt;line-height:1.55}.top,aside,.skip{display:none!important}.layout,main,article{display:block;max-width:none;width:100%;margin:0;padding:0}.hero{padding:0 0 10pt;border:0;border-radius:0;border-bottom:1.3pt solid #538076;background:#fff;color:#142e31;margin:0 0 10pt}.hero h1{font-size:23pt}.hero .document-meta{font-size:10pt;color:#425e59;margin-top:6pt}article>h2{font-size:15pt;padding-top:7pt;margin:13pt 0 5pt;border-top:1pt solid #799a92}article>h3{margin:8pt 0 4pt;font-size:12pt}article>p,article>ul,article>ol,article>blockquote{margin:5pt 0}h1,h2,h3,h4{break-after:avoid}p,li{orphans:2;widows:2}.table-wrap{display:block;overflow:visible;border:0;border-radius:0;margin:6pt 0}table{min-width:0!important;width:100%;border:1px solid var(--line);font-size:8.6pt}th,td{padding:4pt 5pt}thead{display:table-header-group}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;font-size:8.4pt;padding:6pt 8pt}a{color:inherit}}
+</style></head>
+<body id="top"><a class="skip" href="#main">跳到正文</a><header class="top"><div class="top-inner"><a class="brand" href="#top"><span class="mark" aria-hidden="true">↗</span>大飞企鹅</a><button type="button">打印开发计划</button></div></header>
+<div class="layout"><aside><details open><summary>文档目录</summary><nav aria-label="开发计划章节"><ul><li><a href="#section-1">1. 怎么排，多久能看到结果</a></li><li><a href="#section-2">2. 两位主开发怎样分工</a></li><li><a href="#section-3">3. 每阶段要做什么、怎么看做完了</a><ul class="phase-toc"><li><a href="#section-3-1">P0 · 建立最小测试场和交接样例</a></li><li><a href="#section-3-2">P1 · 先把一次击飞玩到底</a></li><li><a href="#section-3-3">P2 · 让玩家用姿态控制落点</a></li><li><a href="#section-3-4">P3 · 先做一只固定动物和一个移动野人</a></li><li><a href="#section-3-5">P4 · 把呼啸做成可审核的核心体验</a></li><li><a href="#section-3-6">P5 · 补齐内容，组成一局完整挑战</a></li><li><a href="#section-3-7">P6 · 复核分支，交付试玩</a></li></ul></li><li><a href="#section-4">4. 人员之间交什么</a></li><li><a href="#section-5">5. 哪些决定何时需要落地</a></li></ul></nav></details></aside>
+<main id="main" aria-labelledby="document-title"><article><header class="hero"><h1 id="document-title">大飞企鹅 · 分步开发计划</h1>
+<p class="document-meta"><strong>计划 v0.1 · 2026-12-02 · 适用于你与 Codex 主开发、同事参与审核的协作方式</strong></p>
+</header><p>首版要交出一个可以反复挑战距离的共用玩法原型。第一次演示只要求雪人能挥空或击飞、企鹅能落地、玩家能看到成绩并再来一次。第二次演示要让玩家凭姿态和风声决定飞多远。等这一局已经好玩、距离也算得对，再把动物接力逐种加进去。</p>
+<p>本计划沿用玩法稿 v0.2、飞行风声稿 v0.1 和开发架构稿 v0.1。架构按当前讨论方向排期，物理选型仍要过实测。本文各项均为待实施工作，本轮交付为计划文档。</p>
+<h2 id="section-1">1. 怎么排，多久能看到结果</h2>
+<p>下表按工作量估算。一个开发工作日指你与 Codex 协作完成一天主要开发工作，同事的审核时间另计。估算以占位模型、简化动画和可试听风声为前提。正式美术、原创音效制作、商店发布以及尚未定义的搞笑版专属玩法，均需另行估算。每个阶段按实际结果校正后续区间。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="1. 怎么排，多久能看到结果 · 对照表"><table class="columns-4">
+<thead>
+<tr>
+<th scope="col">阶段</th>
+<th scope="col">前置条件</th>
+<th scope="col">本阶段可交到你手里的结果</th>
+<th scope="col">工作量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="阶段">P0 基线与接口</td>
+<td data-label="前置条件">启动开发</td>
+<td data-label="本阶段可交到你手里的结果">可启动的测试场、一段固定输入、各模块共同使用的运动样例</td>
+<td data-label="工作量">1 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P1 首次可玩</td>
+<td data-label="前置条件">P0</td>
+<td data-label="本阶段可交到你手里的结果">雪人挥棒，企鹅飞出、落地、结算，可以立即再来一局</td>
+<td data-label="工作量">2–4 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P2 可控制的飞行</td>
+<td data-label="前置条件">P1</td>
+<td data-label="本阶段可交到你手里的结果">相同蓄力能靠姿态飞出长短两种结果，地面与前方目标同屏</td>
+<td data-label="工作量">2–4 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P3 首次动物接力</td>
+<td data-label="前置条件">P2 的运动与命中验证通过</td>
+<td data-label="本阶段可交到你手里的结果">一只大象和一个奔跑野人能在同一条路线接住并送出企鹅</td>
+<td data-label="工作量">3–5 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P4 风声与动作反馈</td>
+<td data-label="前置条件">P0 可准备样例，P2 后可调飞行，P3 后完成接力混音</td>
+<td data-label="本阶段可交到你手里的结果">一段可以盲听的真实飞行与接力，所有核心风声可独立调节</td>
+<td data-label="工作量">3–5 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P5 完整共用原型</td>
+<td data-label="前置条件">P3、P4</td>
+<td data-label="本阶段可交到你手里的结果">长颈鹿、双企鹅加入，四类角色、三种地表和完整成绩形成一局</td>
+<td data-label="工作量">2–4 天</td>
+</tr>
+<tr>
+<td data-label="阶段">P6 双版本复核</td>
+<td data-label="前置条件">P5</td>
+<td data-label="本阶段可交到你手里的结果">可交同事试玩的纯净版基线、搞笑版装配验证及问题清单</td>
+<td data-label="工作量">1–3 天</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>第一个可玩回合约在累计第 3–5 个开发工作日出现，首版合计约 14–26 个开发工作日。</strong> P4 的准备可提前穿插，表中只计一次工作量。这是开发预算，日历交付日取决于你实际投入的时间、试玩反馈和素材到位情况。若 P1 的碰撞研究结果改变运动后端，先重估 P2、P3。</p>
+<h2 id="section-2">2. 两位主开发怎样分工</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="2. 两位主开发怎样分工 · 对照表"><table class="columns-4">
+<thead>
+<tr>
+<th scope="col">工作</th>
+<th scope="col">你主责</th>
+<th scope="col">Codex 主责</th>
+<th scope="col">同事参与</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="工作">手感和规则</td>
+<td data-label="你主责">操作真实回合，选挥棒窗口、失控时长、正向免重力门槛及滑行手感。关键算法和功能块可由你直接接手</td>
+<td data-label="Codex 主责">实现已定规则，提供成对样例、可调参数与记录，说明改动会影响哪些模块</td>
+<td data-label="同事参与">盲玩后描述在哪里读懂或误判了动作</td>
+</tr>
+<tr>
+<td data-label="工作">工程与集成</td>
+<td data-label="你主责">审查会影响后续开发的接口或后端取舍</td>
+<td data-label="Codex 主责">维护 Rules、World、View、App 的边界，组织输入重放、集成和回归，准备可演示版本</td>
+<td data-label="同事参与">通过 HTML 记录可复现的问题及期望现象</td>
+</tr>
+<tr>
+<td data-label="工作">素材与版本</td>
+<td data-label="你主责">确认动物动作、风声是否达意，决定哪些演出进入搞笑版</td>
+<td data-label="Codex 主责">用替换配置接入素材，保持纯净版可独立运行</td>
+<td data-label="同事参与">按同一组场景比较两版及声音开关前后的差异</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>实际并行方式。</strong> 同一时间安排一个主集成任务。你在已合入的版本上调手感、同事试玩时，Codex 可以在下一工作包准备规则用例、声音录制样例或独立角色配置。如果你正在改飞行规则，Codex 转去做读取快照的 View 或测试，避免两边同时改同一份运动状态。主场景、输入资产和混音器各自同一时间只安排一位编辑者。</p>
+<p><strong>关键路径。</strong> P0 → P1 → P2 → P3 → P5 → P6。另一条路径从 P0 准备风声样例，在 P2 接真实轨迹、P3 接动作事件，经 P4 汇入 P5。P3 的动物先用占位外观，P4 的风声先用可替换循环素材，两条路径以同一份运动快照和动作事实交接。</p>
+<h2 id="section-3">3. 每阶段要做什么、怎么看做完了</h2>
+<h3 id="section-3-1">P0 · 建立最小测试场和交接样例</h3>
+<ul>
+<li><strong>实施。</strong> Codex 建立架构稿约定的四个程序集和单一固定步入口。场地只放主角占位体、地面、侧视相机和击球点。定义本局号、步号、按下/松手、旋转中心 P、速度、角速度、持有者、地表和离散动作顺序。你核对坐标轴、起点和高度线。</li>
+<li><strong>交接。</strong> 提供一段人工构造的“匀速 → 翻滚 → 减速 → 着地”记录，供声音、镜头和计分先行接入。之后用同格式的真实轨迹替换。</li>
+<li><strong>验收。</strong> 同一串带顺序的输入在规则测试中只消费一次；暂时关闭画面和声音，规则仍能推进。测试场能从工程正常入口打开。</li>
+</ul>
+<h3 id="section-3-2">P1 · 先把一次击飞玩到底</h3>
+<ul>
+<li><strong>实施。</strong> 倒栽下落、按住蓄力、松手挥棒、挥空重试。用棒头接触点到 P 的连线决定出射方向，蓄力决定初速。加入能看清的偏心旋转、命中形变、基础落地滑行、最远点结算与重开。</li>
+<li><strong>尽早排险。</strong> 在同一测试场加一段斜坡接缝和一个薄接取区作为探针，试纯旋转棒头、低帧率和高速穿过。提供命中时刻、候选对象和运动子段记录。接取区在这里用于测量，动物演出留到 P3。</li>
+<li><strong>验收。</strong> 你能连续尝试早挥、晚挥、轻击和重击，看到挥空、命中及相应轨迹差异。一局只结算一次，重开从自己的零点开始。若棒头漏击或斜坡穿透能稳定复现，用同样输入比较细分扫掠与动态刚体候选，再决定 P2 的后端。</li>
+</ul>
+<h3 id="section-3-3">P2 · 让玩家用姿态控制落点</h3>
+<ul>
+<li><strong>实施。</strong> 开局受击后的短时失控、恢复按钮调姿、迎风面积减速、正向高速免重力、P 的 70% 高度上限。加入冰面与松雪，两处地面分别摆一个可见的目标标记。镜头沿水平方向前视。用基础风底与翻滚脉动建立第一次声音反馈。</li>
+<li><strong>交接。</strong> 用固定初速录制稳飞、快速翻滚、实际加速、侧身减速四段轨迹。输出给 P4，同时把地表切换和可瞄准范围交给 P3。</li>
+<li><strong>验收。</strong> 你在相同出射条件下主动选择近目标或远目标。同速侧身掉速更快，下坠时取得免重力仍向下。另一条上升轨迹到顶只收掉向上分量。宽窄两种画面中都能看见地面目标，落冰与落雪滑距可区分。</li>
+</ul>
+<h3 id="section-3-4">P3 · 先做一只固定动物和一个移动野人</h3>
+<ul>
+<li><strong>实施。</strong> 大象覆盖原地接住、卷起、斜甩；野人覆盖移动接取、抱跑、再投掷。Relay 决定唯一持有者和动作编号，Motion 统一提交 P 的连续位置。接住后记录最远点，脱手当步恢复调姿。</li>
+<li><strong>交接。</strong> 向镜头与声音交付一局含捕获、携带、释放与错过目标的真实记录，并提供嘴鼻或手掌锚点与实际 P 的画面对照。新动物复用同一套接取与释放数据。</li>
+<li><strong>验收。</strong> 快速经过薄接取区能正确接住或擦过。大象与野人同一步接触时只出现一个持有者和一次动作声。野人抱跑期间成绩继续推进。暂停恢复、连续重开后，旧的释放动作不会作用到新局。</li>
+</ul>
+<h3 id="section-3-5">P4 · 把呼啸做成可审核的核心体验</h3>
+<ul>
+<li><strong>实施。</strong> 依次调风底、稳飞破风、翻滚掠风、加速和减速，再加入动物动作避让与地面摩擦声。每层可独听、静音、换素材和调曲线。以 P2 的四段记录做基础调音，用 P3 的实录校准接住与放手。</li>
+<li><strong>验收。</strong> 请同事遮住画面，按播放顺序标出“开始翻滚、稳住、加速、减速”。记录混淆的两段，回到对应声层调整。高速稳住后掠风应退、风底仍强；投出只有一次重音。静音重放，轨迹和成绩一致。</li>
+</ul>
+<h3 id="section-3-6">P5 · 补齐内容，组成一局完整挑战</h3>
+<ul>
+<li><strong>实施。</strong> 长颈鹿沿用原地接住与释放行为，改为叼住横摆、水平甩出。接力企鹅增加双体叠滑，下层实际前进，组合体只结算一次地面摩擦。补硬雪、剩余动作声、结算反馈与重试入口。把四类角色排成允许选择和错过的试玩路线。</li>
+<li><strong>验收。</strong> 用可复现的计分场景跑“飞到 80 米 → 野人抱到 100 米 → 双企鹅叠滑至 115 米 → 回退到 110 米”，结果必须为 <strong>115 米</strong>。再让同事自由玩两局，说出第二局打算改变哪个操作来争取更远。检查最高点、接持和释放时能否看清主角与目标。</li>
+</ul>
+<h3 id="section-3-7">P6 · 复核分支，交付试玩</h3>
+<ul>
+<li><strong>实施。</strong> 先在 main 形成能独立运行的共用原型，再把共用修正合入 funny-incremental。搞笑版通过自己的入口替换一个已经商定的表现资源；若内容仍待定，可用占位资源检查装配并标注为占位。两版沿用同一套共用输入回归。</li>
+<li><strong>验收。</strong> 纯净版独立打开，无缺失的搞笑版资源引用。同一组输入在 30、60、120 FPS 下对照命中次数、持有者、释放步号和最远成绩。表现替换前后规则结果一致。交给同事时记录分支、提交、编辑器版本、操作方式和已知问题，便于反馈对应到具体版本。</li>
+</ul>
+<h2 id="section-4">4. 人员之间交什么</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="4. 人员之间交什么 · 对照表"><table class="columns-4">
+<thead>
+<tr>
+<th scope="col">何时</th>
+<th scope="col">谁交给谁</th>
+<th scope="col">最小可用交付物</th>
+<th scope="col">接收方如何使用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="何时">P0 结束</td>
+<td data-label="谁交给谁">规则与集成 → 镜头、音频、计分</td>
+<td data-label="最小可用交付物">输入时序、快照字段及单位、一步内多次事件的顺序、一段样例轨迹</td>
+<td data-label="接收方如何使用">各自读取同一段记录，能对齐翻滚、接触和结算时刻</td>
+</tr>
+<tr>
+<td data-label="何时">P1、P2 结束</td>
+<td data-label="谁交给谁">Codex → 你</td>
+<td data-label="最小可用交付物">可重玩的测试场、轻重击与近远落点对照，参数改动前后的记录</td>
+<td data-label="接收方如何使用">在同一发球条件下选择更合适的手感，把决定写到对应策划稿</td>
+</tr>
+<tr>
+<td data-label="何时">P3 结束</td>
+<td data-label="谁交给谁">接力 → 动作、镜头、声音</td>
+<td data-label="最小可用交付物">一个接住成功、一个擦过、一个移动携带、一个同一步争抢的记录</td>
+<td data-label="接收方如何使用">核对视觉锚点、音效时机和唯一持有者</td>
+</tr>
+<tr>
+<td data-label="何时">P4、P5 结束</td>
+<td data-label="谁交给谁">你与 Codex → 同事</td>
+<td data-label="最小可用交付物">可试听/试玩的当前版本、最短复现步骤、一组预期现象</td>
+<td data-label="接收方如何使用">填写“哪个版本、怎样操作、实际发生什么、原本期待什么”</td>
+</tr>
+<tr>
+<td data-label="何时">P6 结束</td>
+<td data-label="谁交给谁">集成 → 项目记录</td>
+<td data-label="最小可用交付物">两版验证结果、通过的用例、剩余问题及对应提交</td>
+<td data-label="接收方如何使用">下次由同一条输入复查问题，更新 MD 并同步离线 HTML</td>
+</tr>
+</tbody>
+</table>
+</div><h2 id="section-5">5. 哪些决定何时需要落地</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="5. 哪些决定何时需要落地 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">最迟到哪个阶段</th>
+<th scope="col">要定的事</th>
+<th scope="col">建议的首轮取值或处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="最迟到哪个阶段">P1 结算前</td>
+<td data-label="要定的事">成绩零点、停稳条件、挥空重试</td>
+<td data-label="建议的首轮取值或处理方式">先以击球处为零点，以着地、无人接持且持续低速为停稳。挥空可立即重试。具体时长由你试玩后定。</td>
+</tr>
+<tr>
+<td data-label="最迟到哪个阶段">P2 手感评审</td>
+<td data-label="要定的事">失控时长、调姿力度、重力资格阈值及提示</td>
+<td data-label="建议的首轮取值或处理方式">相同初速准备两套参数，由你比较能否主动瞄准地面目标。</td>
+</tr>
+<tr>
+<td data-label="最迟到哪个阶段">P5 叠滑集成前</td>
+<td data-label="要定的事">两只企鹅何时分开，途中能否被下一只动物接走</td>
+<td data-label="建议的首轮取值或处理方式">首轮建议按可调距离脱离并继续滑行。把中途交接作为独立场景讨论。</td>
+</tr>
+<tr>
+<td data-label="最迟到哪个阶段">P5 结算展示前</td>
+<td data-label="要定的事">上次距离、个人最佳、是否跨次启动保存</td>
+<td data-label="建议的首轮取值或处理方式">首轮至少显示本次成绩并能再来一局；历史保存与纪录线按你确认的范围执行。</td>
+</tr>
+<tr>
+<td data-label="最迟到哪个阶段">P6 前</td>
+<td data-label="要定的事">搞笑版首个差异是什么</td>
+<td data-label="建议的首轮取值或处理方式">优先选可独立替换的动作或声音。若改变出射速度等玩法规则，单独列预计会变化的验收结果与工作量。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>版本与进度记录。</strong> 每阶段完成后，更新本 Markdown 的实际投入、验收提交、通过或未通过的用例、下一步，再同步生成 HTML。目前 P0–P6 均未启动。分配工作时以当前最早未通过的前置条件为准，独立的试听、配置和评审准备可以继续。</p></article></main></div><script>
+const menu=document.querySelector('details');
+const compact=window.matchMedia('(max-width:850px)');
+function sizeMenu(){menu.open=!compact.matches}
+sizeMenu();compact.addEventListener('change',sizeMenu);
+const links=[...document.querySelectorAll('nav a')];
+const sections=links.map(a=>document.getElementById(a.hash.slice(1)));
+let ticking=false;
+function syncCurrent(){
+  let active=-1;
+  for(let i=0;i<sections.length;i++)if(sections[i].getBoundingClientRect().top<=90)active=i;
+  if(active>=0 && window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)active=sections.length-1;
+  links.forEach((a,i)=>{if(i===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+  ticking=false;
+}
+function scheduleCurrent(){if(!ticking){ticking=true;requestAnimationFrame(syncCurrent)}}
+addEventListener('scroll',scheduleCurrent,{passive:true});addEventListener('resize',scheduleCurrent);syncCurrent();
+menu.addEventListener('click',e=>{if(compact.matches&&e.target.closest('a'))menu.open=false});
+document.querySelector('button').addEventListener('click',()=>window.print());
+</script></body></html>
