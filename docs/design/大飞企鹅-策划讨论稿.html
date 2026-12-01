@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大飞企鹅 · 游戏策划讨论稿 v0.1</title><style>
+:root{--ink:#152d34;--body:#29444a;--muted:#526b70;--teal:#14615f;--line:#ccdbd8;--paper:#fffefa;--ice:#edf4ef;--focus:#bc4b13}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--paper);color:var(--body);font:16px/1.85 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+a{color:#14615f;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,summary:focus-visible,.table-scroll:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;top:-80px;left:15px;z-index:6;background:white;padding:6px 15px}
+.skip:focus{top:8px}
+.top{border-bottom:1px solid var(--line);background:var(--paper)}
+.top-inner,.layout{width:min(1430px,100%);margin:auto}
+.top-inner{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:12px clamp(18px,4vw,64px)}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);font-weight:750}
+.symbol{background:var(--teal);color:white;width:31px;height:31px;display:grid;place-items:center;border-radius:50%;font:22px/1 Arial,sans-serif}
+.top-actions{display:flex;gap:clamp(12px,2vw,30px);align-items:center;font-size:14px}
+button{font:inherit;color:var(--ink);background:white;border:1px solid #acbdb8;padding:4px 13px;border-radius:5px;cursor:pointer}
+.layout{display:grid;grid-template-columns:192px minmax(0,1fr);gap:clamp(26px,4vw,66px);padding:32px clamp(18px,4vw,64px) 0;align-items:start}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin;padding:0 8px 10px 0}
+aside summary{font-size:13px;letter-spacing:.1em;color:var(--muted);cursor:pointer;padding:7px 0}
+.nav-group{margin:12px 0 16px}
+.group-link{font-weight:750;color:var(--ink);text-decoration:none}
+nav ul{list-style:none;padding:0 0 0 9px;margin:6px 0 0 1px;border-left:1px solid var(--line)}
+nav li a{display:block;text-decoration:none;font-size:13px;line-height:1.6;padding:4px 9px;color:var(--muted);border-radius:3px}
+nav li a:hover,nav a[aria-current="location"]{background:var(--ice);color:var(--teal)}
+main{min-width:0}
+.hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;background:#133c42;color:#fff;border-radius:9px;min-height:245px}
+.hero-copy{padding:clamp(20px,3.6vw,52px);z-index:1}
+.kicker{font-size:13px;letter-spacing:.1em;color:#b9dad4}
+h1,h2,h3,p,figure{margin:0}
+h1{margin:12px 0 7px;color:white;line-height:1.14;font-size:clamp(38px,4.2vw,66px);letter-spacing:.015em}
+.hero-sub{font-size:clamp(16px,1.6vw,23px);color:#e2eeeb}
+.meta{margin-top:16px;color:#c5dcd7;font:13px/1.4 Consolas,monospace}
+.diagram{height:200px;position:relative;margin:16px 24px 16px 0;border-left:1px solid #678588;background-image:linear-gradient(90deg,transparent 96%,#ffffff0c 96%),linear-gradient(0deg,transparent 96%,#ffffff0c 96%);background-size:28px 28px}
+.limit{position:absolute;left:0;right:0;bottom:70%;border-top:1px dashed #ebad77}
+.limit span{position:absolute;right:4px;bottom:5px;font-size:12px;color:#ffe2be}
+.floor{position:absolute;bottom:0;right:0;left:0;border-bottom:2px solid #87b8ac}
+.floor span{position:absolute;bottom:3px;right:4px;font-size:11px;color:#bbd8ce}
+.bird{position:absolute;left:48%;top:30%;width:76px;height:36px;transform:translate(-50%,-50%) rotate(-15deg);border-radius:55% 65% 52% 60%;background:#f3f4e8;border-top:10px solid #0a2229;box-shadow:inset 0 -3px 0 #b2ceca}
+.bird:after{content:"";position:absolute;right:-12px;top:3px;border-left:14px solid #faa86c;border-top:3px solid transparent;border-bottom:5px solid transparent}
+.bird:before{content:"";position:absolute;right:6px;top:0;width:4px;height:4px;background:#20313a;border-radius:100%}
+.wing{position:absolute;left:17px;top:3px;width:30px;height:9px;border-radius:20% 80% 80% 80%;background:#336169;transform:rotate(-22deg)}
+.point{position:absolute;top:30%;left:48%;width:10px;height:10px;border-radius:50%;background:#ffd295;border:2px solid #7c481b;transform:translate(-50%,-50%)}
+.point-label{position:absolute;left:48%;top:calc(30% + 28px);transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#f6d2a7}
+.point-label:before{content:"";position:absolute;left:50%;bottom:105%;height:17px;border-left:1px solid #ebad77}
+.intro-nav{display:flex;flex-wrap:wrap;gap:8px 24px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.intro-nav a{text-decoration:none}
+article{padding-top:36px}
+article+article{margin-top:38px;border-top:3px solid var(--teal)}
+.part h2{color:var(--ink);font-size:clamp(27px,3vw,38px);line-height:1.35}
+.part>p{margin-top:12px;max-width:53em;font-size:17px}
+section{margin:35px 0}
+h3{color:var(--ink);font-size:clamp(21px,2.1vw,28px);line-height:1.4;margin:0 0 15px;padding-left:12px;border-left:4px solid #569a8d}
+section p{margin:14px 0;max-width:56em}
+p strong{color:var(--ink)}
+.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:6px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.72}
+th,td{padding:11px 14px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{font-weight:700;color:#204a49;background:#e3eee7}
+td+td,th+th{border-left:1px solid #dde7e2}
+tbody tr+tr{border-top:1px solid #dce5e0}
+tbody tr:nth-child(even){background:#f7f9f5}
+tbody td:first-child{color:var(--ink);font-weight:600}
+td:first-child{min-width:6em}
+section[aria-labelledby="game-9"] p:first-of-type{background:#fff2e3;border-left:3px solid #b76425;padding:13px 16px}
+footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin:35px 0 0;padding:18px 0 28px;color:var(--muted);font-size:13px}
+@media(max-width:850px){.layout{display:block;padding-top:16px}aside{position:static;max-height:none;overflow:visible;margin-bottom:14px;padding:0}aside details{border-bottom:1px solid var(--line)}aside nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hero{min-height:210px}.diagram{height:170px}}
+@media(max-width:540px){body{font-size:15px}.brand{gap:7px}.top-actions{gap:8px}.top-actions>a{display:none}.hero{grid-template-columns:1fr}.hero-copy{padding:22px 22px 10px}.diagram{height:105px;margin:0 20px 16px;min-width:0}.limit span{font-size:10px}.bird{transform:translate(-50%,-50%) rotate(-15deg) scale(.8)}.meta{margin-top:9px}.intro-nav{gap:6px 15px}.part>p{font-size:16px}.table-scroll table{min-width:470px}.table-scroll table:has(th:nth-child(4)){min-width:680px}article{padding-top:25px}section{margin:26px 0}}
+@media print{@page{size:auto;margin:15mm}body{font:10.5pt/1.55 "Microsoft YaHei","PingFang SC",sans-serif;color:#182525}.top,aside,.intro-nav,.skip,footer,.diagram{display:none}.layout,main{display:block;width:100%;padding:0}.hero{display:block;min-height:0;background:transparent;color:#182525;border:0;border-bottom:1pt solid #888;border-radius:0}.hero-copy{padding:0 0 10pt}.hero h1{font-size:24pt;margin:4pt 0;color:#182525}.hero-sub,.kicker,.meta{color:#32494b}.meta{margin-top:5pt}.table-scroll{overflow:visible;border:0;border-radius:0;margin:6pt 0}.table-scroll table{min-width:0!important;border:1px solid #abc;font-size:9.5pt}th,td{padding:5pt}thead{display:table-header-group}tr{break-inside:avoid}section,article{margin:12pt 0;padding:0}article+article{break-before:page}h2,h3{break-after:avoid}h3{font-size:15pt;margin-bottom:5pt}p{orphans:2;widows:2}a{color:inherit}section p{margin:6pt 0}.part>p{font-size:11pt}.part h2{font-size:20pt}*{print-color-adjust:exact}}
+</style></head>
+<body id="top"><a class="skip" href="#main">跳到正文</a>
+<header class="top"><div class="top-inner"><div class="brand"><span class="symbol" aria-hidden="true">↗</span>大飞企鹅</div><div class="top-actions"><a href="#game-9">下轮议题</a><button onclick="window.print()">打印讨论稿</button></div></div></header>
+<div class="layout"><aside><details id="toc" open><summary>文档目录</summary><nav aria-label="章节目录"><div class="nav-group"><a class="group-link" href="#game">玩法与交互</a><ul><li><a href="#game-1">已确认的玩法</a></li><li><a href="#game-2">一回合怎样展开</a></li><li><a href="#game-3">击飞和姿态</a></li><li><a href="#game-4">空中与地面运动</a></li><li><a href="#game-5">动物接力与野人</a></li><li><a href="#game-6">运动与镜头</a></li><li><a href="#game-7">模块与技术调研</a></li><li><a href="#game-8">验收场景</a></li><li><a href="#game-9">决策与下轮议题</a></li></ul></div><div class="nav-group"><a class="group-link" href="#audio">飞行风声与混音</a><ul><li><a href="#audio-1">声音的输入</a></li><li><a href="#audio-2">声音素材与控制</a></li><li><a href="#audio-3">混音与调试</a></li><li><a href="#audio-4">试听对照表</a></li></ul></div></nav></details></aside>
+<main id="main"><div class="hero"><div class="hero-copy"><div class="kicker">纯净版与搞笑增量版 · 共用策划讨论稿</div><h1>大飞企鹅</h1><p class="hero-sub">击飞、动物接力与飞行风声</p><p class="meta">v0.1 &nbsp; / &nbsp; 2026-12-02</p></div>
+<figure class="diagram" role="img" aria-label="侧视示意图。企鹅的旋转中心位于从画面底部向上的百分之七十高度线上。"><div class="limit"><span>70% 高度上限</span></div><div class="floor"><span>画面底边 · 0%</span></div><div class="bird"><i class="wing"></i></div><i class="point"></i><span class="point-label">旋转中心</span></figure></div>
+<div class="intro-nav"><a href="#game-1">已确认的玩法 ↓</a><a href="#audio">风声与混音 ↓</a><a href="#game-9">决策与下轮议题 ↓</a></div>
+<article aria-labelledby="game"><header class="part"><h2 id="game">玩法与交互</h2><p>玩家先选挥棒时机把企鹅打出去，再靠转动身体决定飞多远、在哪里落下来。希望玩家在空中看见地面上的长颈鹿时，能做出有依据的选择：保持流线姿态越过它，或把身体横过来减速，争取落进它够得着的位置。风声要让玩家听出这次调整有没有起效。</p></header><section aria-labelledby="game-1"><h3 id="game-1">已经确认的玩法</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">环节</th>
+<th scope="col">已确认规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开局击飞</td>
+<td>企鹅头朝下垂直下落。玩家按住给雪人蓄力，松手起挥，过早、过晚都可能挥空。击中后企鹅获得速度和旋转。旋转中心可相对躯干中心偏移。出射角取决于棒子与旋转中心的连线，力度取决于蓄力。</td>
+</tr>
+<tr>
+<td>受击和操作</td>
+<td>受击有形变。仅开局离棒后有一段无法操控旋转的时间。随后按钮只改变身体姿态，玩家靠迎风面积、失速和重力改变落点。动物再次甩出企鹅，脱手的一刻即可调姿。</td>
+</tr>
+<tr>
+<td>空气与高度</td>
+<td>空中有阻力和重力，迎风面积影响减速。头部朝向飞行方向且速度达标时免除重力，保留当下的升降速度。旋转中心从游戏画面底边向上达到 70% 时停止上升。</td>
+</tr>
+<tr>
+<td>地面</td>
+<td>落地后有额外摩擦，不同地形对应不同摩擦。</td>
+</tr>
+<tr>
+<td>动物与野人</td>
+<td>地面动物在固定位置等候。玩家在空中能看见目标，调整姿态与之交互。长颈鹿叼住平甩、大象卷住斜甩，动物的力度和角度有别。接住主角后，下方企鹅可以移动，两只一起沿地面滑一程。野人在奔跑中接住企鹅，带一段再扔出。</td>
+</tr>
+<tr>
+<td>声音</td>
+<td>飞行呼啸是核心反馈。翻滚与平稳飞行、加速与减速都要有可辨的声音，支持独立调节。详见<a href="#audio">飞行风声设计</a>。</td>
+</tr>
+</tbody>
+</table></div>
+<p>以下各节给出<strong>提案与待验收的行为</strong>。开发须等讨论结论明确并得到项目负责人同意。当前阶段的交付为项目文档。</p></section><section aria-labelledby="game-2"><h3 id="game-2">一回合怎样展开</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">阶段</th>
+<th scope="col">玩家做什么</th>
+<th scope="col">进入下一阶段的条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>下落与挥棒</td>
+<td>观察企鹅下落，按住蓄力、松开起挥，预留棒头到达击球位置的时间。</td>
+<td>棒头接触企鹅，结算一次速度和旋转。早挥或晚挥都可能落空，具体重试方式待定。</td>
+</tr>
+<tr>
+<td>受击与翻滚</td>
+<td>看见身体被压扁回弹，听见击打接上风声。锁定期内按键不改变转速。</td>
+<td>从离棒开始计时；锁定结束，用轻量提示表示可以调姿。</td>
+</tr>
+<tr>
+<td>自由调姿</td>
+<td>建议两个按钮分别向前、向后翻，按住逐步改变转速，反方向可以刹住翻滚。看地面动物、听风声来选落点。</td>
+<td>进入动物可接触范围、碰到地面，或先后经历两者。</td>
+</tr>
+<tr>
+<td>动物接力</td>
+<td>看清谁接住企鹅、从哪里发力、朝哪里释放。接持和叠滑期间，角色动作接管相对姿态。</td>
+<td>离手进入飞行时立即可调姿；叠滑结束时可继续地面滑行，如何脱离待定。</td>
+</tr>
+<tr>
+<td>地面滑行与结束</td>
+<td>观察剩余速度和前方动物；还在滑动就可能被再次接走。</td>
+<td>建议持续低速、已着地且无人接持后才结算。最远距离、连击奖励和胜负目标留待关卡目标确认。</td>
+</tr>
+</tbody>
+</table></div></section><section aria-labelledby="game-3"><h3 id="game-3">击飞和姿态</h3><p><strong>击飞瞬间。</strong> 建议在横向运动平面取实际棒头接触点 B、企鹅旋转中心 P、躯干几何中心 C。P 的偏移沿企鹅自身的头尾、腹背方向配置。取 B 指向 P 的方向作为最终出射方向，向前水平为 0°。例如 B 在 P 左下，企鹅向右上飞；B 在 P 左侧同高，企鹅水平飞。先固定接触高度、只改蓄力，应先看到初速变化。若将开局的下落速度额外叠加到最后一步，实际出射角会偏离连线，故建议命中时重定向速度。</p>
+<p><strong>力度和旋转分别由谁决定。</strong> 建议用可调曲线把蓄力比例换成离棒速度，两端有最小值和上限。沿 B→P 施力且 P 为质心时，单凭这一下无法绕 P 产生力矩。建议让挥棒的切向、接触偏侧与蓄力另行决定初始旋向和转速，可分别调上限。接触点与 P 重合时建议沿挥棒瞬时方向出射；朝反方向击出是否算有效，留作挥棒窗口设计的一部分。</p>
+<p><strong>受击形变。</strong> 沿受击方向压缩、垂直方向鼓起，离棒时短暂拉长，再回到原形。变形量随力度变化，碰撞体、P 和本次出射方向在形变期间保持稳定。形变恢复时间和失控时间分别可调，方便看清“被打瘪”和“空中翻滚”两个动作。建议锁定期的点按直接消耗；解锁时仍按住的方向从该刻逐渐生效。</p></section><section aria-labelledby="game-4"><h3 id="game-4">空中和地面的运动规则</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">条件</th>
+<th scope="col">建议行为</th>
+<th scope="col">最值得观察的差异</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>气流沿头尾方向 / 正对肚皮</td>
+<td>用身体长轴与相对气流的夹角查一条连续的迎风面积曲线。阻力沿相对速度反向，大小随面积和空速平方增长。无环境风时，空速等于实际飞行速度。</td>
+<td>同一初速下，侧身掉速更快。尾部朝前也可能迎风面积小，但只有头朝速度方向才有高速免重力资格。</td>
+</tr>
+<tr>
+<td>正向高速 / 失速</td>
+<td>用头部方向与速度方向的夹角和空速共同判定。建议进入要求较窄的夹角和较高的速度，退出阈值稍宽，避免临界点反复切换。低速、近静止时恢复重力。</td>
+<td>上升时取得资格会继续上升；下坠时取得资格仍会下移；水平飞行仍受阻力，会减速并最终退出。</td>
+</tr>
+<tr>
+<td>旋转中心接近 70% 线</td>
+<td>建议固定竖直取景基准。P 到线时只消去向上的速度分量，保留水平运动和翻滚；允许立即下落。部分身体可以高过线，画面顶端要留出整个身体旋转的余量。</td>
+<td>大象向上甩出、高速免重力、偏心旋转同时出现时，P 仍不过线，角色也没有撞墙反弹感。</td>
+</tr>
+<tr>
+<td>触地与滑行</td>
+<td>用接触面的地形配置决定切向减速。建议先比较冰面、硬雪、松雪三档；同一接触按一个摩擦结果结算。空阻可继续作用，离地后立即撤去地面摩擦。</td>
+<td>同速同姿落地，冰面最远、松雪最近。穿过材质边界时速度连续，减速率才发生变化。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>玩家如何瞄准。</strong> 目标较近时，将腹部转向来流，速度降到门槛以下或朝向偏出允许角度，重力恢复，落点通常更近。目标较远时，沿速度方向稳住身体，留住速度。俯冲中的企鹅把头对准速度后仍会俯冲，因此高处就看见动物、尽早调整姿态，是这个玩法成立的条件。</p></section><section aria-labelledby="game-5"><h3 id="game-5">动物接力与野人</h3><p>建议每类角色独立配置接触高度、入口宽度、进入方向、持有时间、释放点、出射角、力度和可否再次触发。进入有效区取决于企鹅实际经过的位置。一次接触只交给一个角色，接持到释放期间只有持有者能移动主角。释放后须离开本次接触区才能被同一个角色再次接住。</p>
+<div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">角色</th>
+<th scope="col">玩家提前看到什么</th>
+<th scope="col">接触、运送与释放</th>
+<th scope="col">调整与待定事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>长颈鹿</td>
+<td>固定站位，头和嘴标明接球高度</td>
+<td>嘴叼住 → 颈部横摆 → 在摆动末端松口，向前近水平甩出。</td>
+<td>嘴部高度、横摆时长、水平力度独立调。飞过接取范围就错过。</td>
+</tr>
+<tr>
+<td>大象</td>
+<td>固定站位，抬起的鼻尖标明有效范围</td>
+<td>鼻尖接住 → 卷起 → 向前上方展开，在鼻尖朝斜上时释放。</td>
+<td>斜抛角与力度独立调。甩出后保留可见的上升段，和 70% 线一并验收。</td>
+</tr>
+<tr>
+<td>接力企鹅</td>
+<td>固定地点低伏，玩家可判断能否从低空落上去</td>
+<td>主角落在背上 → 两只上下叠放，沿地面一起移动 → 松开后主角继续滑行。</td>
+<td>建议以可调距离限定运送，按经过地形结算组合体摩擦。遇到下一只动物能否中途交接、结束时是否弹起待定。</td>
+</tr>
+<tr>
+<td>奔跑的野人</td>
+<td>边跑边伸手，脚步和动作让玩家能预判相遇点</td>
+<td>在实际相遇位置接住主角 → 抱着继续奔跑一程 → 抬手扔出。镜头跟住移动中的两者，脱手即恢复调姿。</td>
+<td>跑速、携带距离、投掷角和力度可调。建议从角色前方出手，避免刚扔出又被同一野人接住。</td>
+</tr>
+</tbody>
+</table></div>
+<p>集中摆放时，建议按沿轨迹最先发生的有效接触决定归属；同时命中则按关卡设定的优先级，且每次只结算一次。动物抓空完成收势。企鹅位于长颈鹿嘴中或象鼻中时应保留可见轮廓，遮住半个身体也要能看清接住、摆动、松开的时刻。</p></section><section aria-labelledby="game-6"><h3 id="game-6">企鹅、地形与镜头谁动</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">方案</th>
+<th scope="col">地面观察与碰撞</th>
+<th scope="col">代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>建议：企鹅在世界里前进，镜头沿水平方向跟随</strong></td>
+<td>地形和等候动物共用固定世界坐标，野人按自己的速度跑，叠滑的两只企鹅一起向前。玩家看到的落点与接取位置一致。</td>
+<td>高速时需要给前方多留画面；长关卡若需分段，接近镜头的交互区必须保持连续。</td>
+</tr>
+<tr>
+<td>企鹅大致留在画面原位，地形整体向后移动</td>
+<td>也能表现横向飞行。固定动物须随地形后移；野人要在地形卷动之上叠加奔跑速度。</td>
+<td>接触速度、滑距、风声音高都要换算到地面或空气参考系，衔接段更难排查。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>取景提案。</strong> 采用侧视正交镜头，先稳定地平线、接取点高度与屏幕 70% 线，再按水平速度提前展示前方场地。从玩家仍能改变落点时起，就能同时看见主角和可瞄准动物的接取部位；叼住、卷起、叠滑、释放全程保持在画面内。最高点也应看得到地面。关卡设计用“可见至接触的时间”检查布局，该时间至少覆盖读目标、转姿和轨迹改变三段。宽屏和窄屏比较时优先调整前视距离与动物间距，避免因为调整镜头而改变飞行上限。整张地图的规模和同屏目标数量仍可讨论。</p></section><section aria-labelledby="game-7"><h3 id="game-7">模块分工与 Unity 6 研究结论</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">模块</th>
+<th scope="col">负责的功能</th>
+<th scope="col">交给下游的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>回合与输入</td>
+<td>蓄力、挥棒窗口、姿态按钮、锁定与解锁、重开</td>
+<td>每个阶段谁能操作、哪些输入有效</td>
+</tr>
+<tr>
+<td>击球与形变</td>
+<td>判定 B 与 P，计算初速和旋转，播放压缩回弹</td>
+<td>唯一一次命中结果及强度</td>
+</tr>
+<tr>
+<td>飞行与姿态</td>
+<td>维护位置、速度、角度、转速，计算面积、空阻、重力资格和高度上限</td>
+<td>统一的运动数据，供镜头、交互和声音读取</td>
+</tr>
+<tr>
+<td>地面与滑行</td>
+<td>判地形、结算接触摩擦、处理从滑行到停稳</td>
+<td>地表类别、滑速、是否仍能接力</td>
+</tr>
+<tr>
+<td>角色与交互</td>
+<td>固定动物的接持及释放、双企鹅滑行、野人接住后携带与投掷</td>
+<td>持有者、释放点、再发射速度或滑速</td>
+</tr>
+<tr>
+<td>镜头与场地</td>
+<td>横向前视、地面与主角同屏、交互可读性、场地边界</td>
+<td>屏幕高度基准及下一目标可见时机</td>
+</tr>
+<tr>
+<td>声音与混音</td>
+<td>连续风声、翻滚脉动、加减速、交互与地表声音</td>
+<td>可独立试听和调参的声音层</td>
+</tr>
+<tr>
+<td>策划配置与验证</td>
+<td>分开管理企鹅、击球者、地形、动物和声音参数</td>
+<td>可复现的输入条件及对照记录</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>运动。</strong> Unity 6.4 的 3D 刚体支持按轴限制位移及旋转。候选做法是让角色在横向和竖直平面内运动，围绕画面法线翻滚，保留 3D 模型和纵深演出。自由飞行与被动物持有要有明确的控制权交接。高速运动需专门验证薄地形和接取区，刚体连续碰撞检测也不能替代对整段飞行轨迹的接取检查。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/class-Rigidbody.html">刚体参考</a> · <a href="https://docs.unity3d.com/6000.4/Documentation/Manual/ContinuousCollisionDetection.html">连续碰撞检测</a></p>
+<p><strong>摩擦。</strong> Unity 物理材质区分动摩擦、静摩擦，接触双方的材质参与组合。以后若手调滑行距离，应先确定谁负责地表减速，以免物理材质和额外减速分别把同一份摩擦再算一次。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/class-PhysicsMaterial.html">物理材质参考</a></p></section><section aria-labelledby="game-8"><h3 id="game-8">讨论后的验收场景</h3><p>以下是未来的检查方法。本轮记录了规则与预期现象，验证结果留给获准后的原型。</p>
+<div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">场景</th>
+<th scope="col">通过时玩家能看到或听到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开局轻打、重打、偏心打，各固定其他条件</td>
+<td>企鹅垂直倒栽入场；同一接触几何下重打更快。移动 P 后离棒方向随连线改变，轮廓围绕新中心翻滚。</td>
+</tr>
+<tr>
+<td>开局早挥、晚挥，再在合适时机松手；命中后持续按住调姿</td>
+<td>过早和过晚均可挥空。命中后初段自由转动，受击形变完整可见；解锁后转速逐渐改变。</td>
+</tr>
+<tr>
+<td>分别在长颈鹿、大象、野人放手的一刻按下调姿</td>
+<td>三次均可立刻开始改变转速。野人实际携带企鹅向前跑过一段距离后才出手。</td>
+</tr>
+<tr>
+<td>同高度、同速度分别正飞、倒飞、肚皮迎风；另做一组下坠入免重力</td>
+<td>正飞能进入免重力，倒飞仍受重力，侧身更快掉速。下坠组进入免重力的瞬间仍向下。</td>
+</tr>
+<tr>
+<td>在两种宽高比中，让偏心主角被大象高高甩出</td>
+<td>P 在自底向上 70% 处停止升高；身体仍可旋转，地面目标保持可辨。</td>
+</tr>
+<tr>
+<td>同速滑过冰面、硬雪、松雪，再从冰面跨到雪面</td>
+<td>滑距有清楚顺序，交界处速度连续；离地后摩擦消失。</td>
+</tr>
+<tr>
+<td>瞄准每种动物，另做高速擦过、两个接取区重叠、野人迎面跑来</td>
+<td>能提前看见目标并判断落点。有效命中能看完整套接力；落空照常飞过，每一次仅有一个持有者。双企鹅实际产生共同地面位移。</td>
+</tr>
+<tr>
+<td>关掉画面，试听翻滚、稳飞、加速、减速；再对照完整动物交互</td>
+<td>听者能辨认姿态和速度趋势。风底连贯、落地能听出材质、释放动作清楚。详见<a href="#audio-4">试听对照表</a>。</td>
+</tr>
+</tbody>
+</table></div></section><section aria-labelledby="game-9"><h3 id="game-9">决策记录与下轮议题</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">本轮已确认</th>
+<th scope="col">结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>高速免重力</td>
+<td>保留原有升降速度，仅去掉重力加速度。</td>
+</tr>
+<tr>
+<td>目标取景</td>
+<td>主角在空中，动物在固定地面位置，便于玩家观察并操控角度与目标互动。</td>
+</tr>
+<tr>
+<td>双企鹅运送</td>
+<td>接住后允许下方企鹅移动，两只叠在一起滑行。</td>
+</tr>
+<tr>
+<td>空中操控</td>
+<td>输入只转身体，靠迎风面积、失速和重力改变落点。</td>
+</tr>
+<tr>
+<td>高度测量</td>
+<td>从游戏画面底边向上量，采用主角旋转中心，70% 到顶。</td>
+</tr>
+<tr>
+<td>风声措辞</td>
+<td>“旋转和平分”指翻滚飞行与平稳飞行，两者要有清楚的听感差异。</td>
+</tr>
+<tr>
+<td>挥棒操作</td>
+<td>按住蓄力，松手起挥。过早或过晚都可能挥空。</td>
+</tr>
+<tr>
+<td>奔跑的野人</td>
+<td>跑动中接住企鹅，携带一程后投掷。</td>
+</tr>
+<tr>
+<td>再发射控制</td>
+<td>只有开局击飞会失控。动物放手时立即可以调姿。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>建议下一轮先定一局的目标。</strong> 一个方向是比谁飞得最远，动物帮助延长距离；另一个方向是按关卡要求接到指定动物，落点精度比纯距离更重要。两种目标会导向不同的动物间距、瞄准难度和结算条件。</p>
+<p>之后需决定双企鹅滑到哪里分开、能否中途交接，挥空怎样重试，以及纯净版与搞笑增量版各增加哪些演出或规则。开局称为“雪人”、途中称为“野人”，两者的美术关系待定。</p></section></article><article aria-labelledby="audio"><header class="part"><h2 id="audio">飞行风声与混音</h2><p>玩家盯着地面动物时，也应听得出企鹅有没有稳住身体、速度是在上升还是下降。最能说明目标的例子是<strong>高速翻滚后稳住</strong>：每转掠过一次的“呼、呼”逐渐消失，高速迎风的嘶声仍然持续。等玩家转成侧身、确实开始掉速后，才听到减速。</p></header><section aria-labelledby="audio-1"><h3 id="audio-1">声音跟随什么</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">输入</th>
+<th scope="col">声音使用方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>相对空气的速度大小（米/秒）</td>
+<td>决定持续风底的厚度、明亮度和响度。有升降时取完整速度；只用水平分量会把高速俯冲听成慢速。</td>
+</tr>
+<tr>
+<td>空速的变化率（米/秒²）</td>
+<td>加速层和减速层分别响应正、负变化。采用平滑、阈值和回差；匀速转向、按下姿态键、镜头前移均不应自行触发。</td>
+</tr>
+<tr>
+<td>身体角速度（度/秒）与翻滚相位</td>
+<td>角速度控制掠风节奏，相位决定脉动峰值出现在哪个身体朝向。建议左右翻滚强度对称，平稳爬升或俯冲也能保留连续风声。</td>
+</tr>
+<tr>
+<td>迎风面积、运动阶段、接持状态</td>
+<td>腹部横过来时风质先变粗，持续掉速后风底再变弱。受击、捕获、释放、落地、暂停分别提供混音切换时机。</td>
+</tr>
+</tbody>
+</table></div></section><section aria-labelledby="audio-2"><h3 id="audio-2">需要哪些声音素材和控制</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">声层</th>
+<th scope="col">素材与听感</th>
+<th scope="col">策划可调参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>飞行风底</td>
+<td>低速较轻、带空气感；高速更密、更亮，有连续呼啸。建议低速和高速各一条无缝循环，共用一条速度混合曲线。</td>
+<td>起声速度、满强速度、两层增益、交叉区宽度、音高和滤波曲线。</td>
+</tr>
+<tr>
+<td>翻滚掠风</td>
+<td>短促的“呼”随身体翻面掠过。首轮可试听每整圈一个主重音；高转速时逐渐融成立体的颤动，峰值受控。</td>
+<td>起听转速、每圈重音数、重音相位、脉冲宽度、深度、脉动上限。</td>
+</tr>
+<tr>
+<td>平稳破风</td>
+<td>身体稳定、头部迎向气流时带较细且持续的风哨；侧身稳飞可变成宽而粗的气流。与风底平滑叠加。</td>
+<td>指向角、稳态进入时长、侧身混合量、风哨频段和增益上限。</td>
+</tr>
+<tr>
+<td>加速</td>
+<td>奔向高速时有一股向上拉亮的风。实际持续加速时保持推升感，匀速后让这层退下。</td>
+<td>变化率门槛、起音/释放、增益、音色抬升范围。</td>
+</tr>
+<tr>
+<td>减速</td>
+<td>掉速时出现短而柔的泄风尾音，高频先收，随后由低速风底承接。持续大迎风时仍可听到身侧乱流。</td>
+<td>独立的减速门槛、泄风尾长、滤波范围、乱流量、再次触发间隔。</td>
+</tr>
+<tr>
+<td>击打、抓取、甩出和地面</td>
+<td>棒击短重，颈部横甩有横扫感，象鼻展开有卷放感，两只企鹅贴地滑时可听见两只身体落叠和地表擦声。</td>
+<td>每个动作的接触/释放标记、随机变体、音量、优先级、压低风声的量与恢复时间。</td>
+</tr>
+</tbody>
+</table></div></section><section aria-labelledby="audio-3"><h3 id="audio-3">怎样混合与调试</h3><p><strong>姿态与变速可同时发声。</strong> 平稳加速要同时听见顺滑风哨和上扬的气流；翻滚减速要保留逐圈掠风，并让泄风尾音落在其下。独立决定两种变化，再对总强度设限。高速匀速时风底仍强，变速层会退下。翻滚进入失控期时，声音随真实转速起伏；姿态解锁时转速仍在，就继续掠风。</p>
+<p><strong>滑行与再发射。</strong> 被长颈鹿叼住时缩短飞行风尾，让玩家听到咬合和颈部发力；释放那一刻对齐甩出重音，随后按新空速恢复风底。接持、暂停、重开或镜头换段时重置变速采样，避免位置或速度跳变造成假的加减速。离棒、甩出等明确冲量可单独触发一次加速重音，同一时刻的连续加速层避让该重音。双企鹅运送时按地面滑速混地表声，高速时可留轻风；离地后转回飞行混音。</p>
+<p><strong>调节分工。</strong> 提议玩家音量设置提供总音量、飞行风声、动作与环境音量。给策划和音效师的控制更细：总混音下分别设飞行风、动作、地面和环境分组；飞行风内可独听风底、破风、掠风、加速、减速。每层保留素材、增益（dB）、曲线和淡变时间，能替换一层而复用同一段飞行做 A/B 试听。近远镜头切换时主角风声保持可读，地面动物声可带位置感。Unity Audio Mixer 支持分组、快照过渡和由其他分组触发的压低音量，可作为后续选型。<a href="https://docs.unity3d.com/6000.4/Documentation/Manual/AudioMixer.html">Unity 6.4 Audio Mixer 参考</a></p>
+<p><strong>第一轮试听的起点。</strong> 这些是提议的比较值，最终跟飞行速度和素材一起定。先用一段相同的飞行，分别试听短、长两档，再决定手感。</p>
+<div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">调节项</th>
+<th scope="col">首轮可比较的设置</th>
+<th scope="col">听什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>变速平滑窗口</td>
+<td>80 毫秒 / 160 毫秒</td>
+<td>轻微速度抖动安静，真正加速仍跟得上。</td>
+</tr>
+<tr>
+<td>翻滚层退出时间</td>
+<td>120 毫秒 / 250 毫秒</td>
+<td>稳住企鹅时最后一下掠风有尾巴，持续风底可听。</td>
+</tr>
+<tr>
+<td>接住时风声避让</td>
+<td>约降低 3 dB / 6 dB，约 150–300 毫秒恢复</td>
+<td>能听清接住的动作，释放时呼啸自然接回。</td>
+</tr>
+<tr>
+<td>触发回差</td>
+<td>退出门槛暂取进入门槛的 60% / 80%</td>
+<td>速度在边缘来回时不反复吐出同一条尾音。</td>
+</tr>
+</tbody>
+</table></div></section><section aria-labelledby="audio-4"><h3 id="audio-4">试听对照表</h3><div class="table-scroll" role="region" aria-label="设计对照表" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">成对播放的片段</th>
+<th scope="col">听者应能区分什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一空速，稳住 → 翻滚 → 稳住</td>
+<td>有无周期性掠风。两段稳飞的风底响度相近。</td>
+</tr>
+<tr>
+<td>同样平稳的姿态，先加速再减速；维持翻滚再做一次</td>
+<td>能说出哪半段正在加速、哪半段正在减速，且翻滚层在整个第二次试听中连贯。</td>
+</tr>
+<tr>
+<td>低速快速翻滚 / 高速平稳飞行</td>
+<td>前者节奏清楚但风底较轻；后者风底强而连续。</td>
+</tr>
+<tr>
+<td>同速水平、斜升、俯冲与匀速改变朝向</td>
+<td>稳态都保有风底，没有凭空出现的加速重音。随后实际加速的俯冲应能听出推升。</td>
+</tr>
+<tr>
+<td>正向飞行 → 转侧身 → 失速</td>
+<td>先听见迎风音色变粗，再听见掉速。操作、姿态改变、速度改变有可辨的先后。</td>
+</tr>
+<tr>
+<td>高速被叼住 → 平甩；叠滑 → 释放；暂停 → 恢复</td>
+<td>动作音落在接触帧附近，恢复时无爆音和额外重音。长时间飞行无明显循环接缝。</td>
+</tr>
+<tr>
+<td>野人跑动中接住 → 携带 → 投掷；脱手即反向调姿</td>
+<td>能听见连续几步持有者的脚步、一次投掷和紧随其后的飞行风；掠风根据脱手后的实际旋转马上响应。</td>
+</tr>
+</tbody>
+</table></div>
+<p>建议以后用同一批片段做盲听，记录听者标出的“开始翻滚、稳住、加速、减速”时刻与误判，再把误判对应回具体声层。在普通扬声器和耳机上各听一遍，检查是否过分依赖低频或左右声道。本文给出的均为验收设计，试听结果待有素材后记录。</p></section></article>
+<footer><span>大飞企鹅 · 策划讨论稿 v0.1</span><a href="#top">回到顶部 ↑</a></footer></main></div>
+<script>
+const toc = document.querySelector('#toc');
+const compact = matchMedia('(max-width:850px)');
+function setMenu(){toc.open = !compact.matches;}
+setMenu();
+compact.addEventListener('change',setMenu);
+toc.addEventListener('click',event=>{if(compact.matches && event.target.closest('a')) toc.open=false;});
+const anchors = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+const entries = anchors.map(link=>[link,document.getElementById(link.hash.slice(1))]);
+let ticking=false;
+function highlight(){let current=entries[0];for(const pair of entries){if(pair[1].getBoundingClientRect().top<=innerHeight*.28)current=pair;}
+for(const [link] of entries){if(link===current[0])link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}ticking=false;}
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(highlight);}},{passive:true});highlight();
+</script></body></html>
