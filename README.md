@@ -6,6 +6,7 @@
 
 - [离线 HTML 开发计划](docs/design/大飞企鹅-分步开发计划.html) 按十个实现步骤审核架构边界、功能行为、测试输入与通过标准。
 - [开发计划 Markdown](docs/design/development-plan.md) 保存同版正文，按用例号维护规则测试、场景测试、人工体验验收与回归记录。
+- [开发能力与资产分工（离线 HTML）](docs/design/大飞企鹅-开发能力与资产分工.html) 和[同版 Markdown](docs/design/agent-capabilities.md) 对照十步计划，区分 Codex 可直接交付、需人工精校和需人工制作或引入的内容。
 
 ## 开发架构审核
 
