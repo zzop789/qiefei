@@ -1,0 +1,149 @@
+using UnityEngine;
+using static Qiefei.ArcticMesh;
+
+namespace Qiefei
+{
+    // The landscape is made from repeatable painted ice shelves. Only the playable strip follows world metres.
+    internal static class ArcticLandscape
+    {
+        internal const float GroundWidth = 12f, RidgeWidth = 38f;
+        static readonly Vector3 Front = Vector3.back;
+
+        // Single-faced mountain wedges keep the skyline legible as the slower parallax layers move.
+        internal static void Mountains(ArcticMesh m,bool distant,int variant)
+        {
+            float dx = variant==0 ? 0 : 2.9f;
+            int shadow = distant ? 0xa8c9d1 : 0x83adbc;
+            int light = distant ? 0xc9dbdd : 0xbad3d8;
+            int cap = distant ? 0xe8e9df : 0xe7f0e9;
+            int capBlue = distant ? 0xd2dddc : 0xc2d9db;
+            for(int k=0;k<4;k++)
+            {
+                float x = k*10.8f-1.7f+(k%2==0?dx:-dx);
+                float y = distant ? 4.1f+(k%3)*1.56f : 1.65f+(k%3)*1.02f;
+                float w = 7.4f+k%2*2.2f;
+                Vector3 top=V(x,y), left=V(x-w,-.32f), right=V(x+w,-.32f);
+                Vector3 fold=V(x+w*.23f,-.32f,-.14f);
+                m.Face(left,top,fold,light,Front);
+                m.Face(top,right,fold,shadow,Front);
+                Vector3 lc=Vector3.Lerp(top,left,.42f), rc=Vector3.Lerp(top,right,.38f);
+                Vector3 mid=Vector3.Lerp(top,fold,.52f)+V(0,0,-.08f);
+                Vector3 tooth=Vector3.Lerp(top,left,.28f)+V(w*.15f,-.23f,-.06f);
+                m.Face(top+V(0,0,-.035f),lc+V(0,0,-.05f),tooth,cap,Front);
+                m.Face(top+V(0,0,-.035f),tooth,mid,cap,Front);
+                m.Face(top+V(0,0,-.035f),mid,rc+V(0,0,-.05f),capBlue,Front);
+            }
+            if (!distant)
+            {
+                for(int k=0;k<8;k++)
+                {
+                    float x = 1.5f + k*4.5f, y=.20f+.11f*(k%3);
+                    m.Stone(V(x,y,-.40f),V(3.6f,.40f+.18f*(k%3),.75f),0xa1c0c7,0,8,4);
+                }
+            }
+        }
+
+        internal static void Clouds(ArcticMesh m)
+        {
+            const int cloud=0xffead0, soft=0xe8e8da;
+            for(int k=0;k<6;k++)
+            {
+                float x = k*8.6f-14f, y=6.7f+Mathf.Sin(k*4.9f)*1.52f;
+                float w=2.4f+k%3*.85f;
+                m.Stone(V(x,y,.02f),V(w,.13f,.075f),soft,0,9,4);
+                m.Stone(V(x+w*.12f,y+.15f,0),V(w*.69f,.24f,.15f),cloud,0,9,4);
+                m.Stone(V(x-w*.12f,y+.22f,-.04f),V(w*.31f,.25f,.12f),cloud,0,9,4);
+            }
+        }
+
+        internal static void Sun(ArcticMesh m)
+        {
+            // Front-facing disc and warm reflection bands behind the distant peaks.
+            for(int k=0;k<40;k++)
+            {
+                float a=k*Mathf.PI/20,b=(k+1)*Mathf.PI/20;
+                m.Face(V(0,0),V(Mathf.Cos(a)*1.12f,Mathf.Sin(a)*1.12f),V(Mathf.Cos(b)*1.12f,Mathf.Sin(b)*1.12f),0xffda9a,Front);
+            }
+            m.Stone(V(.25f,-.79f,-.06f),V(2.65f,.075f,.11f),0xffe8bf,0,10,4);
+            m.Stone(V(-.18f,-.93f,-.07f),V(1.95f,.057f,.1f),0xffe8bf,0,10,4);
+        }
+
+        static void Surface(ArcticMesh m,Vector3 a,Vector3 b,Vector3 c,Vector3 d,int ink)
+        {
+            m.Quad(a,b,c,d,ink,Vector3.up+Front);
+        }
+
+        internal static void Ground(ArcticMesh m,SurfaceKind kind,int pattern)
+        {
+            bool ice=kind==SurfaceKind.Ice, soft=kind==SurfaceKind.Powder;
+            int top=ice?0x9dd7da:soft?0xffeee0:0xe4eeea;
+            int edge=ice?0x72bdc8:soft?0xd7c7ba:0xb8d6d8;
+            int wall=ice?0x548fa6:soft?0xb7aeb1:0x87b2c3;
+            int facet=ice?0x79b4c3:soft?0xcac1bf:0xa4c8cf;
+            for(int k=0;k<6;k++)
+            {
+                float x=k*2f, xn=x+2;
+                float lip0=-.29f-.08f*Mathf.Sin(k*Mathf.PI*2/3);
+                float lip1=-.29f-.08f*Mathf.Sin((k+1)*Mathf.PI*2/3);
+                Vector3 a=V(x,.025f,3.8f), b=V(xn,.025f,3.8f);
+                Vector3 c=V(xn,.002f,-.62f), d=V(x,.002f,-.62f);
+                Vector3 e=V(x,lip0,-2.15f),f=V(xn,lip1,-2.15f);
+                Vector3 g=V(x,-2.9f,-2.4f),h=V(xn,-2.9f,-2.4f);
+                Surface(m,a,b,c,d,top);
+                Surface(m,d,c,f,e,edge);
+                m.Quad(e,f,h,g,wall,Front);
+                m.Face(e+V(0,0,-.012f),f+V(0,0,-.012f),
+                    V(x+.25f+(k%3)*.32f,-1.35f-(k%2)*.67f,-2.46f),facet,Front);
+                float pos=x+.40f+((k+pattern)%3)*.26f;
+                if (ice)
+                {
+                    m.Rod(V(pos,-.11f,-1.31f),V(pos+.57f,-.18f,-1.73f),.015f,.010f,0xd6eeea,5);
+                    m.Rod(V(pos+.57f,-.18f,-1.73f),V(pos+.38f,-.23f,-1.92f),.012f,.007f,0xd6eeea,5);
+                }
+                else
+                {
+                    float breadth=soft?.83f:.42f;
+                    m.Stone(V(pos,-.03f,-.74f),V(breadth,.075f,.24f),top,0,7,3);
+                    m.Stone(V(pos+.40f,-.16f,-1.65f),V(.22f,.045f,.11f),top,0,7,3);
+                }
+            }
+            // Low crystals and clumps stop behind the collision plane or below the near lip.
+            if(ice)
+            {
+                Crystal(m,V(9.2f,0,2.22f),.63f,0x88c7ce);
+                Crystal(m,V(9.51f,0,2.21f),.36f,0xb3e5e1);
+            }
+            else
+            {
+                m.Stone(V(8.8f,0,2.25f),V(1.45f,.41f,.83f),0xb7d0d5,7,7,4);
+                m.Stone(V(8.72f,.10f,2.19f),V(1.23f,.26f,.76f),top,7,7,4);
+                m.Stone(V(9.57f,.02f,2.17f),V(.58f,.24f,.46f),top,-9,8,4);
+            }
+        }
+
+        static void Crystal(ArcticMesh m,Vector3 p,float height,int ink)
+        {
+            m.Rod(p,p+V(.11f,height*.66f),height*.23f,height*.18f,ink,5);
+            m.Rod(p+V(.11f,height*.66f),p+V(.15f,height),height*.18f,.005f,0xc7ece6,5);
+        }
+
+        // Physical course furniture gives the launch line a recognizable silhouette without HUD text.
+        internal static void StartFlag(ArcticMesh m)
+        {
+            m.Rod(V(0,0),V(0,2.77f),.051f,.042f,0x566777);
+            m.Stone(V(0,2.80f),V(.14f,.14f,.15f),ArcticCast.Gold);
+            m.Quad(V(0,2.65f),V(.71f,2.58f),V(.66f,2.18f),V(0,2.24f),ArcticCast.Red,Front);
+            m.Face(V(.67f,2.58f),V(1.06f,2.42f),V(.65f,2.18f),ArcticCast.DarkRed,Front);
+            m.Quad(V(.17f,2.57f,-.01f),V(.22f,2.57f,-.01f),V(.44f,2.28f,-.01f),V(.33f,2.30f,-.01f),ArcticCast.Shell,Front);
+            m.Stone(V(.07f,.03f),V(.72f,.20f,.55f),0xcadbdc,0,7,4);
+        }
+
+        internal static void Marker(ArcticMesh m)
+        {
+            m.Rod(V(0,0),V(0,.64f),.035f,.025f,0x677f89,6);
+            m.Rod(V(0,.39f),V(0,.54f),.035f,.033f,ArcticCast.Shell,6);
+            m.Rod(V(0,.54f),V(0,.66f),.032f,.029f,ArcticCast.Red,6);
+            m.Face(V(0,.62f),V(.29f,.55f),V(0,.49f),ArcticCast.Red,Front);
+        }
+    }
+}

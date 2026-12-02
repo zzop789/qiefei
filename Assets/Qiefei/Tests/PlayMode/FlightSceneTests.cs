@@ -1,0 +1,125 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Qiefei.Tests
+{
+    // Scene -> Input System dynamic update -> DemoGame.Update -> production fixed-step simulation.
+    public class FlightSceneTests
+    {
+        DemoGame game;
+        Keyboard keys, previousKeyboard;
+        InputSettings productionSettings, testSettings;
+        float previousCaptureDelta;
+
+        [UnitySetUp]
+        public IEnumerator OpenSceneWithPlayerKeyboard()
+        {
+            previousCaptureDelta = Time.captureDeltaTime;
+            productionSettings = InputSystem.settings;
+            previousKeyboard = Keyboard.current;
+            yield return SceneManager.LoadSceneAsync("Flight", LoadSceneMode.Single);
+            yield return null;
+            game = Object.FindAnyObjectByType<DemoGame>();
+            Assert.IsNotNull(game);
+            Assert.AreEqual(RunPhase.Ready, game.Frame.Phase);
+
+            // Launch timing is measured in simulation seconds. Advancing one fixed step per display frame
+            // lets the actual keyboard adapter observe the chosen release even on an overloaded CI machine.
+            Time.captureDeltaTime = Time.fixedDeltaTime;
+            testSettings = Object.Instantiate(productionSettings);
+            testSettings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+            testSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            // Headless editors have no focused Game View. Do not persist this setting in the project.
+            testSettings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            InputSystem.settings = testSettings;
+            keys = InputSystem.AddDevice<Keyboard>();
+            InputSystem.EnableDevice(keys);
+            keys.MakeCurrent();
+            // Give DemoGame.Update a neutral frame before the first key edge.
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.AreSame(keys, Keyboard.current);
+        }
+
+        [TearDown]
+        public void RestoreInputAndClock()
+        {
+            if (keys != null && keys.added) InputSystem.RemoveDevice(keys);
+            if (previousKeyboard != null && previousKeyboard.added) previousKeyboard.MakeCurrent();
+            if (productionSettings != null) InputSystem.settings = productionSettings;
+            if (testSettings != null) Object.Destroy(testSettings);
+            Time.captureDeltaTime = previousCaptureDelta;
+        }
+
+        [UnityTest]
+        public IEnumerator SceneStartsAndConsumesChargeMissRetry()
+        {
+            int swings = 0;
+            void Observe(RunFrame frame, RunEvent fact) { if (fact.Kind == EventKind.Swing) swings++; }
+            game.Fact += Observe;
+            try
+            {
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+                yield return WaitForPhase(RunPhase.Drop);
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return WaitForPhase(RunPhase.Miss);
+                Assert.AreEqual(1, swings, "Releasing Space must reach the swing adapter exactly once.");
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.R));
+                yield return WaitForPhase(RunPhase.Ready);
+                Assert.AreEqual(0, game.Frame.Distance);
+            }
+            finally
+            {
+                game.Fact -= Observe;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FlightReadsBothTiltDirectionsFromTheKeyboard()
+        {
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+            yield return WaitForPhase(RunPhase.Drop);
+            // 0.96 seconds lies inside the authored hit window. Read the game clock rather than wall time.
+            yield return WaitForState(() => game.Frame.PhaseTime >= 0.96f, "release point in drop");
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForPhase(RunPhase.Flight);
+            yield return WaitForState(() => game.Frame.Phase == RunPhase.Flight && game.Frame.LockRemaining == 0,
+                "initial launch lock to finish");
+            float startOmega = game.Frame.Omega;
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.D));
+            yield return WaitForState(() => keys.dKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
+                game.Frame.Omega > startOmega + 0.5f, "D to accelerate positive rotation");
+            float forwardOmega = game.Frame.Omega, brakingStart = game.Frame.Time;
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.A));
+            // Free rotation loses at most 0.65 * initialOmega per second to damping. Require
+            // additional negative angular acceleration so an ignored A key cannot pass this assertion.
+            yield return WaitForState(() => keys.aKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
+                forwardOmega - game.Frame.Omega > 0.65f * Mathf.Abs(forwardOmega) *
+                    (game.Frame.Time - brakingStart) + 0.65f, "A to brake the roll");
+            Assert.IsFalse(keys.dKey.isPressed);
+        }
+
+        IEnumerator WaitForPhase(RunPhase expected) =>
+            WaitForState(() => game.Frame.Phase == expected, expected.ToString());
+
+        // A queue event must pass two independent stages before most phases change. Timeout diagnostics
+        // separate missing game focus/device routing from a stalled fixed-step simulation.
+        IEnumerator WaitForState(System.Func<bool> predicate, string expected)
+        {
+            float startFixed = Time.fixedTime, end = Time.realtimeSinceStartup + 12;
+            while (!predicate() && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(predicate(),
+                $"Expected {expected}; phase={game.Frame.Phase} t={game.Frame.Time:F3}; fixed advanced " +
+                $"{Time.fixedTime - startFixed:F3}s; active keyboard={Keyboard.current == keys}, enabled={keys.enabled}, " +
+                $"Space={keys.spaceKey.isPressed}, A={keys.aKey.isPressed}, D={keys.dKey.isPressed}, focused={Application.isFocused}");
+        }
+    }
+}
