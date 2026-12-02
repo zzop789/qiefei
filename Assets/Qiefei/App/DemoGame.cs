@@ -16,6 +16,7 @@ namespace Qiefei
         private ArcticStage stage;
         private FlightHud hud;
         private WindSound sound;
+        private PlayerProof proof;
         private RunFrame previous;
         private float keyboardTilt, best;
         private bool paused, proofMode;
@@ -48,12 +49,16 @@ namespace Qiefei
             sound.SetVolume(hud.Volume);
             stage.Present(previous);
             hud.Present(previous, best, false);
-            if (proofMode) gameObject.AddComponent<PlayerProof>().Begin(this, proofPath);
+            if (proofMode)
+            {
+                proof = gameObject.AddComponent<PlayerProof>();
+                proof.Begin(this, proofPath);
+            }
         }
 
         private void Update()
         {
-            var keyboard = Keyboard.current;
+            var keyboard = proof != null ? proof.Device : Keyboard.current;
             if (keyboard != null)
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) TogglePause();
@@ -114,6 +119,7 @@ namespace Qiefei
             previous = run.Frame;
             run.Step(Time.fixedDeltaTime, input);
             var frame = run.Frame;
+            if (proof != null) proof.RecordStep(previous, input, frame, Time.fixedDeltaTime);
             sound.Present(frame, run.Events, Time.fixedDeltaTime, false);
             foreach (var entry in run.Events) Fact?.Invoke(frame, entry);
             if (frame.Phase == RunPhase.Finished && previous.Phase != RunPhase.Finished && frame.Distance > best)
