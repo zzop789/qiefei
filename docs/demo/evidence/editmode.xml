@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="18" result="Passed" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.1104933">
+  <test-suite type="TestSuite" id="1000" name="大飞企鹅" fullname="大飞企鹅" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.110493" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1025" name="Qiefei.Rules.Tests.dll" fullname="F:/企鹅/Library/ScriptAssemblies/Qiefei.Rules.Tests.dll" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.102321" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="31584" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1026" name="Qiefei" fullname="Qiefei" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.101494" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1027" name="Tests" fullname="Qiefei.Tests" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.100663" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="ArcticCourseRunTests" fullname="Qiefei.Tests.ArcticCourseRunTests" classname="Qiefei.Tests.ArcticCourseRunTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.062256" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain" fullname="Qiefei.Tests.ArcticCourseRunTests.ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain" methodname="ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain" classname="Qiefei.Tests.ArcticCourseRunTests" runstate="Runnable" seed="1335712979" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.034523" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1003" name="RecordedPhysicsInputPreservesEventsAndScoreUnderDifferentRenderGrouping" fullname="Qiefei.Tests.ArcticCourseRunTests.RecordedPhysicsInputPreservesEventsAndScoreUnderDifferentRenderGrouping" methodname="RecordedPhysicsInputPreservesEventsAndScoreUnderDifferentRenderGrouping" classname="Qiefei.Tests.ArcticCourseRunTests" runstate="Runnable" seed="1540650171" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.012585" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1004" name="PenguinRunTests" fullname="Qiefei.Tests.PenguinRunTests" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.022317" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1021" name="DistantPeakSurvivesABackwardsCarry" fullname="Qiefei.Tests.PenguinRunTests.DistantPeakSurvivesABackwardsCarry" methodname="DistantPeakSurvivesABackwardsCarry" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1871242886" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.003156" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit" fullname="Qiefei.Tests.PenguinRunTests.FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit" methodname="FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1940757576" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.003840" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="IdenticalFlightsStopFarthestOnIceAndFinishOnce" fullname="Qiefei.Tests.PenguinRunTests.IdenticalFlightsStopFarthestOnIceAndFinishOnce" methodname="IdenticalFlightsStopFarthestOnIceAndFinishOnce" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1587855843" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.002702" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1012" name="InitialLockIgnoresTiltAndUnlockAllowsOppositeTurns" fullname="Qiefei.Tests.PenguinRunTests.InitialLockIgnoresTiltAndUnlockAllowsOppositeTurns" methodname="InitialLockIgnoresTiltAndUnlockAllowsOppositeTurns" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="949296870" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000517" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1011" name="LaunchPointsFromClubToConfiguredPivot" fullname="Qiefei.Tests.PenguinRunTests.LaunchPointsFromClubToConfiguredPivot" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.002614" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1009" name="LaunchPointsFromClubToConfiguredPivot(0.18f,0.02f)" fullname="Qiefei.Tests.PenguinRunTests.LaunchPointsFromClubToConfiguredPivot(0.18f,0.02f)" methodname="LaunchPointsFromClubToConfiguredPivot" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1831215141" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.001206" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="LaunchPointsFromClubToConfiguredPivot(0.33f,-0.06f)" fullname="Qiefei.Tests.PenguinRunTests.LaunchPointsFromClubToConfiguredPivot(0.33f,-0.06f)" methodname="LaunchPointsFromClubToConfiguredPivot" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="680468499" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000524" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1019" name="OverlappingActorsMustEachSeeSeparationBeforeRecapturing" fullname="Qiefei.Tests.PenguinRunTests.OverlappingActorsMustEachSeeSeparationBeforeRecapturing" methodname="OverlappingActorsMustEachSeeSeparationBeforeRecapturing" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="424364200" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.001956" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1018" name="RelayHasOneOwnerAndNoSecondLaunchLock" fullname="Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.002589" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1014" name="RelayHasOneOwnerAndNoSecondLaunchLock(Elephant)" fullname="Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Elephant)" methodname="RelayHasOneOwnerAndNoSecondLaunchLock" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="79949627" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000822" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="RelayHasOneOwnerAndNoSecondLaunchLock(Giraffe)" fullname="Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Giraffe)" methodname="RelayHasOneOwnerAndNoSecondLaunchLock" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1104928034" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000289" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="RelayHasOneOwnerAndNoSecondLaunchLock(Runner)" fullname="Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Runner)" methodname="RelayHasOneOwnerAndNoSecondLaunchLock" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="650048827" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000238" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="RelayHasOneOwnerAndNoSecondLaunchLock(Penguin)" fullname="Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Penguin)" methodname="RelayHasOneOwnerAndNoSecondLaunchLock" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1833604119" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000174" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1020" name="ScoreKeepsExact115MetrePeakEvenWhenTheSameStepEndsAt110" fullname="Qiefei.Tests.PenguinRunTests.ScoreKeepsExact115MetrePeakEvenWhenTheSameStepEndsAt110" methodname="ScoreKeepsExact115MetrePeakEvenWhenTheSameStepEndsAt110" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1005179255" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000285" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1008" name="SwingOutsideWindowMissesAndCanRestart" fullname="Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.001905" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1005" name="SwingOutsideWindowMissesAndCanRestart(0)" fullname="Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(0)" methodname="SwingOutsideWindowMissesAndCanRestart" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="455541182" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000695" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="SwingOutsideWindowMissesAndCanRestart(18)" fullname="Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(18)" methodname="SwingOutsideWindowMissesAndCanRestart" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1006148112" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000186" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="SwingOutsideWindowMissesAndCanRestart(62)" fullname="Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(62)" methodname="SwingOutsideWindowMissesAndCanRestart" classname="Qiefei.Tests.PenguinRunTests" runstate="Runnable" seed="1019902708" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.000148" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1023" name="SceneCourseTests" fullname="Qiefei.Tests.SceneCourseTests" classname="Qiefei.Tests.SceneCourseTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.014168" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1024" name="ActualBoxOverridesFallbackAndRefreshFollowsSceneEdits" fullname="Qiefei.Tests.SceneCourseTests.ActualBoxOverridesFallbackAndRefreshFollowsSceneEdits" methodname="ActualBoxOverridesFallbackAndRefreshFollowsSceneEdits" classname="Qiefei.Tests.SceneCourseTests" runstate="Runnable" seed="1741341755" result="Passed" start-time="2026-12-02 05:10:10Z" end-time="2026-12-02 05:10:10Z" duration="0.013199" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/zyf123/AppData/LocalLow/Qiefei/大飞企鹅\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
