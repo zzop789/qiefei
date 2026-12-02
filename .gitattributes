@@ -14,3 +14,5 @@
 docs/demo/evidence/*.csv -text
 docs/demo/evidence/*.txt -text
 docs/demo/evidence/*.xml -text
+docs/design/stage-1-evidence/*.xml -text
+docs/design/stage-1-evidence/*.txt -text

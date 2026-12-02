@@ -1,0 +1,16 @@
+Standalone Windows x64 replay verification
+Unity 6000.4.0b9
+Code revision b586869
+Mode: -qiefei-all-relays
+
+clean
+fixed-steps.csv SHA-256 b63853a9f17bb8698e4267ba63bd548edaf2620fa93487b2026e1b0a8c010be2
+player-check.txt SHA-256 e6540b5d86c416bea9a6cd1d40d0cd1ab5208b793ca02fde4ea4caea37256e32
+Rows excluding header: 854
+PASS distance=129.37 uniqueAnimals=4 miss/pause/retry=true
+
+funny
+fixed-steps.csv SHA-256 b63853a9f17bb8698e4267ba63bd548edaf2620fa93487b2026e1b0a8c010be2
+player-check.txt SHA-256 e6540b5d86c416bea9a6cd1d40d0cd1ab5208b793ca02fde4ea4caea37256e32
+Rows excluding header: 854
+PASS distance=129.37 uniqueAnimals=4 miss/pause/retry=true

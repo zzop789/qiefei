@@ -2,6 +2,12 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
+## 当前审阅 · 第一阶段工程结构
+
+- [第一阶段审阅稿（单文件 HTML）](docs/design/大飞企鹅-第一阶段结构审阅.html) 与[同版 Markdown](docs/design/phase-1-structure.md) 列出可操作的工程入口、两个阶段的边界、回放证据和第二阶段逐步验收目标。
+- 在 `review/phase-1-structure` 打开 Unity 菜单 **Qiefei → 项目导航**，可直接定位场景的九项飞行参数、风声组件、七个运行模块和六种角色。**Qiefei → Validate Demo** 可以检查场景与资产引用。
+- [试玩后的系统改版设计](docs/design/demo-systems-revision.md) 及其[离线 HTML](docs/design/大飞企鹅-试玩改版审阅稿.html) 保存滑翔、动画、随机赛道、音效与数据导入的详细目标。[协作约定](AGENTS.md) 记录第一阶段交付后等待项目负责人审阅的边界。
+
 ## Windows Demo
 
 - [离线试玩说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md) 提供操作、版本差异、调参、构建与复测方法。
