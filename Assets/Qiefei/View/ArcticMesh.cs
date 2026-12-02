@@ -16,8 +16,7 @@ namespace Qiefei
         internal ArcticPalette()
         {
             // The serialized template keeps the URP Lit shader available in a stripped standalone build.
-            var source = Resources.Load<Material>("ArcticLit");
-            if (!source) throw new InvalidOperationException("The stage requires Resources/ArcticLit.mat.");
+            var source = GameAssets.StageMaterial;
             texture = new Texture2D(256, 1, TextureFormat.RGBA32, false) {
                 name = "Expedition colours", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
             };

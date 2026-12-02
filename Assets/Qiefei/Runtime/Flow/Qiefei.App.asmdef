@@ -1,0 +1,6 @@
+{
+    "name": "Qiefei.App",
+    "rootNamespace": "Qiefei",
+    "references": ["Qiefei.Rules", "Qiefei.World", "Qiefei.View", "Qiefei.Audio", "Unity.InputSystem"],
+    "noEngineReferences": false
+}

@@ -1,0 +1,6 @@
+{
+    "name": "Qiefei.Audio",
+    "rootNamespace": "Qiefei",
+    "references": ["Qiefei.Rules"],
+    "noEngineReferences": false
+}

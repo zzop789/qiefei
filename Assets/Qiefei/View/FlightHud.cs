@@ -36,8 +36,8 @@ namespace Qiefei
 
         void Awake()
         {
-            // The OFL subset ships in Resources so an English Windows install also has Chinese glyphs.
-            interfaceFont = Resources.Load<Font>("QiefeiHud");
+            // Jump: Content owns the bundled Chinese font shared by both editions.
+            interfaceFont = GameAssets.HudFont;
         }
 
         void OnGUI()

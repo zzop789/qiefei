@@ -107,6 +107,35 @@ namespace Qiefei.Tests
             Assert.IsFalse(keys.dKey.isPressed);
         }
 
+        [UnityTest]
+        public IEnumerator PausingDropsReleaseEdgesAndFreezesTheCommittedFrame()
+        {
+            int swings = 0;
+            void CountSwings(RunFrame frame, RunEvent fact) { if (fact.Kind == EventKind.Swing) swings++; }
+            game.Fact += CountSwings;
+            try
+            {
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+                yield return WaitForPhase(RunPhase.Drop);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape, Key.Space));
+                yield return WaitForState(() => game.Paused, "pause while charging");
+                var frozen = game.Frame;
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return WaitForState(() => !keys.spaceKey.isPressed && !keys.escapeKey.isPressed, "release during pause");
+                yield return new WaitForFixedUpdate();
+                Assert.That(game.Frame.Time, Is.EqualTo(frozen.Time));
+                Assert.That(game.Frame.Y, Is.EqualTo(frozen.Y));
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+                yield return WaitForState(() => !game.Paused, "resume without replaying the release");
+                yield return WaitForPhase(RunPhase.Miss);
+                Assert.AreEqual(0, swings);
+            }
+            finally
+            {
+                game.Fact -= CountSwings;
+            }
+        }
+
         IEnumerator WaitForPhase(RunPhase expected) =>
             WaitForState(() => game.Frame.Phase == expected, expected.ToString());
 

@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+
+namespace Qiefei
+{
+    // Flow: keyboard and HUD intent -> round lifecycle -> exactly one Rules update per unpaused fixed tick.
+    // This object owns the edge queue and previous committed frame; Rules owns the simulated penguin.
+    internal sealed class RunFlow
+    {
+        readonly PenguinRun run;
+        readonly Queue<bool> edges = new Queue<bool>();
+        internal RunFrame Frame => run.Frame;
+        internal RunFrame Previous { get; private set; }
+        internal bool Paused { get; private set; }
+        internal IReadOnlyList<RunEvent> Events => run.Events;
+        internal event Action PresentationReset;
+
+        internal RunFlow(ICourse course, FlightSettings settings)
+        {
+            run = new PenguinRun(course, settings);
+            Previous = run.Frame;
+        }
+
+        internal void Press()
+        {
+            if (Paused) return;
+            if (Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) Restart();
+            edges.Enqueue(true);
+        }
+
+        internal void Release()
+        {
+            if (!Paused) edges.Enqueue(false);
+        }
+
+        internal void Restart()
+        {
+            run.Reset();
+            Paused = false;
+            ResetInputAndPresentation();
+        }
+
+        internal void TogglePause()
+        {
+            if (Frame.Phase == RunPhase.Ready || Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) return;
+            Paused = !Paused;
+            ResetInputAndPresentation();
+        }
+
+        // Clearing transient input and presentation history prevents old releases or poses leaking across retries.
+        void ResetInputAndPresentation()
+        {
+            edges.Clear();
+            Previous = run.Frame;
+            PresentationReset?.Invoke();
+        }
+
+        internal bool Step(float dt, float tilt, out RunInput consumed)
+        {
+            consumed = default;
+            if (Paused) return false;
+            consumed.Tilt = Math.Max(-1f, Math.Min(1f, tilt));
+            // One press followed by its release fits in a single step. A release followed by a press spans two.
+            if (edges.Count > 0)
+            {
+                if (edges.Dequeue())
+                {
+                    consumed.Pressed = true;
+                    if (edges.Count > 0 && !edges.Peek())
+                    {
+                        edges.Dequeue();
+                        consumed.Released = true;
+                    }
+                }
+                else consumed.Released = true;
+            }
+            Previous = run.Frame;
+            run.Step(dt, consumed);
+            return true;
+        }
+    }
+}
