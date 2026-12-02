@@ -1,0 +1,27 @@
+0.380 Swing None x=0.02 y=6.91 distance=0.00
+1.215 Miss None x=0.02 y=0.43 distance=0.00
+0.720 Swing None x=0.02 y=5.08 distance=0.00
+1.040 Hit None x=0.10 y=2.42 distance=0.08
+3.160 Land None x=24.37 y=0.71 distance=24.35
+3.740 Catch Runner x=28.72 y=0.37 distance=28.70
+5.080 Release Runner x=33.88 y=0.76 distance=33.86
+6.180 Catch Giraffe x=47.51 y=3.84 distance=47.49
+6.900 Release Giraffe x=49.15 y=4.22 distance=49.13
+8.420 Land None x=73.22 y=0.39 distance=73.20
+9.120 Catch Elephant x=78.98 y=0.36 distance=78.96
+9.840 Release Elephant x=80.28 y=1.62 distance=80.26
+11.480 Catch Runner x=99.13 y=2.73 distance=99.11
+12.820 Release Runner x=101.41 y=3.14 distance=101.56
+14.840 Land None x=123.28 y=0.35 distance=123.26
+15.380 Catch Penguin x=126.63 y=0.40 distance=126.61
+16.380 Release Penguin x=129.26 y=0.80 distance=129.24
+16.680 Land None x=129.38 y=0.36 distance=129.36
+17.065 Finish None x=129.39 y=0.36 distance=129.37
+Audio peak gain Qiefei Air=0.235
+Audio peak gain Qiefei Steady=0.102
+Audio peak gain Qiefei Roll=0.282
+Audio peak gain Qiefei Rise=0.153
+Audio peak gain Qiefei Brake=0.247
+Audio peak gain Qiefei Ground=0.142
+Input trace fixedSteps=854 nonNeutralTilt=0
+PASS distance=129.37 uniqueAnimals=4 miss/pause/retry=true

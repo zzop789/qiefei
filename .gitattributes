@@ -10,3 +10,7 @@
 *.jpg binary
 *.fbx binary
 *.wav binary
+# Keep exported test evidence byte-identical to the offline review attachments and checksums.
+docs/demo/evidence/*.csv -text
+docs/demo/evidence/*.txt -text
+docs/demo/evidence/*.xml -text

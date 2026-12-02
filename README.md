@@ -1,6 +1,12 @@
 # 大飞企鹅
 
-3D 横版游戏《大飞企鹅》的 Unity 工程。当前处于技术调研与策划设计阶段。
+3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
+
+## Windows Demo
+
+- [离线试玩说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md) 提供操作、版本差异、调参、构建与复测方法。
+- 解压完整 Windows x64 试玩包后运行 `Qiefei.exe`。纯净版包名为 `大飞企鹅-Demo-Windows-x64.zip`，搞笑版为 `大飞企鹅-搞笑版-Windows-x64.zip`。两份本地交付包放在 `Builds/`。
+- 按住空格蓄力，进度到绿色区间时松手挥棒。离棒后用 A/D 调姿，Esc 暂停，R 重来。
 
 ## 分步开发计划
 
@@ -23,7 +29,7 @@
 
 1. 安装 Unity 6.4 Beta 编辑器 `6000.4.0b9`。
 2. 克隆仓库，在 Unity Hub 的「项目」中选择「从磁盘添加」，选中包含 `Assets`、`Packages` 和 `ProjectSettings` 的仓库根目录。
-3. 打开工程，等待首次导入完成，再打开 `Assets/Scenes/SampleScene.unity`。起始场景使用通用渲染管线（URP）。
+3. 等待首次导入完成，打开 `Assets/Scenes/Flight.unity` 并按 Play。试玩场景使用通用渲染管线（URP）。
 
 ## 版本分支
 
