@@ -19,6 +19,9 @@ namespace Qiefei
         private readonly HashSet<AnimalKind> animals = new HashSet<AnimalKind>();
         private readonly HashSet<string> captures = new HashSet<string>();
         private Keyboard keys;
+        public Keyboard Device => keys;
+        private readonly List<string> steps = new List<string>(1100);
+        private int nonNeutralTiltSteps;
         private bool hit, finished;
         private readonly Dictionary<string, float> peakLayerGain = new Dictionary<string, float>();
 
@@ -36,8 +39,32 @@ namespace Qiefei
             directory = folder;
             Directory.CreateDirectory(folder);
             game.Fact += Record;
-            keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            // Use the regular keyboard adapter with a dedicated device during an automated run.
+            // A letter typed into a different foreground app must not steer the replay.
+            keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
             StartCoroutine(Exercise());
+        }
+
+        private void OnDestroy()
+        {
+            if (game != null) game.Fact -= Record;
+            if (keys != null && keys.added) InputSystem.RemoveDevice(keys);
+        }
+
+        // Each row is the input actually consumed by one fixed step and the resulting committed pose.
+        // Keep the latest attempt, so waiting at the title and the early miss cannot shift trace rows.
+        public void RecordStep(RunFrame before, RunInput input, RunFrame after, float dt)
+        {
+            if (before.Phase == RunPhase.Ready && input.Pressed)
+            {
+                steps.Clear();
+                steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance");
+                nonNeutralTiltSteps = 0;
+            }
+            if (before.Phase == RunPhase.Miss || before.Phase == RunPhase.Finished || after.Phase == RunPhase.Ready) return;
+            if (input.Tilt != 0f) nonNeutralTiltSteps++;
+            steps.Add(FormattableString.Invariant(
+                $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R}"));
         }
 
         private void Record(RunFrame frame, RunEvent fact)
@@ -132,7 +159,8 @@ namespace Qiefei
                 if (frame.Phase == RunPhase.Finished) break;
                 yield return null;
             }
-            if (!hit || !finished || !pauseChecked || animals.Count < (allRelays ? 4 : 1) || game.Frame.Distance <= 0)
+            if (!hit || !finished || !pauseChecked || nonNeutralTiltSteps != 0 ||
+                animals.Count < (allRelays ? 4 : 1) || game.Frame.Distance <= 0)
             { Fail("Playable loop did not reach a scored finish and relay"); yield break; }
             yield return Capture("05-result");
             float distance = game.Frame.Distance;
@@ -141,9 +169,11 @@ namespace Qiefei
             { Fail("Finished retry did not reset distance"); yield break; }
             foreach (var layer in peakLayerGain)
                 facts.Add("Audio peak gain " + layer.Key + "=" + layer.Value.ToString("F3", CultureInfo.InvariantCulture));
+            facts.Add("Input trace fixedSteps=" + (steps.Count - 1) + " nonNeutralTilt=" + nonNeutralTiltSteps);
             facts.Add("PASS distance=" + distance.ToString("F2", CultureInfo.InvariantCulture) +
                       " uniqueAnimals=" + animals.Count + " miss/pause/retry=true");
             File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
+            File.WriteAllLines(Path.Combine(directory, "fixed-steps.csv"), steps);
             Debug.Log("QIEFEI_PLAYER_CHECK_PASSED");
             Application.Quit(0);
         }
@@ -152,6 +182,7 @@ namespace Qiefei
         {
             facts.Add("FAIL " + reason + " phase=" + game.Frame.Phase);
             File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
+            File.WriteAllLines(Path.Combine(directory, "fixed-steps.csv"), steps);
             Debug.LogError("QIEFEI_PLAYER_CHECK_FAILED " + reason);
             Application.Quit(2);
         }
