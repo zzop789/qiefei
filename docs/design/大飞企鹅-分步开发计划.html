@@ -42,6 +42,7 @@ th{font-weight:700}
 td{border-top:1px solid var(--line)}
 tbody tr:nth-child(even){background:#f7faf6}
 td:first-child{color:#264b49}
+@media screen and (min-width:631px){table th:first-child{min-width:8em}}
 th+th,td+td{border-left:1px solid #e3ebe4}
 hr{border:0;border-top:1px solid var(--line);margin:25px 0}
 @media(max-width:850px){.layout{display:block;padding-top:17px}.top-inner{height:52px}aside{position:static;max-height:none;overflow:visible;margin-bottom:14px}aside details{border:1px solid var(--line);border-radius:6px;background:#fff}aside summary{padding:9px 12px}nav{padding:0 12px 10px;max-height:55vh;overflow:auto}.hero{margin-bottom:16px}article>h2{margin-top:30px}}
@@ -60,222 +61,490 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
 @media print{*{print-color-adjust:exact}body,html{background:#fff;color:#182a28;font-size:10pt;line-height:1.55}.top,aside,.skip{display:none!important}.layout,main,article{display:block;max-width:none;width:100%;margin:0;padding:0}.hero{padding:0 0 10pt;border:0;border-radius:0;border-bottom:1.3pt solid #538076;background:#fff;color:#142e31;margin:0 0 10pt}.hero h1{font-size:23pt}.hero .document-meta{font-size:10pt;color:#425e59;margin-top:6pt}article>h2{font-size:15pt;padding-top:7pt;margin:13pt 0 5pt;border-top:1pt solid #799a92}article>h3{margin:8pt 0 4pt;font-size:12pt}article>p,article>ul,article>ol,article>blockquote{margin:5pt 0}h1,h2,h3,h4{break-after:avoid}p,li{orphans:2;widows:2}.table-wrap{display:block;overflow:visible;border:0;border-radius:0;margin:6pt 0}table{min-width:0!important;width:100%;border:1px solid var(--line);font-size:8.6pt}th,td{padding:4pt 5pt}thead{display:table-header-group}tr{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;font-size:8.4pt;padding:6pt 8pt}a{color:inherit}}
 </style></head>
 <body id="top"><a class="skip" href="#main">跳到正文</a><header class="top"><div class="top-inner"><a class="brand" href="#top"><span class="mark" aria-hidden="true">↗</span>大飞企鹅</a><button type="button">打印开发计划</button></div></header>
-<div class="layout"><aside><details open><summary>文档目录</summary><nav aria-label="开发计划章节"><ul><li><a href="#section-1">1. 怎么排，多久能看到结果</a></li><li><a href="#section-2">2. 两位主开发怎样分工</a></li><li><a href="#section-3">3. 每阶段要做什么、怎么看做完了</a><ul class="phase-toc"><li><a href="#section-3-1">P0 · 建立最小测试场和交接样例</a></li><li><a href="#section-3-2">P1 · 先把一次击飞玩到底</a></li><li><a href="#section-3-3">P2 · 让玩家用姿态控制落点</a></li><li><a href="#section-3-4">P3 · 先做一只固定动物和一个移动野人</a></li><li><a href="#section-3-5">P4 · 把呼啸做成可审核的核心体验</a></li><li><a href="#section-3-6">P5 · 补齐内容，组成一局完整挑战</a></li><li><a href="#section-3-7">P6 · 复核分支，交付试玩</a></li></ul></li><li><a href="#section-4">4. 人员之间交什么</a></li><li><a href="#section-5">5. 哪些决定何时需要落地</a></li></ul></nav></details></aside>
+<div class="layout"><aside><details open><summary>文档目录</summary><nav aria-label="开发计划章节"><ul><li><a href="#section-1">1. 按这个顺序做出整款游戏</a></li><li><a href="#section-2">2. 开工前先确定的架构</a></li><li><a href="#section-3">3. 逐步实现功能与测试</a><ul class="phase-toc"><li><a href="#section-3-1">步骤 01 · 搭好运行骨架与测试入口</a></li><li><a href="#section-3-2">步骤 02 · 实现回合、输入和基础计分</a></li><li><a href="#section-3-3">步骤 03 · 验证运动平面、旋转中心和命中查询</a></li><li><a href="#section-3-4">步骤 04 · 做出开局击飞与受击反馈</a></li><li><a href="#section-3-5">步骤 05 · 完成飞行、姿态、滑行和一局结束</a></li><li><a href="#section-3-6">步骤 06 · 建立接力协议，先打通固定和移动两类角色</a></li><li><a href="#section-3-7">步骤 07 · 扩展长颈鹿和双企鹅，验证四类接力</a></li><li><a href="#section-3-8">步骤 08 · 实现镜头、动作可读性和成绩界面</a></li><li><a href="#section-3-9">步骤 09 · 实现声音分层并用盲听验收</a></li><li><a href="#section-3-10">步骤 10 · 联调、回归和双版本验证</a></li></ul></li><li><a href="#section-4">4. 怎样记录测试和回到正确的步骤</a></li></ul></nav></details></aside>
 <main id="main" aria-labelledby="document-title"><article><header class="hero"><h1 id="document-title">大飞企鹅 · 分步开发计划</h1>
-<p class="document-meta"><strong>计划 v0.1 · 2026-12-02 · 适用于你与 Codex 主开发、同事参与审核的协作方式</strong></p>
-</header><p>首版要交出一个可以反复挑战距离的共用玩法原型。第一次演示只要求雪人能挥空或击飞、企鹅能落地、玩家能看到成绩并再来一次。第二次演示要让玩家凭姿态和风声决定飞多远。等这一局已经好玩、距离也算得对，再把动物接力逐种加进去。</p>
-<p>本计划沿用玩法稿 v0.2、飞行风声稿 v0.1 和开发架构稿 v0.1。架构按当前讨论方向排期，物理选型仍要过实测。本文各项均为待实施工作，本轮交付为计划文档。</p>
-<h2 id="section-1">1. 怎么排，多久能看到结果</h2>
-<p>下表按工作量估算。一个开发工作日指你与 Codex 协作完成一天主要开发工作，同事的审核时间另计。估算以占位模型、简化动画和可试听风声为前提。正式美术、原创音效制作、商店发布以及尚未定义的搞笑版专属玩法，均需另行估算。每个阶段按实际结果校正后续区间。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="1. 怎么排，多久能看到结果 · 对照表"><table class="columns-4">
+<p class="document-meta"><strong>技术实施稿 v0.2 · 2026-12-02 · 对应架构稿 v0.1、玩法稿 v0.2、声音稿 v0.1</strong></p>
+</header><p>第一步要做出的东西，是一个<strong>即使关闭画面和声音，也能按输入推进、报告位置并重新开始的回合</strong>。在这个基础上逐次接入击球、飞行、地面、动物和风声。每一步都有可运行的入口、明确的数据归属，以及能判断对错的测试。以下均为拟实施与拟测试内容，当前仍在设计审核阶段。</p>
+<h2 id="section-1">1. 按这个顺序做出整款游戏</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="1. 按这个顺序做出整款游戏 · 对照表"><table class="columns-3">
 <thead>
 <tr>
-<th scope="col">阶段</th>
-<th scope="col">前置条件</th>
-<th scope="col">本阶段可交到你手里的结果</th>
-<th scope="col">工作量</th>
+<th scope="col">顺序</th>
+<th scope="col">这次开发的功能</th>
+<th scope="col">做完能在游戏里看到什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="阶段">P0 基线与接口</td>
-<td data-label="前置条件">启动开发</td>
-<td data-label="本阶段可交到你手里的结果">可启动的测试场、一段固定输入、各模块共同使用的运动样例</td>
-<td data-label="工作量">1 天</td>
+<td data-label="顺序">01</td>
+<td data-label="这次开发的功能">测试场、企鹅占位体、回合启动与固定步驱动</td>
+<td data-label="做完能在游戏里看到什么">点 Play 能看到企鹅的位置，重新开始后回到起点。</td>
 </tr>
 <tr>
-<td data-label="阶段">P1 首次可玩</td>
-<td data-label="前置条件">P0</td>
-<td data-label="本阶段可交到你手里的结果">雪人挥棒，企鹅飞出、落地、结算，可以立即再来一局</td>
-<td data-label="工作量">2–4 天</td>
+<td data-label="顺序">02</td>
+<td data-label="这次开发的功能">玩家输入、回合状态、最远距离计算</td>
+<td data-label="做完能在游戏里看到什么">可用测试输入暂停、恢复和重开，调试读数保留走过的最远点。</td>
 </tr>
 <tr>
-<td data-label="阶段">P2 可控制的飞行</td>
-<td data-label="前置条件">P1</td>
-<td data-label="本阶段可交到你手里的结果">相同蓄力能靠姿态飞出长短两种结果，地面与前方目标同屏</td>
-<td data-label="工作量">2–4 天</td>
+<td data-label="顺序">03</td>
+<td data-label="这次开发的功能">旋转中心、身体碰撞代理、地面与棒头命中查询</td>
+<td data-label="做完能在游戏里看到什么">能看见躯干绕偏心点转动，知道一棒打在何处。</td>
 </tr>
 <tr>
-<td data-label="阶段">P3 首次动物接力</td>
-<td data-label="前置条件">P2 的运动与命中验证通过</td>
-<td data-label="本阶段可交到你手里的结果">一只大象和一个奔跑野人能在同一条路线接住并送出企鹅</td>
-<td data-label="工作量">3–5 天</td>
+<td data-label="顺序">04</td>
+<td data-label="这次开发的功能">下落、蓄力、挥棒、击飞、形变、初击失控</td>
+<td data-label="做完能在游戏里看到什么">玩家第一次亲手把企鹅打出去，也可能挥空。</td>
 </tr>
 <tr>
-<td data-label="阶段">P4 风声与动作反馈</td>
-<td data-label="前置条件">P0 可准备样例，P2 后可调飞行，P3 后完成接力混音</td>
-<td data-label="本阶段可交到你手里的结果">一段可以盲听的真实飞行与接力，所有核心风声可独立调节</td>
-<td data-label="工作量">3–5 天</td>
+<td data-label="顺序">05</td>
+<td data-label="这次开发的功能">调姿、风阻、免重力、限高、落地、滑行、结算</td>
+<td data-label="做完能在游戏里看到什么"><strong>第一个完整回合。</strong> 能靠姿态改变落点，停下后看到米数并再来一局。</td>
 </tr>
 <tr>
-<td data-label="阶段">P5 完整共用原型</td>
-<td data-label="前置条件">P3、P4</td>
-<td data-label="本阶段可交到你手里的结果">长颈鹿、双企鹅加入，四类角色、三种地表和完整成绩形成一局</td>
-<td data-label="工作量">2–4 天</td>
+<td data-label="顺序">06</td>
+<td data-label="这次开发的功能">接住与放手、大象斜甩、野人抱跑投掷</td>
+<td data-label="做完能在游戏里看到什么">企鹅第一次在途中接力，脱手立即恢复操控。</td>
 </tr>
 <tr>
-<td data-label="阶段">P6 双版本复核</td>
-<td data-label="前置条件">P5</td>
-<td data-label="本阶段可交到你手里的结果">可交同事试玩的纯净版基线、搞笑版装配验证及问题清单</td>
-<td data-label="工作量">1–3 天</td>
+<td data-label="顺序">07</td>
+<td data-label="这次开发的功能">长颈鹿平甩、双企鹅叠滑、四类角色串联</td>
+<td data-label="做完能在游戏里看到什么">玩家可通过不同角色接力刷新距离。</td>
+</tr>
+<tr>
+<td data-label="顺序">08</td>
+<td data-label="这次开发的功能">地面目标取景、接力动作对齐、成绩界面</td>
+<td data-label="做完能在游戏里看到什么">玩家能提前瞄准、看清接力，并比较两局表现。</td>
+</tr>
+<tr>
+<td data-label="顺序">09</td>
+<td data-label="这次开发的功能">飞行风底、翻滚掠风、加减速声、动作声、独立调音</td>
+<td data-label="做完能在游戏里看到什么">能凭声音判断是否稳住、正在加速还是掉速。</td>
+</tr>
+<tr>
+<td data-label="顺序">10</td>
+<td data-label="这次开发的功能">两个分支的启动配置、独立构建与整局回归</td>
+<td data-label="做完能在游戏里看到什么">同事可在播放器中分别试玩纯净版和搞笑版。</td>
 </tr>
 </tbody>
 </table>
-</div><p><strong>第一个可玩回合约在累计第 3–5 个开发工作日出现，首版合计约 14–26 个开发工作日。</strong> P4 的准备可提前穿插，表中只计一次工作量。这是开发预算，日历交付日取决于你实际投入的时间、试玩反馈和素材到位情况。若 P1 的碰撞研究结果改变运动后端，先重估 P2、P3。</p>
-<h2 id="section-2">2. 两位主开发怎样分工</h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="2. 两位主开发怎样分工 · 对照表"><table class="columns-4">
+</div><p>实际动手时，从第 01 步起，每步先完成下文的“动手顺序”，再按该步的用例操作一次。早期的场地、相机、读数和模型使用最简形式，在第 08、09 步完善视听表现。</p>
+<h2 id="section-2">2. 开工前先确定的架构</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="2. 开工前先确定的架构 · 对照表"><table class="columns-3">
 <thead>
 <tr>
-<th scope="col">工作</th>
-<th scope="col">你主责</th>
-<th scope="col">Codex 主责</th>
-<th scope="col">同事参与</th>
+<th scope="col">边界</th>
+<th scope="col">要建立的功能区</th>
+<th scope="col">谁可以修改什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="工作">手感和规则</td>
-<td data-label="你主责">操作真实回合，选挥棒窗口、失控时长、正向免重力门槛及滑行手感。关键算法和功能块可由你直接接手</td>
-<td data-label="Codex 主责">实现已定规则，提供成对样例、可调参数与记录，说明改动会影响哪些模块</td>
-<td data-label="同事参与">盲玩后描述在哪里读懂或误判了动作</td>
+<td data-label="边界">Qiefei.Rules</td>
+<td data-label="要建立的功能区">回合、击球、运动、接力、成绩。使用普通 C# 数据，可在 EditMode 运行</td>
+<td data-label="谁可以修改什么">运动独占主角旋转中心 P 的位置、速度、姿态。接力独占持有者和动作编号。成绩独占本局最远位置。</td>
 </tr>
 <tr>
-<td data-label="工作">工程与集成</td>
-<td data-label="你主责">审查会影响后续开发的接口或后端取舍</td>
-<td data-label="Codex 主责">维护 Rules、World、View、App 的边界，组织输入重放、集成和回归，准备可演示版本</td>
-<td data-label="同事参与">通过 HTML 记录可复现的问题及期望现象</td>
+<td data-label="边界">Qiefei.World</td>
+<td data-label="要建立的功能区">场地、地形、命中查询、角色玩法锚点、关卡配置</td>
+<td data-label="谁可以修改什么">回答“哪里碰到、碰到谁、处于哪种地表”。向 Rules 返回候选数据，由规则决定实际结果。</td>
 </tr>
 <tr>
-<td data-label="工作">素材与版本</td>
-<td data-label="你主责">确认动物动作、风声是否达意，决定哪些演出进入搞笑版</td>
-<td data-label="Codex 主责">用替换配置接入素材，保持纯净版可独立运行</td>
-<td data-label="同事参与">按同一组场景比较两版及声音开关前后的差异</td>
+<td data-label="边界">Qiefei.View</td>
+<td data-label="要建立的功能区">主角和动物的模型与动画、镜头、界面、音频</td>
+<td data-label="谁可以修改什么">读已经提交的快照与动作事实。形变、镜头插值、静音都只能影响表现。</td>
+</tr>
+<tr>
+<td data-label="边界">Qiefei.App</td>
+<td data-label="要建立的功能区">场景入口、输入映射、固定步驱动、两版装配及可选成绩存取</td>
+<td data-label="谁可以修改什么">创建和结束一局，连接 Rules、World、View。World 和 View 分别引用 Rules，两者之间通过数据交接。</td>
 </tr>
 </tbody>
 </table>
-</div><p><strong>实际并行方式。</strong> 同一时间安排一个主集成任务。你在已合入的版本上调手感、同事试玩时，Codex 可以在下一工作包准备规则用例、声音录制样例或独立角色配置。如果你正在改飞行规则，Codex 转去做读取快照的 View 或测试，避免两边同时改同一份运动状态。主场景、输入资产和混音器各自同一时间只安排一位编辑者。</p>
-<p><strong>关键路径。</strong> P0 → P1 → P2 → P3 → P5 → P6。另一条路径从 P0 准备风声样例，在 P2 接真实轨迹、P3 接动作事件，经 P4 汇入 P5。P3 的动物先用占位外观，P4 的风声先用可替换循环素材，两条路径以同一份运动快照和动作事实交接。</p>
-<h2 id="section-3">3. 每阶段要做什么、怎么看做完了</h2>
-<h3 id="section-3-1">P0 · 建立最小测试场和交接样例</h3>
-<ul>
-<li><strong>实施。</strong> Codex 建立架构稿约定的四个程序集和单一固定步入口。场地只放主角占位体、地面、侧视相机和击球点。定义本局号、步号、按下/松手、旋转中心 P、速度、角速度、持有者、地表和离散动作顺序。你核对坐标轴、起点和高度线。</li>
-<li><strong>交接。</strong> 提供一段人工构造的“匀速 → 翻滚 → 减速 → 着地”记录，供声音、镜头和计分先行接入。之后用同格式的真实轨迹替换。</li>
-<li><strong>验收。</strong> 同一串带顺序的输入在规则测试中只消费一次；暂时关闭画面和声音，规则仍能推进。测试场能从工程正常入口打开。</li>
-</ul>
-<h3 id="section-3-2">P1 · 先把一次击飞玩到底</h3>
-<ul>
-<li><strong>实施。</strong> 倒栽下落、按住蓄力、松手挥棒、挥空重试。用棒头接触点到 P 的连线决定出射方向，蓄力决定初速。加入能看清的偏心旋转、命中形变、基础落地滑行、最远点结算与重开。</li>
-<li><strong>尽早排险。</strong> 在同一测试场加一段斜坡接缝和一个薄接取区作为探针，试纯旋转棒头、低帧率和高速穿过。提供命中时刻、候选对象和运动子段记录。接取区在这里用于测量，动物演出留到 P3。</li>
-<li><strong>验收。</strong> 你能连续尝试早挥、晚挥、轻击和重击，看到挥空、命中及相应轨迹差异。一局只结算一次，重开从自己的零点开始。若棒头漏击或斜坡穿透能稳定复现，用同样输入比较细分扫掠与动态刚体候选，再决定 P2 的后端。</li>
-</ul>
-<h3 id="section-3-3">P2 · 让玩家用姿态控制落点</h3>
-<ul>
-<li><strong>实施。</strong> 开局受击后的短时失控、恢复按钮调姿、迎风面积减速、正向高速免重力、P 的 70% 高度上限。加入冰面与松雪，两处地面分别摆一个可见的目标标记。镜头沿水平方向前视。用基础风底与翻滚脉动建立第一次声音反馈。</li>
-<li><strong>交接。</strong> 用固定初速录制稳飞、快速翻滚、实际加速、侧身减速四段轨迹。输出给 P4，同时把地表切换和可瞄准范围交给 P3。</li>
-<li><strong>验收。</strong> 你在相同出射条件下主动选择近目标或远目标。同速侧身掉速更快，下坠时取得免重力仍向下。另一条上升轨迹到顶只收掉向上分量。宽窄两种画面中都能看见地面目标，落冰与落雪滑距可区分。</li>
-</ul>
-<h3 id="section-3-4">P3 · 先做一只固定动物和一个移动野人</h3>
-<ul>
-<li><strong>实施。</strong> 大象覆盖原地接住、卷起、斜甩；野人覆盖移动接取、抱跑、再投掷。Relay 决定唯一持有者和动作编号，Motion 统一提交 P 的连续位置。接住后记录最远点，脱手当步恢复调姿。</li>
-<li><strong>交接。</strong> 向镜头与声音交付一局含捕获、携带、释放与错过目标的真实记录，并提供嘴鼻或手掌锚点与实际 P 的画面对照。新动物复用同一套接取与释放数据。</li>
-<li><strong>验收。</strong> 快速经过薄接取区能正确接住或擦过。大象与野人同一步接触时只出现一个持有者和一次动作声。野人抱跑期间成绩继续推进。暂停恢复、连续重开后，旧的释放动作不会作用到新局。</li>
-</ul>
-<h3 id="section-3-5">P4 · 把呼啸做成可审核的核心体验</h3>
-<ul>
-<li><strong>实施。</strong> 依次调风底、稳飞破风、翻滚掠风、加速和减速，再加入动物动作避让与地面摩擦声。每层可独听、静音、换素材和调曲线。以 P2 的四段记录做基础调音，用 P3 的实录校准接住与放手。</li>
-<li><strong>验收。</strong> 请同事遮住画面，按播放顺序标出“开始翻滚、稳住、加速、减速”。记录混淆的两段，回到对应声层调整。高速稳住后掠风应退、风底仍强；投出只有一次重音。静音重放，轨迹和成绩一致。</li>
-</ul>
-<h3 id="section-3-6">P5 · 补齐内容，组成一局完整挑战</h3>
-<ul>
-<li><strong>实施。</strong> 长颈鹿沿用原地接住与释放行为，改为叼住横摆、水平甩出。接力企鹅增加双体叠滑，下层实际前进，组合体只结算一次地面摩擦。补硬雪、剩余动作声、结算反馈与重试入口。把四类角色排成允许选择和错过的试玩路线。</li>
-<li><strong>验收。</strong> 用可复现的计分场景跑“飞到 80 米 → 野人抱到 100 米 → 双企鹅叠滑至 115 米 → 回退到 110 米”，结果必须为 <strong>115 米</strong>。再让同事自由玩两局，说出第二局打算改变哪个操作来争取更远。检查最高点、接持和释放时能否看清主角与目标。</li>
-</ul>
-<h3 id="section-3-7">P6 · 复核分支，交付试玩</h3>
-<ul>
-<li><strong>实施。</strong> 先在 main 形成能独立运行的共用原型，再把共用修正合入 funny-incremental。搞笑版通过自己的入口替换一个已经商定的表现资源；若内容仍待定，可用占位资源检查装配并标注为占位。两版沿用同一套共用输入回归。</li>
-<li><strong>验收。</strong> 纯净版独立打开，无缺失的搞笑版资源引用。同一组输入在 30、60、120 FPS 下对照命中次数、持有者、释放步号和最远成绩。表现替换前后规则结果一致。交给同事时记录分支、提交、编辑器版本、操作方式和已知问题，便于反馈对应到具体版本。</li>
-</ul>
-<h2 id="section-4">4. 人员之间交什么</h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="4. 人员之间交什么 · 对照表"><table class="columns-4">
+</div><p><strong>每步的数据顺序。</strong> 带本局号和顺序号的输入 → 推算企鹅和活动角色的候选轨迹 → 场地查询 → 裁决最早有效接触 → 运动提交实际走过的子段 → 成绩读取子段最远点 → 发出快照与一次性动作事实。同一渲染帧可以跨越几个固定步，接住或松手等事实必须保序。建议使用架构稿中的固定步平面运动与 3D 查询方案，沿用工程当前 0.02 秒固定步作为首次验证条件。</p>
+<p><strong>怎样读下列测试。</strong> “规则”是在 EditMode 注入明确数值，检查状态和计算结果。“场景”是在 PlayMode 用实际碰撞体、时间步和输入适配检查组件交接。“人工”是用眼看、用耳听或实际操控才能判断的体验。每步先通过文内列出的测试，再把它的产物交给依赖它的下一步。数值示例用于测试夹具，玩法调参另行记录。</p>
+<h2 id="section-3">3. 逐步实现功能与测试</h2>
+<h3 id="section-3-1">步骤 01 · 搭好运行骨架与测试入口</h3>
+<p><strong>架构与功能。</strong> 在 Assets/Qiefei 下建立上述四个运行时程序集，另设 EditMode 与 PlayMode 测试入口。场景入口一次只创建一个回合。先定义三种跨区数据：玩家命令、只读运动快照、带本局号及步内序号的动作事实。提供可替换的平地查询和记录输入。后续模块可独立加载，也可在同一测试场接起来。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>在 Unity 建立一块水平地面、一个可见的企鹅占位体和临时侧视相机，保存为开发测试场。</li>
+<li>建立四个程序集和场景入口。进入 Play 时，由入口创建一局，把占位体绑定到旋转中心 P。</li>
+<li>让固定步逐步产生步号、位置与运动快照。接入最简位置显示和重置入口，再用相同数据驱动测试。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 01 · 搭好运行骨架与测试入口 · 对照表"><table class="columns-3">
 <thead>
 <tr>
-<th scope="col">何时</th>
-<th scope="col">谁交给谁</th>
-<th scope="col">最小可用交付物</th>
-<th scope="col">接收方如何使用</th>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="何时">P0 结束</td>
-<td data-label="谁交给谁">规则与集成 → 镜头、音频、计分</td>
-<td data-label="最小可用交付物">输入时序、快照字段及单位、一步内多次事件的顺序、一段样例轨迹</td>
-<td data-label="接收方如何使用">各自读取同一段记录，能对齐翻滚、接触和结算时刻</td>
+<td data-label="测试">01a 规则与装配</td>
+<td data-label="输入与操作">关闭 View，以同一组带顺序号的命令推进两次独立回合</td>
+<td data-label="通过标准">同一初态得到同样的步号和状态序列。Rules 可独立测试，运行不需要摄像机、模型或声音资源。</td>
 </tr>
 <tr>
-<td data-label="何时">P1、P2 结束</td>
-<td data-label="谁交给谁">Codex → 你</td>
-<td data-label="最小可用交付物">可重玩的测试场、轻重击与近远落点对照，参数改动前后的记录</td>
-<td data-label="接收方如何使用">在同一发球条件下选择更合适的手感，把决定写到对应策划稿</td>
-</tr>
-<tr>
-<td data-label="何时">P3 结束</td>
-<td data-label="谁交给谁">接力 → 动作、镜头、声音</td>
-<td data-label="最小可用交付物">一个接住成功、一个擦过、一个移动携带、一个同一步争抢的记录</td>
-<td data-label="接收方如何使用">核对视觉锚点、音效时机和唯一持有者</td>
-</tr>
-<tr>
-<td data-label="何时">P4、P5 结束</td>
-<td data-label="谁交给谁">你与 Codex → 同事</td>
-<td data-label="最小可用交付物">可试听/试玩的当前版本、最短复现步骤、一组预期现象</td>
-<td data-label="接收方如何使用">填写“哪个版本、怎样操作、实际发生什么、原本期待什么”</td>
-</tr>
-<tr>
-<td data-label="何时">P6 结束</td>
-<td data-label="谁交给谁">集成 → 项目记录</td>
-<td data-label="最小可用交付物">两版验证结果、通过的用例、剩余问题及对应提交</td>
-<td data-label="接收方如何使用">下次由同一条输入复查问题，更新 MD 并同步离线 HTML</td>
+<td data-label="测试">01b 场景生命周期</td>
+<td data-label="输入与操作">连续开始、重开，再送入上一局的延迟动作</td>
+<td data-label="通过标准">每次只有一个有效回合，旧动作不能移动新主角或写入成绩。</td>
 </tr>
 </tbody>
 </table>
-</div><h2 id="section-5">5. 哪些决定何时需要落地</h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="5. 哪些决定何时需要落地 · 对照表"><table class="columns-3">
+</div><p><strong>完成产物。</strong> 一个从正常场景入口可打开的空白测试场，一套可重放输入，以及可以分别运行的规则测试和场景测试。</p>
+<h3 id="section-3-2">步骤 02 · 实现回合、输入和基础计分</h3>
+<p><strong>依赖 01。架构与功能。</strong> App 将按下蓄力、松开起挥、调姿、暂停和重开映射为语义命令。Rules 区分持续按住与一次性边沿。成绩模块先用人工轨迹实现“距起点的最远前向位置”，保留每个真实子段的峰值。停稳结算条件可通过配置替换，历史成绩是否落盘留待确认。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>先做开始、进行中、暂停、已结束四种回合状态，给每一局独立编号。</li>
+<li>把蓄力按下、松手、左右调姿、暂停和重开映射为命令。在调试视图观察每个边沿只到达一次。</li>
+<li>先用给定坐标模拟主角移动，逐段更新最远米数并接上结算与复位。后续直接把模拟坐标换成真实运动轨迹。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 02 · 实现回合、输入和基础计分 · 对照表"><table class="columns-3">
 <thead>
 <tr>
-<th scope="col">最迟到哪个阶段</th>
-<th scope="col">要定的事</th>
-<th scope="col">建议的首轮取值或处理方式</th>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="最迟到哪个阶段">P1 结算前</td>
-<td data-label="要定的事">成绩零点、停稳条件、挥空重试</td>
-<td data-label="建议的首轮取值或处理方式">先以击球处为零点，以着地、无人接持且持续低速为停稳。挥空可立即重试。具体时长由你试玩后定。</td>
+<td data-label="测试">02a 输入顺序</td>
+<td data-label="输入与操作">一个渲染帧内先按下再松开，随后补跑两个固定步</td>
+<td data-label="通过标准">先蓄力、后起挥，只起挥一次。持续按住调姿可跨步读取。</td>
 </tr>
 <tr>
-<td data-label="最迟到哪个阶段">P2 手感评审</td>
-<td data-label="要定的事">失控时长、调姿力度、重力资格阈值及提示</td>
-<td data-label="建议的首轮取值或处理方式">相同初速准备两套参数，由你比较能否主动瞄准地面目标。</td>
+<td data-label="测试">02b 计分边界</td>
+<td data-label="输入与操作">从零点依次到 80、100、115、110 米，使最后一次前进和回退发生在同一步。重复发出结算，再重开</td>
+<td data-label="通过标准">成绩为 115 米，只结算一次。新局从自己的零点计分。</td>
 </tr>
 <tr>
-<td data-label="最迟到哪个阶段">P5 叠滑集成前</td>
-<td data-label="要定的事">两只企鹅何时分开，途中能否被下一只动物接走</td>
-<td data-label="建议的首轮取值或处理方式">首轮建议按可调距离脱离并继续滑行。把中途交接作为独立场景讨论。</td>
-</tr>
-<tr>
-<td data-label="最迟到哪个阶段">P5 结算展示前</td>
-<td data-label="要定的事">上次距离、个人最佳、是否跨次启动保存</td>
-<td data-label="建议的首轮取值或处理方式">首轮至少显示本次成绩并能再来一局；历史保存与纪录线按你确认的范围执行。</td>
-</tr>
-<tr>
-<td data-label="最迟到哪个阶段">P6 前</td>
-<td data-label="要定的事">搞笑版首个差异是什么</td>
-<td data-label="建议的首轮取值或处理方式">优先选可独立替换的动作或声音。若改变出射速度等玩法规则，单独列预计会变化的验收结果与工作量。</td>
+<td data-label="测试">02c 暂停</td>
+<td data-label="输入与操作">运动途中暂停，在暂停时按下并释放，然后恢复</td>
+<td data-label="通过标准">时间、蓄力和运动不推进。恢复后不会补发一次旧挥棒。</td>
 </tr>
 </tbody>
 </table>
-</div><p><strong>版本与进度记录。</strong> 每阶段完成后，更新本 Markdown 的实际投入、验收提交、通过或未通过的用例、下一步，再同步生成 HTML。目前 P0–P6 均未启动。分配工作时以当前最早未通过的前置条件为准，独立的试听、配置和评审准备可以继续。</p></article></main></div><script>
+</div><p><strong>完成产物。</strong> 输入重放、开始/暂停/重来以及可独立验证的计分模块。零点首轮暂取击球位置，正式口径可在不改动物模块的情况下调整。</p>
+<h3 id="section-3-3">步骤 03 · 验证运动平面、旋转中心和命中查询</h3>
+<p><strong>依赖 01–02。架构与功能。</strong> 定义世界 +X 向前、+Y 向上、绕 Z 翻滚，以米计位移。躯干中心 C、旋转中心 P 和棒头接触点 B 独立定义。World 按运动子段查询地形、棒头和接取区，返回接触进度与稳定对象 ID。初始重叠单独检测，高速平移做扫掠，偏心身体和棒头旋转按弧线细分，移动目标用相对轨迹检测。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>给企鹅定义 P 和 C 的局部偏移。先用手动角度转半圈，确认模型与碰撞代理都绕 P 运动。</li>
+<li>为地面和棒头建立可视化代理，依次做起点重叠、平移扫掠和旋转弧线检测。</li>
+<li>将同一步的命中候选按发生位置与时刻排序；遇到地面先截断路径，再用剩余时间查询。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 03 · 验证运动平面、旋转中心和命中查询 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">03a 几何基准</td>
+<td data-label="输入与操作">固定 P，令 C 在 P 一侧 0.3 米处，旋转半圈</td>
+<td data-label="通过标准">P 保持原位，C 和身体碰撞代理到对侧，距 P 仍为 0.3 米。</td>
+</tr>
+<tr>
+<td data-label="测试">03b 命中查询</td>
+<td data-label="输入与操作">用一次直线穿过薄区域、一次只转动的棒头弧线以及一次起点已重叠分别测试，再放入邻近但擦过的对照目标</td>
+<td data-label="通过标准">三种实际接触都上报，擦过目标无命中。可查看命中位置、步内进度和轨迹。</td>
+</tr>
+<tr>
+<td data-label="测试">03c 阻挡优先</td>
+<td data-label="输入与操作">把接取区放在实体坡面后方，让原拟走路径先碰地再穿过目标</td>
+<td data-label="通过标准">先处理地面，用剩余步长重新查询。企鹅不会隔地被动物抓走。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 带几何可视化的命中测试场。若合法速度下仍漏击或穿坡，保留同一条失败轨迹，比较查询细分与动态刚体候选，再确定运动后端。此时调整后端不会牵动动物或音频资产。</p>
+<h3 id="section-3-4">步骤 04 · 做出开局击飞与受击反馈</h3>
+<p><strong>依赖 02–03。架构与功能。</strong> 企鹅头朝下垂直下落。Launch 根据蓄力、起挥后棒头路径和有效窗口生成一次出射结果。Motion 按 B→P 写入初速，单独写入带方向的角速度，并启动初击控制锁。View 根据命中强度播放挤压和回弹，碰撞体保持稳定。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>让企鹅从固定起始位置头朝下垂直落下；雪人设置待机、蓄力、挥棒和收棒，标明棒头真正能击中的那一段。</li>
+<li>按住开始累计蓄力，松手启动挥棒。只在有效段内查询接触，挥空后允许重试。</li>
+<li>真正击中时，用 B→P 确定方向，蓄力确定速率，另算旋向和角速度，一棒只提交一次击飞。</li>
+<li>把命中强度交给模型做压缩、拉长和回弹，在运动侧启动初击锁。这一步可以看轨迹，第 05 步再把它接成一局。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 04 · 做出开局击飞与受击反馈 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">04a 击球计算</td>
+<td data-label="输入与操作">取 B=(0,0)、P=(1,1)，以相同接触位置分别轻击和重击，在应用下一个运动子段前采样</td>
+<td data-label="通过标准">两次都沿 45° 向前上方出射，重击初速更高。偏心配置可改变出射方向或转速。</td>
+</tr>
+<tr>
+<td data-label="测试">04b 动作边界</td>
+<td data-label="输入与操作">分别早挥、晚挥、有效挥中多个身体代理。再让 B 与 P 重合</td>
+<td data-label="通过标准">两次挥空无击飞事件。有效挥棒只结算一次。重合时用约定的挥棒方向兜底，速度数值有效。</td>
+</tr>
+<tr>
+<td data-label="测试">04c 锁定与形变</td>
+<td data-label="输入与操作">在初击锁内按调姿，持续按到解锁。随后把视觉形变强度调大，重放同一输入</td>
+<td data-label="通过标准">锁内持续自由翻滚，解锁后开始响应。形变肉眼可见，两次命中位置与运动轨迹一致。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 玩家能亲手选择击球时机和力度，看到不同的出射轨迹，也能挥空后重试。</p>
+<h3 id="section-3-5">步骤 05 · 完成飞行、姿态、滑行和一局结束</h3>
+<p><strong>依赖 03–04。架构与功能。</strong> Motion 每步根据头尾轴与相对气流求迎风面积和反向阻力。按键只改变转动。正向高速免除重力，保留已存在的竖向速度。旋转中心到达屏幕高度基准的 70% 只停止上升。地面命中后转为沿地表滑行，地形配置提供摩擦。停稳且无人持有时才允许结算。此处第一次形成完整的“击飞 → 调姿 → 落地 → 计分 → 再来”回合。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>先让企鹅在重力下抛出；初击锁结束后，左右按钮只能改变身体转动。</li>
+<li>根据身体与来流夹角计算迎风面积并更新阻力。再加入头部对正且达速时免重力、失速后恢复重力。</li>
+<li>用固定视野基准执行 70% 上限。碰地后切为滑行，接入冰、硬雪、松雪的摩擦，以及跨地表和离地。</li>
+<li>把真实位移送给第 02 步的成绩模块，停稳时显示临时米数与重开按钮。反复调整同一棒的空中姿态，检验落点能否主动改变。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 05 · 完成飞行、姿态、滑行和一局结束 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">05a 阻力与控制</td>
+<td data-label="输入与操作">同速下分别头部迎风、腹部迎风。将重力和阻力关闭做隔离试验，只输入调姿</td>
+<td data-label="通过标准">正常配置中腹部迎风掉速更快。隔离试验中只有姿态改变，按键不直接改变线速度。</td>
+</tr>
+<tr>
+<td data-label="测试">05b 重力与限高</td>
+<td data-label="输入与操作">达标空速下头朝斜下速度方向，再做同速反向朝头的对照。另取 P 在画面 69% 处、下一步将上冲越线的轨迹</td>
+<td data-label="通过标准">前者重力项为零且仍下行，后者受重力。上升组 P 最高到 70%，可继续水平前进、翻滚和下落。</td>
+</tr>
+<tr>
+<td data-label="测试">05c 地表与结束</td>
+<td data-label="输入与操作">同速滑过冰、硬雪、松雪，再连续越过两种地表的接缝</td>
+<td data-label="通过标准">同条件滑距为冰面最长、松雪最短。换地表时速度连续，离地停止计算摩擦，停稳只结算一次。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 可重复挑战距离的单局灰盒。把稳飞、翻滚、加速和减速的真实轨迹交给声音步骤使用。</p>
+<h3 id="section-3-6">步骤 06 · 建立接力协议，先打通固定和移动两类角色</h3>
+<p><strong>依赖 03、05。架构与功能。</strong> Relay 从候选接触中选唯一持有者，按最早有效时刻裁决，同刻用配置优先级和稳定 ID 消歧。接持从当前 P 连续衔接，放手交付一次世界出口速度。先用大象做“卷住 → 斜甩”，用野人做“跑动接住 → 抱跑 → 投出”。Motion 始终独占位置，成绩读取携带中的实际轨迹。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>先只放一只大象，做接取区、鼻尖锚点、卷起轨迹、放手时刻与出口速度，使其能把企鹅斜向上甩出。</li>
+<li>把这套交接提炼为接住、持有、放手三个操作。运动保持唯一写入，脱手立即接受调姿。</li>
+<li>让野人沿地面跑动，再接入移动中的接球、抱着跑一段和扔出。把两个接取区摆到会争抢的位置，验证同一次接触只能归一方。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 06 · 建立接力协议，先打通固定和移动两类角色 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">06a 争抢</td>
+<td data-label="输入与操作">同一步先遇野人再遇大象；交换两者注册顺序重放。另做同刻接触对照</td>
+<td data-label="通过标准">先遇者接住，同刻用固定优先规则。全程只有一名持有者，事件序列可复现。</td>
+</tr>
+<tr>
+<td data-label="测试">06b 释放</td>
+<td data-label="输入与操作">持续按住反向调姿，让野人在步中投出，随后重复送入相同动作编号的释放通知</td>
+<td data-label="通过标准">放手后的剩余步长即响应调姿。出口世界速度应用一次，野人的跑速不会叠加两遍。</td>
+</tr>
+<tr>
+<td data-label="测试">06c 中断</td>
+<td data-label="输入与操作">分别在接持时暂停、重开，以及把演出锚点误放在主角前方数米</td>
+<td data-label="通过标准">暂停保持持有进度。重开后旧回调无效。对齐演出不会让 P 瞬移或虚增最远距离。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 一条能连续演示大象、野人、错过目标和重新起飞的路线。接力事实作为镜头、动画与动作声的共同输入。</p>
+<h3 id="section-3-7">步骤 07 · 扩展长颈鹿和双企鹅，验证四类接力</h3>
+<p><strong>依赖 06。架构与功能。</strong> 长颈鹿复用固定接持行为，更换嘴部轨迹、平甩角度和力度。双企鹅新增叠滑行为，下层接住前保持固定，接住后给出上层偏移、滑速和脱离条件，Motion 只推进一份组合体地面轨迹。建议首轮按距离脱离，正式条件留待玩法确认。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>复制固定接持配置来制作长颈鹿，换成嘴部接取、颈部横摆和水平出口，独立调整力度。</li>
+<li>给下方企鹅加入固定等候、接到主角、叠滑、分开四段。两只共用地面轨迹，只让底部计算一次摩擦。</li>
+<li>在一条测试路线摆齐四类角色，加入可错过的接取区，把抱跑、滑行和回退的实测轨迹接回同一距离读数。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 07 · 扩展长颈鹿和双企鹅，验证四类接力 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">07a 扩展性</td>
+<td data-label="输入与操作">同一入射条件，分别进入长颈鹿和大象有效区，另做越过嘴/鼻范围的轨迹</td>
+<td data-label="通过标准">分别平甩、斜甩，力度可独立设置。未进入有效区则继续飞行。计分与输入模块无需新增动物分支。</td>
+</tr>
+<tr>
+<td data-label="测试">07b 叠滑</td>
+<td data-label="输入与操作">以相同速度和摩擦配置分别让一组叠滑和一个等效滑体经过同一块地面</td>
+<td data-label="通过标准">上下企鹅都有实际世界位移，减速与一次摩擦相符。脱离后从最后合法位置继续。</td>
+</tr>
+<tr>
+<td data-label="测试">07c 全链路成绩</td>
+<td data-label="输入与操作">在场景夹具中实际执行飞到 80 米、抱到 100 米、叠滑到 115 米、回到 110 米并结算</td>
+<td data-label="通过标准">主角、界面和回合记录指向同一成绩 115 米。能从轨迹解释每一段由谁带动。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 可在同一局选择或错过四类角色的原型。此时可直接检查增加动物是否迫使计分、飞行或混音代码跟着改。</p>
+<h3 id="section-3-8">步骤 08 · 实现镜头、动作可读性和成绩界面</h3>
+<p><strong>依赖 05–07。架构与功能。</strong> 世界内由企鹅前进，镜头水平跟随。相机从快照获取 P、地面基准、速度、持有者与前方目标，按速度预留视野。动画按玩法动作进度对齐接触、持有和放手。成绩界面只读已提交的最远距离。是否展示上次或个人纪录沿用待定项。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>把临时相机改为水平跟随，依据水平速度留出前方空间，最高飞行位置也能看到地面接取部位。</li>
+<li>用接住、持有与释放三个动作标记，对齐嘴、象鼻、手掌和上下企鹅，检查不同体型有无遮挡或跳位。</li>
+<li>把临时米数替换为游戏中的距离与结算界面，显示本局结果和再来一次入口。纪录线或历史保存待确认后接入。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 08 · 实现镜头、动作可读性和成绩界面 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">08a 画面构图</td>
+<td data-label="输入与操作">在 16:9 与较窄画幅中重放大象高抛、野人抱跑、双企鹅叠滑</td>
+<td data-label="通过标准">P 到顶时位于底边向上 70%，目标接取部位仍能辨认。人工试玩能在还有时间调姿时看到目标，并看清谁接住、何时放手。</td>
+</tr>
+<tr>
+<td data-label="测试">08b 表现隔离</td>
+<td data-label="输入与操作">相同输入下调整前视距离、形变强度，再关闭整个 View</td>
+<td data-label="通过标准">接触顺序、释放位置和成绩一致。界面结束页显示与规则记录相同的米数。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 同事能看懂一局中的接力动作，并能指出自己为何飞过或落到某只动物身上。</p>
+<h3 id="section-3-9">步骤 09 · 实现声音分层并用盲听验收</h3>
+<p><strong>依赖 05 的运动样例、06–07 的接力事实。架构与功能。</strong> 持续风底读空速，翻滚掠风读角速度与相位，稳定破风读朝向和迎风面积，加减速层读平滑后的空速变化率。每层独听、开关、增益、混合曲线可调。动物接取、落地和释放使用一次性事实驱动动作声。暂停、重开、捕获与释放重置变化率采样。飞行声的设计表和历史试听对照继续由声音稿维护。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>先把一条无缝风底随真实空速混入，让快慢两段有连续差异。</li>
+<li>在风底上分别加入稳定破风与按翻滚相位出现的掠风，再按空速变化率叠加独立的加速和减速层。</li>
+<li>接上棒击、动物抓取/甩出与地面擦声，处理暂停、接持和重开的淡变与重置。</li>
+<li>为每层接入独听、静音、增益和曲线控制。用同一条真实飞行记录反复试听，再请同事闭眼辨认。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 09 · 实现声音分层并用盲听验收 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">09a 映射与变速</td>
+<td data-label="输入与操作">输入同空速稳飞和翻滚，再在相同姿态下分别加速、减速。最后高速停止翻滚</td>
+<td data-label="通过标准">层控制值能区分两种姿态和两种速度趋势。翻滚层退去时，高速风底仍持续。</td>
+</tr>
+<tr>
+<td data-label="测试">09b 生命周期</td>
+<td data-label="输入与操作">暂停恢复、野人脱手、同一释放事件重复送达，再开新局</td>
+<td data-label="通过标准">释放只有一次重音，没有由采样跳变产生的假加速，上一局循环声退出。静音不改变轨迹。</td>
+</tr>
+<tr>
+<td data-label="测试">09c 人工盲听</td>
+<td data-label="输入与操作">借同一段真实飞行制作对照，打乱顺序，请同事遮住画面分别标记翻滚/稳飞和加速/减速，再用耳机与扬声器各听一次</td>
+<td data-label="通过标准">听者能分辨姿态和速度趋势，高速稳住时仍听得出速度感。混淆项记录为“片段＋误判状态＋对应声层”，调完后重测。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 一套可独立试听和调整的飞行混音，以及对应真实回合的声音验收记录。</p>
+<h3 id="section-3-10">步骤 10 · 联调、回归和双版本验证</h3>
+<p><strong>依赖 01–09。架构与功能。</strong> main 保留共用实现，funny-incremental 经自己的入口装配差异表现。对同一输入、场地与玩法参数建立回归基线。若未来新增会改变玩法的搞笑内容，在其配置和测试中明确预期差异。</p>
+<p><strong>动手顺序</strong></p>
+<ol>
+<li>先在 main 跑通完整路线并记录输入、配置和成绩，作为纯净版基线。</li>
+<li>在 funny-incremental 装配一项已确认的搞笑演出；仍待选时用占位资源检验独立装配。</li>
+<li>两分支分别从干净检出构建播放器，重放共用输入，检查性能、资源引用、手感与声音，再请同事连续玩两局。</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="步骤 10 · 联调、回归和双版本验证 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">测试</th>
+<th scope="col">输入与操作</th>
+<th scope="col">通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="测试">10a 一致性</td>
+<td data-label="输入与操作">以 30、60、120 FPS 显示重放同一串带时间戳输入，固定物理步长相同</td>
+<td data-label="通过标准">对照命中次数、持有者顺序、放手步号、峰值位置和成绩。离散结果一致，位置按事先记录的数值容差比较。</td>
+</tr>
+<tr>
+<td data-label="测试">10b 运行与性能</td>
+<td data-label="输入与操作">在同一台记录配置的机器运行最快翻滚、薄接取区、密集动物和频繁重开场景。用 Unity Profiler 记录固定步耗时、每帧补步和分配</td>
+<td data-label="通过标准">无可复现漏接、重复动作、旧回合残留或持续积压固定步。保留最坏片段、耗时和分配基线，结合目标设备再定性能预算。</td>
+</tr>
+<tr>
+<td data-label="测试">10c 分支与构建</td>
+<td data-label="输入与操作">各分支从干净检出加载并构建各自入口，在独立播放器完成挥棒、接力、结算和重开</td>
+<td data-label="通过标准">纯净版没有缺失的搞笑版资源引用。两版仅替换表现时共同用例结果一致，独立播放器的输入、声音与结算可复现。</td>
+</tr>
+<tr>
+<td data-label="测试">10d 完整体验</td>
+<td data-label="输入与操作">让同事自由玩两局，第二局主动尝试越过第一局最远点</td>
+<td data-label="通过标准">玩家能说明自己改变了哪个操作、是否借到动物、为何变远或变近。读不懂的落点、动作或声音能定位到对应章节与测试。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>完成产物。</strong> 两版试玩入口、共用测试结果、构建标识和已知问题。功能验证通过、性能测量完成、主观体验仍待调整时，应分别记录三种结果。</p>
+<h2 id="section-4">4. 怎样记录测试和回到正确的步骤</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="4. 怎样记录测试和回到正确的步骤 · 对照表"><table class="columns-3">
+<thead>
+<tr>
+<th scope="col">实际失败现象</th>
+<th scope="col">先复跑</th>
+<th scope="col">用什么证据决定改哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="实际失败现象">玩家看见棒子碰到了，企鹅却没飞</td>
+<td data-label="先复跑">03b → 04a、04b</td>
+<td data-label="用什么证据决定改哪里">对照真实棒头路径、身体代理、命中窗口和 B/P。无候选查 World，有候选却丢弃查 Launch。</td>
+</tr>
+<tr>
+<td data-label="实际失败现象">野人抱着跑，成绩不动或放手时跳了几米</td>
+<td data-label="先复跑">02b → 06c → 07c</td>
+<td data-label="用什么证据决定改哪里">对比实际子段、持有者和最远 X。子段错误查 Motion/Relay，子段正确再查 Distance。</td>
+</tr>
+<tr>
+<td data-label="实际失败现象">调镜头后高度线变了，或静音后轨迹改变</td>
+<td data-label="先复跑">05b → 08b → 09b</td>
+<td data-label="用什么证据决定改哪里">用同一输入对比已提交快照。规则一致则改 View，规则也变则检查反向依赖。</td>
+</tr>
+<tr>
+<td data-label="实际失败现象">稳飞和翻滚自动测试通过，但同事听不出变化</td>
+<td data-label="先复跑">09a → 09c</td>
+<td data-label="用什么证据决定改哪里">先确认实际控制值，再回听相同素材与混合曲线。盲听结论独立于自动测试结果。</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>记录格式。</strong> 每个用例记录用例号、提交版本、输入或场景、预期、实测、结果和证据。规则用例留断言与步号，场景用例留轨迹或录屏，声音用例留试听片段与误判。修复后先重跑该用例，再跑依赖它的场景。你和 Codex 据此推进实现，同事可直接用 HTML 里的用例号回报问题。</p>
+<p><strong>当前状态。</strong> 以上步骤与测试均待实施。每落实一个步骤，在 Markdown 中补入通过的用例和仍待决定的参数，再同步本 HTML。</p></article></main></div><script>
 const menu=document.querySelector('details');
 const compact=window.matchMedia('(max-width:850px)');
 function sizeMenu(){menu.open=!compact.matches}

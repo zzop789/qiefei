@@ -4,8 +4,8 @@
 
 ## 分步开发计划
 
-- [离线 HTML 开发计划](docs/design/大飞企鹅-分步开发计划.html) 列出七个阶段的依赖、人员分工、交接和验收方式。
-- [开发计划 Markdown](docs/design/development-plan.md) 用于维护排期假设、实际进度与后续决定。
+- [离线 HTML 开发计划](docs/design/大飞企鹅-分步开发计划.html) 按十个实现步骤审核架构边界、功能行为、测试输入与通过标准。
+- [开发计划 Markdown](docs/design/development-plan.md) 保存同版正文，按用例号维护规则测试、场景测试、人工体验验收与回归记录。
 
 ## 开发架构审核
 
