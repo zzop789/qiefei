@@ -20,7 +20,8 @@ namespace Qiefei
         {
             Vector3 target = PositionAtAnchor(actor, frame, 1.47f, out bool held);
             Vector3 basePoint = V(1.04f, 1.65f, -.13f);
-            Vector3 elbow = Vector3.Lerp(basePoint, target, .50f) + V(.02f, held ? -.32f : -.48f);
+            float curl = held ? Mathf.Sin(Mathf.PI * HoldProgress) : 0;
+            Vector3 elbow = Vector3.Lerp(basePoint, target, .50f) + V(.02f - .52f * curl, -.48f + .23f * curl);
             Stretch(upper, basePoint, elbow);
             Stretch(lower, elbow, target);
         }

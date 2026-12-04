@@ -135,6 +135,29 @@ namespace Qiefei.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator RetryRotatesSeedsAndPracticeCanReplayOneLayout()
+        {
+            var hud = game.GetComponent<FlightHud>();
+            int first = game.Seed;
+            hud.RestartRequested.Invoke();
+            Assert.AreNotEqual(first, game.Seed);
+            int second = game.Seed;
+            hud.SeedModeChanged.Invoke();
+            hud.RestartRequested.Invoke();
+            Assert.AreEqual(second, game.Seed);
+            var originalRevision = game.Revision;
+            game.Audition(new RoundTuning(), "temporary-config");
+            Assert.AreEqual("temporary-config", game.Revision);
+            Assert.AreEqual(second, game.Seed);
+            game.Audition(null, null);
+            Assert.AreEqual(originalRevision, game.Revision);
+            hud.SeedModeChanged.Invoke();
+            hud.RestartRequested.Invoke();
+            Assert.AreNotEqual(second, game.Seed);
+            yield return null;
+        }
+
         IEnumerator WaitForPhase(RunPhase expected) =>
             WaitForState(() => game.Frame.Phase == expected, expected.ToString());
 

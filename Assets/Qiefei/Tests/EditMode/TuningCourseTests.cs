@@ -52,6 +52,17 @@ namespace Qiefei.Tests
         }
 
         [Test]
+        public void StaleOrInvalidDraftCannotReplacePublishedSettings()
+        {
+            string source = System.IO.File.ReadAllText(TuningWorkbench.Sheet);
+            string revision = TuningCatalog.Load().Revision;
+            Assert.Throws<System.IO.IOException>(() => TuningWorkbench.Publish(source, source + "#stale"));
+            Assert.Throws<FormatException>(() => TuningWorkbench.Publish(source + "\n1,Audio,Air,Gain,NaN", source));
+            Assert.AreEqual(source, System.IO.File.ReadAllText(TuningWorkbench.Sheet));
+            Assert.AreEqual(revision, TuningCatalog.Load().Revision);
+        }
+
+        [Test]
         public void ChangedAnimalReachesRuntimeAndBadRowsRejectWholeCandidate()
         {
             var src=TuningSheet.Format(new RoundTuning());

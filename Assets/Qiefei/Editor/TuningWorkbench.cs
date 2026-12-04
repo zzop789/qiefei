@@ -61,6 +61,8 @@ namespace Qiefei
                 if (old == null) { AssetDatabase.CreateAsset(catalog, Asset); created = true; }
                 else EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssetIfDirty(catalog);
+                if (expected != null && File.ReadAllText(Sheet) != previous)
+                    throw new IOException("发布过程中 CSV 被修改。请重新载入。");
                 if (changed) ReplaceSource(canonical);
                 AssetDatabase.ImportAsset(Sheet);
             }
