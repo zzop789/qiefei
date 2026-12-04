@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="5" result="Passed" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.9822928">
+  <test-suite type="TestSuite" id="1014" name="大飞企鹅" fullname="大飞企鹅" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.982293" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1008" name="Qiefei.PlayModeTests.dll" fullname="F:/企鹅/Builds/Phase2Workspace/Library/ScriptAssemblies/Qiefei.PlayModeTests.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.975073" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="32964" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1009" name="Qiefei" fullname="Qiefei" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.974354" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1010" name="Tests" fullname="Qiefei.Tests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.973862" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="ActorPresentationTests" fullname="Qiefei.Tests.ActorPresentationTests" classname="Qiefei.Tests.ActorPresentationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:04Z" duration="0.206422" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="DenseRosterAndReusedHolderFollowCommittedSnapshots" fullname="Qiefei.Tests.ActorPresentationTests.DenseRosterAndReusedHolderFollowCommittedSnapshots" methodname="DenseRosterAndReusedHolderFollowCommittedSnapshots" classname="Qiefei.Tests.ActorPresentationTests" runstate="Runnable" seed="822758606" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:04Z" duration="0.194737" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1003" name="FlightSceneTests" fullname="Qiefei.Tests.FlightSceneTests" classname="Qiefei.Tests.FlightSceneTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:09Z" duration="4.766251" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1005" name="FlightReadsBothTiltDirectionsFromTheKeyboard" fullname="Qiefei.Tests.FlightSceneTests.FlightReadsBothTiltDirectionsFromTheKeyboard" methodname="FlightReadsBothTiltDirectionsFromTheKeyboard" classname="Qiefei.Tests.FlightSceneTests" runstate="Runnable" seed="264883483" result="Passed" start-time="2026-12-04 17:38:04Z" end-time="2026-12-04 17:38:06Z" duration="1.833390" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1006" name="PausingDropsReleaseEdgesAndFreezesTheCommittedFrame" fullname="Qiefei.Tests.FlightSceneTests.PausingDropsReleaseEdgesAndFreezesTheCommittedFrame" methodname="PausingDropsReleaseEdgesAndFreezesTheCommittedFrame" classname="Qiefei.Tests.FlightSceneTests" runstate="Runnable" seed="1365007592" result="Passed" start-time="2026-12-04 17:38:06Z" end-time="2026-12-04 17:38:07Z" duration="1.332847" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1007" name="RetryRotatesSeedsAndPracticeCanReplayOneLayout" fullname="Qiefei.Tests.FlightSceneTests.RetryRotatesSeedsAndPracticeCanReplayOneLayout" methodname="RetryRotatesSeedsAndPracticeCanReplayOneLayout" classname="Qiefei.Tests.FlightSceneTests" runstate="Runnable" seed="1481924054" result="Passed" start-time="2026-12-04 17:38:07Z" end-time="2026-12-04 17:38:08Z" duration="0.279991" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="SceneStartsAndConsumesChargeMissRetry" fullname="Qiefei.Tests.FlightSceneTests.SceneStartsAndConsumesChargeMissRetry" methodname="SceneStartsAndConsumesChargeMissRetry" classname="Qiefei.Tests.FlightSceneTests" runstate="Runnable" seed="122329993" result="Passed" start-time="2026-12-04 17:38:08Z" end-time="2026-12-04 17:38:09Z" duration="1.317859" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/zyf123/AppData/LocalLow/Qiefei/大飞企鹅\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

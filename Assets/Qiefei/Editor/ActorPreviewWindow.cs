@@ -9,6 +9,7 @@ namespace Qiefei
     {
         static readonly string[] Names = { "主角企鹅", "挥棒雪人", "大象", "长颈鹿", "奔跑野人", "接力企鹅" };
         PreviewRenderUtility preview;
+        ActorPreviewSkin surface;
         GameObject model;
         int role, action;
         float phase;
@@ -25,6 +26,8 @@ namespace Qiefei
 
         void OnDisable()
         {
+            surface?.Dispose();
+            surface = null;
             preview?.Cleanup();
             preview = null;
             model = null;
@@ -58,6 +61,7 @@ namespace Qiefei
                 preview = new PreviewRenderUtility();
                 model = preview.InstantiatePrefabInScene(prefab);
                 model.GetComponent<Animator>().enabled = false;
+                surface = new ActorPreviewSkin(model);
                 preview.lights[0].transform.rotation = Quaternion.Euler(38, -24, 0);
                 preview.lights[0].intensity = 1.2f;
                 preview.lights[1].intensity = .65f;
@@ -71,8 +75,9 @@ namespace Qiefei
                 Repaint();
             }
             clip.SampleAnimation(model, phase * clip.length);
+            surface.Refresh();
             bool penguin = id.EndsWith("Penguin", StringComparison.Ordinal);
-            Vector3 center = penguin ? Vector3.zero : new Vector3(.35f, id == "Giraffe" ? 1.65f : 1.15f, 0);
+            Vector3 center = penguin ? Vector3.zero : new Vector3(.35f, id == "Giraffe" ? 1.85f : 1.15f, 0);
             var camera = preview.camera;
             camera.transform.rotation = Quaternion.Euler(0,yaw,0);
             camera.transform.position = center - camera.transform.forward * 8f;
