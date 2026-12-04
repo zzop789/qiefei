@@ -21,7 +21,7 @@ namespace Qiefei
             Vector3 target = PositionAtAnchor(actor, frame, 1.05f, out bool held);
             float idle = Mathf.Sin(frame.Time * 2.4f + actor.Index);
             head.localPosition = target;
-            head.localRotation = Quaternion.Euler(0, 0, held ? -13 * Mathf.Sin(frame.PhaseTime * 5) : idle * 2);
+            head.localRotation = Quaternion.Euler(0, 0, held ? -16 * Mathf.Sin(HoldProgress * Mathf.PI * 1.5f) : idle * 2);
             Stretch(neck, V(.38f, 1.68f), target + head.localRotation * V(-.48f, .19f));
         }
 

@@ -122,7 +122,7 @@ namespace Qiefei
             if (proof != null) proof.RecordStep(round.Previous, input, frame, dt);
             sound.Present(frame, round.Events, dt, false);
             foreach (var fact in round.Events) Fact?.Invoke(frame, fact);
-            record.RecordFinish(round.Previous, frame);
+            if (practiceDraft == null) record.RecordFinish(round.Previous, frame);
         }
 
         private void LateUpdate()

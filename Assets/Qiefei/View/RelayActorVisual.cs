@@ -12,6 +12,7 @@ namespace Qiefei
         readonly ActorAnimator animation;
         bool wasHeld;
         float releasedAt = float.NegativeInfinity;
+        protected float HoldProgress { get; private set; }
 
         protected RelayActorVisual(Transform parent, string role, AnimalKind kind)
         {
@@ -24,11 +25,12 @@ namespace Qiefei
         internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds)
         {
             bool held = IsHolding(actor, frame);
+            HoldProgress = held ? Mathf.Clamp01(frame.PhaseTime / Mathf.Max(.001f, holdSeconds)) : 0;
             if (wasHeld && !held) releasedAt = frame.Time;
             wasHeld = held;
             if (held)
             {
-                float t = Mathf.Clamp01(frame.PhaseTime / Mathf.Max(.001f, holdSeconds));
+                float t = HoldProgress;
                 string carry = Kind == AnimalKind.Elephant ? "Coil" : Kind == AnimalKind.Giraffe ? "Sweep" :
                     Kind == AnimalKind.Runner ? "Carry" : "Stack";
                 if (t < .2f) animation.Sample("Catch", t / .2f);
