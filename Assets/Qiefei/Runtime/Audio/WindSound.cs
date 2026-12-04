@@ -45,43 +45,84 @@ namespace Qiefei
             };
         }
 
-        [Header("自定义素材（留空使用合成音）")]
+        [Header("素材替换（留空使用随包的实录剪辑）")]
         [SerializeField] LoopClips loopClips = new LoopClips();
         [SerializeField] ActionClips actionClips = new ActionClips();
         readonly AudioSource[] beds = new AudioSource[6];
-        readonly WindClipLibrary fallback = new WindClipLibrary();
+        WindClipLibrary library;
         readonly WindSignalMap mix = new WindSignalMap();
         readonly float[] gains = new float[6];
-        AudioSource effects;
+        AudioSource effects, comic;
+        AudioClip comicClip;
+        [SerializeField, Range(0f, 1f)] float comicGain = 0.38f;
+        [SerializeField] bool muteComic;
+        [SerializeField, Range(0f, 1f)] float impactDuckDepth = 0.42f;
+        [SerializeField, Min(0.01f)] float duckRecoverySeconds = 0.13f;
+        float duck;
+        bool comicRequested;
         float master = 0.8f;
         bool wasPaused, active;
 
         void Awake()
         {
-            // Each instance owns its generated recordings and sources. No scenes, assets or
-            // authored mixer groups are required to hear the prototype in a standalone build.
+            library = new WindClipLibrary();
             for (int i = 0; i < beds.Length; i++)
             {
-                beds[i] = NewSource(true);
+                string bus = i < 2 ? "Wind" : i == 5 ? "Ground" : "Motion";
+                beds[i] = NewSource(true, bus);
                 beds[i].clip = GetLoop((WindLayer)i);
                 beds[i].Play();
             }
-            effects = NewSource(false);
+            effects = NewSource(false, "Contact");
             // Warm the chosen one-shots during setup so the first bat hit adds no synthesis work.
             for (int i = 0; i < WindClipLibrary.CueCount; i++) GetAction((EventKind)i);
             active = true;
+            if (comicRequested) EnableComicLayer();
             SetVolume(master);
         }
 
-        AudioSource NewSource(bool loop)
+        AudioSource NewSource(bool loop, string bus)
         {
             var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = loop;
             source.spatialBlend = 0f;
             source.dopplerLevel = 0f;
+            source.outputAudioMixerGroup = library.Bus(bus);
             source.volume = 0f;
             return source;
+        }
+
+        // Called by the round composition root after a complete tuning-table snapshot is loaded.
+        public void ApplyTuning(float[] levels)
+        {
+            if (levels == null || levels.Length != 7) throw new System.ArgumentException("Expected seven audio gains.");
+            air = Mathf.Clamp01(levels[0]);
+            steady = Mathf.Clamp01(levels[1]);
+            roll = Mathf.Clamp01(levels[2]);
+            acceleration = Mathf.Clamp01(levels[3]);
+            braking = Mathf.Clamp01(levels[4]);
+            ground = Mathf.Clamp01(levels[5]);
+            actions = Mathf.Clamp01(levels[6]);
+            SetVolume(master);
+        }
+
+        // The funny presentation opts in; the independent Comic bus can be muted during play.
+        public void EnableComicLayer()
+        {
+            comicRequested = true;
+            if (!active || comic != null) return;
+            comicClip = library.GetComic();
+            comic = NewSource(false, "Comic");
+            SetVolume(master);
+        }
+
+        public bool ComicEnabled => comicRequested;
+        public bool ComicMuted => muteComic;
+        public void SetComicMuted(bool value)
+        {
+            muteComic = value;
+            SetVolume(master);
         }
 
         // Scene components have no guaranteed Awake order. Store the setting even if App calls
@@ -91,24 +132,24 @@ namespace Qiefei
             master = Mathf.Clamp01(amount);
             if (!active) return;
             for (int i = 0; i < beds.Length; i++)
-                beds[i].volume = Audible((WindLayer)i) ? gains[i] * master : 0f;
+                beds[i].volume = Audible((WindLayer)i) ? gains[i] * master * (1f - duck) : 0f;
             effects.volume = Audible(WindLayer.Actions) ? actions * master : 0f;
+            if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? master * comicGain : 0f;
         }
 
         bool Audible(WindLayer channel) => solo == WindLayer.All || solo == channel;
 
-        // Jump: WindClipLibrary owns its fallback clips. Inspector assets are borrowed,
-        // and replacing or clearing a slot in Play mode selects its new content on the next step.
+        // Inspector overrides take priority over the recordings in the shared library.
         AudioClip GetLoop(WindLayer layer)
         {
             AudioClip asset = loopClips.For(layer);
-            return asset != null ? asset : fallback.GetLoop(layer);
+            return asset != null ? asset : library.GetLoop(layer);
         }
 
         AudioClip GetAction(EventKind kind)
         {
             AudioClip asset = actionClips.For(kind);
-            return asset != null ? asset : fallback.GetAction(kind);
+            return asset != null ? asset : library.GetAction(kind);
         }
 
         // App forwards ordered events once per fixed step; sampling scalar speed makes a turn
@@ -125,15 +166,18 @@ namespace Qiefei
                     if (paused) bed.Pause();
                     else bed.UnPause();
                 }
-                if (paused) effects.Stop();
+                if (paused) { effects.Stop(); if (comic != null) comic.Stop(); }
             }
             if (paused) return;
-            effects.volume = Audible(WindLayer.Actions) ? actions * master : 0f;
+            SetVolume(master);
+            duck *= 1f - WindSignalMap.Response(dt, duckRecoverySeconds);
 
             if (mix.ClockRestarted(f.Time))
             {
                 // A restart discards tails and impulses belonging to the previous attempt.
                 effects.Stop();
+                if (comic != null) comic.Stop();
+                duck = 0f;
                 System.Array.Clear(gains, 0, gains.Length);
                 mix.ResetTracking();
             }
@@ -144,6 +188,10 @@ namespace Qiefei
                 {
                     RunEvent cue = events[i];
                     if (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Release) impulse = true;
+                    if (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Catch || cue.Kind == EventKind.Land)
+                        duck = Mathf.Max(duck, impactDuckDepth * Mathf.Clamp01(cue.Strength));
+                    if (comic != null && comic.volume > 0f && (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Release))
+                        comic.PlayOneShot(comicClip);
                     if (effects.volume > 0f)
                     {
                         float strength01 = Mathf.Clamp01(cue.Strength);
@@ -179,7 +227,7 @@ namespace Qiefei
             float seconds = gain > gains[index] ? attackSeconds : releaseSeconds;
             if (layer == WindLayer.Roll && gain > 0f) seconds = rollPulseSeconds;
             gains[index] = Mathf.Lerp(gains[index], gain, WindSignalMap.Response(dt, seconds));
-            source.volume = Audible(layer) ? gains[index] * master : 0f;
+            source.volume = Audible(layer) ? gains[index] * master * (1f - duck) : 0f;
             source.pitch = pitch;
         }
 
@@ -189,6 +237,8 @@ namespace Qiefei
             foreach (var bed in beds) bed.Stop();
             System.Array.Clear(gains, 0, gains.Length);
             effects.Stop();
+            if (comic != null) comic.Stop();
+            duck = 0f;
             mix.ResetTracking();
         }
 
@@ -208,11 +258,11 @@ namespace Qiefei
 
         void OnDestroy()
         {
-            // Generated clips are native objects; destroying the component relinquishes them.
+            // Imported clips and buses are owned by the asset database; this instance owns sources.
             foreach (var source in beds)
                 if (source != null) Destroy(source);
             if (effects != null) Destroy(effects);
-            fallback.Release();
+            if (comic != null) Destroy(comic);
         }
     }
 }

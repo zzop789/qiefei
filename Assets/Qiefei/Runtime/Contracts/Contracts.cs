@@ -35,6 +35,9 @@ namespace Qiefei
         public RunPhase Phase;
         public float Time, PhaseTime, X, Y, Vx, Vy, Angle, Omega;
         public float Distance, Charge, Swing, Area, LockRemaining, Impact;
+        // Most recent free-flight substep. Angular quantities are radians; drag is a positive m/s².
+        public float AttackAngle, InputAcceleration, AlignmentAcceleration, DampingAcceleration, DragAcceleration;
+        public bool CeilingContact;
         public bool GravityFree;
         public int HolderIndex;
         public AnimalKind HolderKind;

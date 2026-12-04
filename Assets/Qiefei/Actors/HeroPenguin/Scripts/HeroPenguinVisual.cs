@@ -10,18 +10,20 @@ namespace Qiefei
         internal const string AssetKey = "actor.hero-penguin";
         private readonly FlightSettings settings;
         private readonly Transform hero, coat, shadow, streaks, impact;
+        private readonly ActorAnimator motion;
 
         internal HeroPenguinVisual(ArcticStage stage, Transform parent, FlightSettings settings)
         {
             this.settings = settings;
             hero = ArcticStage.Group(parent, "Flight pivot");
-            coat = stage.Part(hero, "Scarfed penguin", Body, AssetKey);
+            motion = new ActorAnimator("HeroPenguin", hero);
+            coat = motion.Root;
             shadow = stage.Part(parent, "Penguin shadow", m => m.Stone(V(0, 0), V(1.02f, .062f, .32f), 0x698d9a, 0, 10, 4));
             streaks = stage.Part(parent, "Air streaks", MakeStreaks);
             impact = stage.Part(parent, "Impact sparks", MakeImpact);
         }
 
-        private static void Body(ArcticMesh m)
+        internal static void Body(ArcticMesh m)
         {
             PenguinBody(m, Ink);
             m.Rod(V(.13f,-.035f,0),V(.10f,.09f,0),.296f,.295f,Red,12);
@@ -35,8 +37,16 @@ namespace Qiefei
             hero.localPosition=V(f.X,f.Y,-.38f);
             hero.localRotation=Quaternion.Euler(0,0,f.Angle*Mathf.Rad2Deg);
             coat.localPosition=V(-settings.PivotForward,-settings.PivotUp);
-            float amount=f.Impact;
-            coat.localScale=V(1f+.23f*amount,1f-.27f*amount,1f+.08f*amount);
+            if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready)
+                motion.Sample("Drop", Mathf.Repeat(f.Time, 1));
+            else if (f.Impact > .05f && f.Phase == RunPhase.Flight)
+                motion.Sample("Impact", 1f - Mathf.Clamp01(f.Impact));
+            else if (f.Phase == RunPhase.Stacked || f.Phase == RunPhase.Held)
+                motion.Sample("Caught", Mathf.Clamp01(f.PhaseTime * 5f));
+            else if (f.Phase == RunPhase.Flight)
+                motion.Sample(f.LockRemaining > 0 || Mathf.Abs(f.Omega) > 2.5f ? "Tumble" : "Glide", Mathf.Repeat(f.Time * 1.4f, 1));
+            else
+                motion.Sample("Slide", Mathf.Repeat(f.Time, 1));
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
             float speed=new Vector2(f.Vx,f.Vy).magnitude;

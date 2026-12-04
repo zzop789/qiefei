@@ -12,6 +12,7 @@ namespace Qiefei
         readonly Texture2D texture;
         bool dirty;
         internal readonly Material Material;
+        internal Texture2D Atlas => texture;
 
         internal ArcticPalette()
         {
@@ -50,8 +51,16 @@ namespace Qiefei
 
         public void Dispose()
         {
-            UnityEngine.Object.Destroy(Material);
-            UnityEngine.Object.Destroy(texture);
+            if (Application.isPlaying)
+            {
+                UnityEngine.Object.Destroy(Material);
+                UnityEngine.Object.Destroy(texture);
+            }
+            else
+            {
+                UnityEngine.Object.DestroyImmediate(Material);
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
         }
     }
 

@@ -94,6 +94,8 @@ namespace Qiefei
         [MenuItem("Qiefei/Validate Demo")]
         public static void Validate()
         {
+            TuningWorkbench.ValidatePublished();
+            ActorAssetBuilder.Validate();
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
                 throw new BuildFailedException("Missing demo scene: " + ScenePath);
             if (!Array.Exists(EditorBuildSettings.scenes, item => item.enabled && item.path == ScenePath))

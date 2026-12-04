@@ -10,11 +10,10 @@ namespace Qiefei
         internal const string AssetKey = "actor.giraffe";
         private readonly Transform neck, head;
 
-        internal GiraffeVisual(ArcticStage stage, Transform parent) : base(parent, AnimalKind.Giraffe)
+        internal GiraffeVisual(Transform parent) : base(parent, "Giraffe", AnimalKind.Giraffe)
         {
-            stage.Part(Root, "Spotted giraffe", Body, AssetKey);
-            neck = stage.Part(Root, "Neck", Neck, AssetKey + ".neck");
-            head = stage.Part(Root, "Giraffe muzzle", Head, AssetKey + ".head");
+            neck = Root.Find("Neck");
+            head = Root.Find("Head");
         }
 
         internal override void Present(ActorSpec actor, RunFrame frame)
@@ -26,7 +25,7 @@ namespace Qiefei
             Stretch(neck, V(.38f, 1.68f), target + head.localRotation * V(-.48f, .19f));
         }
 
-        private static void Body(ArcticMesh m)
+        internal static void Body(ArcticMesh m)
         {
             for(int k=0;k<4;k++)
             {
@@ -44,7 +43,7 @@ namespace Qiefei
             }
         }
 
-        private static void Head(ArcticMesh m)
+        internal static void Head(ArcticMesh m)
         {
             m.Stone(V(-.32f,.15f),V(.72f,.39f,.41f),Ochre,-10);
             m.Stone(V(-.09f,.02f),V(.36f,.21f,.36f),0xf1ce91);
@@ -54,7 +53,7 @@ namespace Qiefei
             Eye(m,V(-.31f,.19f,-.195f),.095f);
         }
 
-        private static void Neck(ArcticMesh m)
+        internal static void Neck(ArcticMesh m)
         {
             m.Rod(V(0,0), V(1,0), .184f, .125f, Ochre);
             for (int i=0; i<4; i++)

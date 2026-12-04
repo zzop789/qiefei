@@ -93,18 +93,17 @@ namespace Qiefei.Tests
             yield return WaitForPhase(RunPhase.Flight);
             yield return WaitForState(() => game.Frame.Phase == RunPhase.Flight && game.Frame.LockRemaining == 0,
                 "initial launch lock to finish");
-            float startOmega = game.Frame.Omega;
+            // Input and aerodynamic torques are independently observable on the committed simulation step.
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.D));
             yield return WaitForState(() => keys.dKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
-                game.Frame.Omega > startOmega + 0.5f, "D to accelerate positive rotation");
-            float forwardOmega = game.Frame.Omega, brakingStart = game.Frame.Time;
+                game.Frame.InputAcceleration > 1f, "D to produce positive control torque");
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.A));
-            // Free rotation loses at most 0.65 * initialOmega per second to damping. Require
-            // additional negative angular acceleration so an ignored A key cannot pass this assertion.
             yield return WaitForState(() => keys.aKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
-                forwardOmega - game.Frame.Omega > 0.65f * Mathf.Abs(forwardOmega) *
-                    (game.Frame.Time - brakingStart) + 0.65f, "A to brake the roll");
+                game.Frame.InputAcceleration < -1f, "A to produce negative control torque");
             Assert.IsFalse(keys.dKey.isPressed);
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForState(() => !keys.aKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
+                game.Frame.InputAcceleration == 0f, "release to remove control torque");
         }
 
         [UnityTest]

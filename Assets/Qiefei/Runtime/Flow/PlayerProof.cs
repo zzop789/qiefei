@@ -42,6 +42,18 @@ namespace Qiefei
             // Use the regular keyboard adapter with a dedicated device during an automated run.
             // A letter typed into a different foreground app must not steer the replay.
             keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
+            var args = Environment.GetCommandLineArgs();
+            int aim = Array.IndexOf(args, "-qiefei-aim");
+            if (aim >= 0)
+            {
+                if (aim + 1 >= args.Length || (args[aim + 1] != "tap" && args[aim + 1] != "hold") || game.Seed != 13)
+                {
+                    Fail("Aim comparison expects -qiefei-seed 13 -qiefei-aim tap|hold.");
+                    return;
+                }
+                StartCoroutine(ExerciseAim(args[aim + 1] == "tap"));
+                return;
+            }
             StartCoroutine(Exercise());
         }
 
@@ -58,13 +70,14 @@ namespace Qiefei
             if (before.Phase == RunPhase.Ready && input.Pressed)
             {
                 steps.Clear();
-                steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance");
+                File.WriteAllText(Path.Combine(directory, "course.txt"), $"seed={game.Seed}\ngenerator={ArcticCourse.GeneratorVersion}\nconfig={game.Revision}\n");
+                steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance,attack,inputAlpha,alignmentAlpha,dampingAlpha,drag,area,gravityFree");
                 nonNeutralTiltSteps = 0;
             }
             if (before.Phase == RunPhase.Miss || before.Phase == RunPhase.Finished || after.Phase == RunPhase.Ready) return;
             if (input.Tilt != 0f) nonNeutralTiltSteps++;
             steps.Add(FormattableString.Invariant(
-                $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R}"));
+                $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R},{after.AttackAngle:R},{after.InputAcceleration:R},{after.AlignmentAcceleration:R},{after.DampingAcceleration:R},{after.DragAcceleration:R},{after.Area:R},{after.GravityFree}"));
         }
 
         private void Record(RunFrame frame, RunEvent fact)
@@ -79,6 +92,45 @@ namespace Qiefei
         private void Keys(params Key[] pressed)
         {
             InputSystem.QueueStateEvent(keys, new KeyboardState(pressed));
+        }
+
+        // At 50 Hz the dynamic input poll follows the committed physics frame and feeds exactly
+        // the next fixed step. Both strategies charge for 52 ticks; only D key duration changes.
+        IEnumerator ExerciseAim(bool tap)
+        {
+            Time.captureFramerate = 50;
+            yield return null;
+            void InputForNextStep()
+            {
+                if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
+                var frame = game.Frame;
+                if (frame.Phase == RunPhase.Ready || (frame.Phase == RunPhase.Drop && steps.Count - 1 < 52))
+                    Keys(Key.Space);
+                else if (frame.Phase == RunPhase.Flight && frame.LockRemaining <= 0 && (!tap || nonNeutralTiltSteps < 4))
+                    Keys(Key.D);
+                else Keys();
+            }
+            InputSystem.onBeforeUpdate += InputForNextStep;
+            try
+            {
+                for (int i = 0; i < 700 && animals.Count == 0; i++) yield return null;
+            }
+            finally { InputSystem.onBeforeUpdate -= InputForNextStep; }
+            AnimalKind expected = tap ? AnimalKind.Runner : AnimalKind.Elephant;
+            if (!hit || game.Frame.HolderKind != expected || game.Frame.HolderIndex != (tap ? 2 : 1) ||
+                (tap ? nonNeutralTiltSteps != 4 : nonNeutralTiltSteps <= 4))
+            {
+                Fail("Incorrect first catch or D key duration for aim trial: " + game.Frame.HolderKind + " tiltSteps=" + nonNeutralTiltSteps);
+                yield break;
+            }
+            var caught = game.Frame;
+            yield return Capture(tap ? "aim-tap" : "aim-hold");
+            facts.Add(FormattableString.Invariant(
+                $"PASS aim={(tap ? "tap" : "hold")} first={caught.HolderKind} index={caught.HolderIndex} x={caught.X:F3} tiltSteps={nonNeutralTiltSteps}"));
+            File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
+            File.WriteAllLines(Path.Combine(directory, "fixed-steps.csv"), steps);
+            Debug.Log("QIEFEI_PLAYER_AIM_PASSED");
+            Application.Quit(0);
         }
 
         // Wait for the final composited image so the score and controls are part of the evidence.
@@ -113,6 +165,16 @@ namespace Qiefei
             Time.captureFramerate = allRelays ? 50 : 60;
             yield return null;
             yield return Capture("01-ready");
+            var sound = game.GetComponent<WindSound>();
+            if (sound != null && sound.ComicEnabled)
+            {
+                bool initialMute = sound.ComicMuted;
+                Keys(Key.F8); yield return null; yield return null; Keys(); yield return null;
+                if (sound.ComicMuted == initialMute) { Fail("F8 did not change the comic bus mute."); yield break; }
+                Keys(Key.F8); yield return null; yield return null; Keys(); yield return null;
+                if (sound.ComicMuted != initialMute) { Fail("F8 did not restore the comic bus mute."); yield break; }
+                facts.Add("Comic F8 mute and restore: PASS");
+            }
             Keys(Key.Space);
             for (int n = 0; n < 18; n++) yield return null;
             Keys();

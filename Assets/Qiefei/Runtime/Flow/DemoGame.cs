@@ -7,7 +7,28 @@ namespace Qiefei
     // Scene composition root. Frame and Fact are the read-only boundary for effects and packaged replay checks.
     public sealed class DemoGame : MonoBehaviour
     {
+        [SerializeField, Tooltip("开启后使用此组件的飞行参数，下一局生效。默认使用数值工作台。")] bool useSceneFlight;
         [SerializeField] private FlightSettings settings = new FlightSettings();
+        [SerializeField, InspectorName("练习锁种")] bool lockSeed;
+        [SerializeField, InspectorName("练习种子")] int practiceSeed = 73;
+        readonly FlightSettings activeFlight = new FlightSettings();
+        SceneCourse course;
+        int nextSeed = Guid.NewGuid().GetHashCode();
+        public int Seed { get; private set; }
+        public string Revision { get; private set; }
+        RoundTuning practiceDraft;
+        string draftHash;
+
+        // The editor can audition a validated candidate in the same seeded layout without writing the CSV.
+        public void Audition(RoundTuning candidate, string hash)
+        {
+            if (round == null) return;
+            practiceSeed = Seed;
+            lockSeed = true;
+            practiceDraft = candidate;
+            draftHash = hash;
+            round.Restart();
+        }
         readonly KeyboardRunInput keyboard = new KeyboardRunInput();
         RunFlow round;
         BestDistanceStore record;
@@ -16,6 +37,7 @@ namespace Qiefei
         WindSound sound;
         PlayerProof proof;
 
+        public bool HasFrame => round != null;
         public RunFrame Frame => round.Frame;
         public bool Paused => round.Paused;
         public event Action<RunFrame, RunEvent> Fact;
@@ -25,16 +47,24 @@ namespace Qiefei
         {
             Application.targetFrameRate = 60;
             Application.runInBackground = true;
-            var course = new SceneCourse(gameObject.scene);
-            round = new RunFlow(course, settings);
+            course = new SceneCourse(gameObject.scene);
+            if (!TryGetComponent(out sound)) sound = gameObject.AddComponent<WindSound>();
+            string[] args = Environment.GetCommandLineArgs();
+            int flag = Array.IndexOf(args, "-qiefei-seed");
+            if (flag >= 0 && flag + 1 < args.Length && int.TryParse(args[flag + 1], out int supplied))
+            { practiceSeed = supplied; lockSeed = true; }
+            BeginLayout();
+            round = new RunFlow(course, activeFlight);
+            round.StartingRound += BeginLayout;
             string proofPath = PlayerProof.OutputDirectory();
             bool proofMode = !string.IsNullOrWhiteSpace(proofPath);
             record = new BestDistanceStore(!proofMode);
 
             stage = gameObject.AddComponent<ArcticStage>();
-            stage.Initialize(course, settings);
+            stage.Initialize(course, activeFlight);
             hud = gameObject.AddComponent<FlightHud>();
-            if (!TryGetComponent(out sound)) sound = gameObject.AddComponent<WindSound>();
+            hud.SeedModeChanged += ToggleSeed;
+            hud.SetCourse(Seed, lockSeed);
 
             // Both keyboard and pointer input reach the same lifecycle and edge buffer.
             hud.PrimaryPressed += round.Press;
@@ -53,9 +83,33 @@ namespace Qiefei
             }
         }
 
+        // A retry changes layout and configuration together, before Rules resets its pivot.
+        void BeginLayout()
+        {
+            var catalog = TuningCatalog.Load();
+            var profile = practiceDraft ?? catalog.OpenRound();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(useSceneFlight && practiceDraft == null ? settings : profile.Flight), activeFlight);
+            Revision = practiceDraft != null ? draftHash : catalog.Revision;
+            Seed = lockSeed ? practiceSeed : unchecked(++nextSeed);
+            course.BeginRound(new ArcticCourse(Seed, profile));
+            sound.ApplyTuning(profile.Gains);
+            if (hud != null) hud.SetCourse(Seed, lockSeed);
+        }
+
+        void ToggleSeed()
+        {
+            lockSeed = !lockSeed;
+            if (lockSeed) practiceSeed = Seed;
+            else practiceDraft = null;
+            hud.SetCourse(Seed, lockSeed);
+        }
+
         private void Update()
         {
-            keyboard.Poll(proof != null ? proof.Device : Keyboard.current, round);
+            var device = proof != null ? proof.Device : Keyboard.current;
+            keyboard.Poll(device, round);
+            if (sound.ComicEnabled && device != null && device.f8Key.wasPressedThisFrame)
+                sound.SetComicMuted(!sound.ComicMuted);
             hud.Present(round.Frame, record.Best, round.Paused);
         }
 
@@ -85,8 +139,10 @@ namespace Qiefei
         private void OnDestroy()
         {
             if (round == null) return;
+            round.StartingRound -= BeginLayout;
             round.PresentationReset -= ResetPresentation;
             if (hud == null) return;
+            hud.SeedModeChanged -= ToggleSeed;
             hud.PrimaryPressed -= round.Press;
             hud.PrimaryReleased -= round.Release;
             hud.RestartRequested -= round.Restart;

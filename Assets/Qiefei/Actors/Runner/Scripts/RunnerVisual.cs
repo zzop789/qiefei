@@ -10,13 +10,13 @@ namespace Qiefei
         internal const string AssetKey = "actor.runner";
         private readonly Transform body, sleeve, palm, legA, legB;
 
-        internal RunnerVisual(ArcticStage stage, Transform parent) : base(parent, AnimalKind.Runner)
+        internal RunnerVisual(Transform parent) : base(parent, "Runner", AnimalKind.Runner)
         {
-            body = stage.Part(Root, "Tundra runner", Body, AssetKey);
-            sleeve = stage.Part(Root, "Sleeve", Sleeve, AssetKey + ".sleeve");
-            palm = stage.Part(Root, "Palm", Palm, AssetKey + ".palm");
-            legA = stage.Part(Root, "Runner leg", Leg, AssetKey + ".leg");
-            legB = stage.Part(Root, "Runner leg", Leg, AssetKey + ".leg");
+            body = Root.Find("Torso");
+            sleeve = Root.Find("Sleeve");
+            palm = Root.Find("Palm");
+            legA = Root.Find("LegA");
+            legB = Root.Find("LegB");
         }
 
         internal override void Present(ActorSpec actor, RunFrame frame)
@@ -34,7 +34,7 @@ namespace Qiefei
             Stretch(palm, elbow, target);
         }
 
-        private static void Body(ArcticMesh m)
+        internal static void Body(ArcticMesh m)
         {
             m.Stone(V(0,1.04f),V(.94f,1.05f,.72f),Fur,-9);
             m.Stone(V(.02f,.87f,-.18f),V(.75f,.57f,.48f),Aqua,-9);
@@ -50,18 +50,18 @@ namespace Qiefei
             m.Stone(V(-.51f,1.07f,.22f),V(.25f,.24f,.22f),Tan);
         }
 
-        private static void Leg(ArcticMesh m)
+        internal static void Leg(ArcticMesh m)
         {
             m.Rod(V(0,0),V(-.07f,-.53f),.157f,.096f,Fur);
             m.Stone(V(.015f,-.53f,-.012f),V(.40f,.19f,.25f),Boot);
         }
 
-        private static void Sleeve(ArcticMesh m)
+        internal static void Sleeve(ArcticMesh m)
         {
             m.Rod(V(0,0), V(1,0), .152f, .12f, Fur);
         }
 
-        private static void Palm(ArcticMesh m)
+        internal static void Palm(ArcticMesh m)
         {
             m.Rod(V(0,0), V(1,0), .126f, .086f, Tan);
             m.Stone(V(.95f,0), V(.20f,.21f,.22f), Tan);

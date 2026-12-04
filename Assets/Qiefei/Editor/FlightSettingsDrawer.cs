@@ -17,7 +17,23 @@ namespace Qiefei
             (nameof(FlightSettings.MinimumLaunchSpeed), "最低击飞速度（米/秒）"),
             (nameof(FlightSettings.MaximumLaunchSpeed), "最高击飞速度（米/秒）"),
             (nameof(FlightSettings.ControlLock), "初击失控时间（秒）"),
-            (nameof(FlightSettings.StreamlineSpeed), "正向免重力速度门槛（米/秒）")
+            (nameof(FlightSettings.TurnAcceleration), "调姿角加速度（弧度/秒²）"),
+            (nameof(FlightSettings.MaxAngularSpeed), "最大角速度（弧度/秒）"),
+            (nameof(FlightSettings.ReferenceAirspeed), "力矩基准空速（米/秒）"),
+            (nameof(FlightSettings.AlignmentTorque), "基准回正角加速度（弧度/秒²）"),
+            (nameof(FlightSettings.AirAngularDamping), "基准气动旋转阻尼（1/秒）"),
+            (nameof(FlightSettings.AlignmentSpeedPower), "回正随空速变化的指数"),
+            (nameof(FlightSettings.DampingSpeedPower), "阻尼随空速变化的指数"),
+            (nameof(FlightSettings.DragAreaPower), "阻力随迎风面积变化的指数"),
+            (nameof(FlightSettings.NoseDrag), "正向阻力系数（1/米）"),
+            (nameof(FlightSettings.SideDrag), "侧身阻力系数（1/米）"),
+            (nameof(FlightSettings.StreamlineSpeed), "进入免重力空速（米/秒）"),
+            (nameof(FlightSettings.MaintainGlideSpeed), "维持免重力空速（米/秒）"),
+            (nameof(FlightSettings.EnterGlideDegrees), "进入免重力最大攻角（度）"),
+            (nameof(FlightSettings.ExitGlideDegrees), "维持免重力最大攻角（度）"),
+            (nameof(FlightSettings.IceDeceleration), "冰面滑动减速度（米/秒²）"),
+            (nameof(FlightSettings.SnowDeceleration), "雪面滑动减速度（米/秒²）"),
+            (nameof(FlightSettings.PowderDeceleration), "粉雪滑动减速度（米/秒²）")
         };
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>

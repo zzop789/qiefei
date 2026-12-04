@@ -58,13 +58,14 @@ namespace Qiefei
             flag.localPosition=V(-3.55f,0,.72f);
             batter = new SnowBatterVisual(this, decor);
             hero = new HeroPenguinVisual(this, decor, settings);
-            relayActors = new RelayActorPool(this, decor, course);
+            relayActors = new RelayActorPool(decor, course);
         }
 
         // Flow: course reads only -> geometry. Camera never moves in Y, preserving the 70% ceiling.
         public void Present(RunFrame f)
         {
             if (palette==null) return;
+            film.orthographicSize=settings.ViewHeight*.5f;
             float halfWidth=film.orthographicSize*film.aspect;
             float lead=Mathf.Clamp(halfWidth*(.43f+.07f*Mathf.Clamp01(f.Vx/23f)),.25f,11f);
             float centerX=f.X+lead;

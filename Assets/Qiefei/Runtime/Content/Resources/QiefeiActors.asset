@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40e40afae07a4c4ea1bd7c87205ad982, type: 3}
+  m_Name: QiefeiActors
+  m_EditorClassIdentifier: Qiefei.Content::Qiefei.ActorPrefabCatalog
+  actors:
+  - id: HeroPenguin
+    prefab: {fileID: 8755516913715021019, guid: be265b8f62d051a46b91c3add021e248, type: 3}
+  - id: SnowBatter
+    prefab: {fileID: 5073606139913005376, guid: bf11724664b2bda49a352eaf21e28a6b, type: 3}
+  - id: Elephant
+    prefab: {fileID: 7806700479196476901, guid: 89becc432f60cfa47ad711cd1c62677e, type: 3}
+  - id: Giraffe
+    prefab: {fileID: 2149528333881215396, guid: f9de81b06b98a8045a8ff7403f86d100, type: 3}
+  - id: Runner
+    prefab: {fileID: 1029839575321541081, guid: 890a81cd033c4154396c23019ecf67fc, type: 3}
+  - id: RelayPenguin
+    prefab: {fileID: 4316223414470014802, guid: 55c7a53e6f6657e4394a67730d013279, type: 3}

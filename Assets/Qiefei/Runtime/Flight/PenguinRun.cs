@@ -82,7 +82,7 @@ namespace Qiefei
             // unheld fraction of the step. Never run carry physics on time owned by free flight.
             if (f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked)
             {
-                float left = AnimalRelay.HoldDuration(f.HolderKind) - f.PhaseTime;
+                float left = relay.HoldDuration(f.HolderKind) - f.PhaseTime;
                 if (left <= 0.000001f) Release(f.HolderKind);
                 else if (left < h - 0.000001f)
                 {
@@ -221,7 +221,7 @@ namespace Qiefei
         void Carry(float h)
         {
             f = relay.Carry(f, h);
-            if (f.PhaseTime >= AnimalRelay.HoldDuration(f.HolderKind)) Release(f.HolderKind);
+            if (f.PhaseTime >= relay.HoldDuration(f.HolderKind)) Release(f.HolderKind);
         }
 
         void Release(AnimalKind kind)

@@ -42,6 +42,8 @@ namespace Qiefei
                 string id = Actors[i, 1];
                 string root = ProjectRoot + "Actors/" + id;
                 RequireAsset(root + "/Scripts/" + id + "Visual.cs");
+                RequireAsset(root + "/" + id + ".prefab");
+                RequireAsset(root + "/Animation/" + id + ".controller");
                 foreach (string slot in new[] { "Model", "Animation", "Audio" })
                     if (!AssetDatabase.IsValidFolder(root + "/" + slot))
                         throw new InvalidOperationException("Missing actor resource folder: " + root + "/" + slot);
@@ -56,12 +58,14 @@ namespace Qiefei
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("试玩场景", EditorStyles.boldLabel);
             if (GUILayout.Button("定位场景中的飞行与声音参数")) SelectSceneEntry();
+            if (GUILayout.Button("打开数值工作台")) TuningWorkbench.Open();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("运行模块", EditorStyles.boldLabel);
             for (int i = 0; i < Modules.GetLength(0); i++)
                 if (GUILayout.Button(Modules[i, 0])) SelectAsset(ProjectRoot + Modules[i, 1]);
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("角色脚本与资源", EditorStyles.boldLabel);
+            if (GUILayout.Button("打开角色动作预览")) ActorPreviewWindow.Open();
             for (int i = 0; i < Actors.GetLength(0); i++)
             {
                 string id = Actors[i, 1], root = ProjectRoot + "Actors/" + id;
@@ -69,6 +73,8 @@ namespace Qiefei
                 {
                     EditorGUILayout.LabelField(Actors[i, 0], GUILayout.Width(80));
                     if (GUILayout.Button("角色脚本")) SelectAsset(root + "/Scripts/" + id + "Visual.cs");
+                    if (GUILayout.Button("预制件")) SelectAsset(root + "/" + id + ".prefab");
+                    if (GUILayout.Button("状态机")) SelectAsset(root + "/Animation/" + id + ".controller");
                     if (GUILayout.Button("资源目录")) SelectAsset(root);
                 }
             }

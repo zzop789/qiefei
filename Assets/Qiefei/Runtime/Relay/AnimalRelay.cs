@@ -12,6 +12,8 @@ namespace Qiefei
         readonly ICourse course;
         readonly FlightSettings settings;
         readonly PenguinMotion motion;
+        readonly RoundTuning defaults = new RoundTuning();
+        RelayProfile Profile(AnimalKind kind) => course is IRelayCourse layout ? layout.Profile(kind) : defaults.Animal(kind);
         readonly List<int> awaitingSeparation = new List<int>(4);
         ActorSpec entryAnchor;
         float heldStartX, heldStartY, heldAngle, stackSpeed;
@@ -23,20 +25,25 @@ namespace Qiefei
             this.motion = motion;
         }
 
-        internal void Reset() => awaitingSeparation.Clear();
+        internal void Reset()
+        {
+            awaitingSeparation.Clear();
+            (course as IRelayCourse)?.ResetActors();
+        }
 
         // Return earliest entry in the moving anchors' frame; stable course order breaks exact ties.
         internal float FindContact(float cx0, float cy0, float cx1, float cy1, float t0, float t1, out ActorSpec caught)
         {
             float best = 2;
             caught = default;
-            int index = Math.Max(0, course.FirstNear(Math.Min(cx0, cx1) - 3f));
-            // World supplies actors in course order. Its search margin includes the runner's patrol envelope.
-            for (int offset = 0; offset < 24; offset++)
+            // Rows allow radii up to five metres. Expand the swept interval for contact and patrol offsets.
+            int first = Math.Max(0, course.FirstNear(Math.Min(cx0, cx1) - 5f - BodySideRadius));
+            int end = course is ICourseBounds bounds ? bounds.EndNear(Math.Max(cx0, cx1) + 5f + BodySideRadius) : first + 24;
+            for (int index = first; index < end; index++)
             {
-                ActorSpec b = course.ActorAt(index + offset, t1);
-                if (b.Kind == AnimalKind.None || b.X > Math.Max(cx0, cx1) + 12f) break;
-                ActorSpec a = course.ActorAt(index + offset, t0);
+                ActorSpec b = course.ActorAt(index, t1);
+                if (b.Kind == AnimalKind.None) break;
+                ActorSpec a = course.ActorAt(index, t0);
                 float radius = Math.Max(0, b.Radius) + BodySideRadius;
                 if (awaitingSeparation.Contains(b.Index)) continue;
                 float hit = CircleEntry(cx0 - a.X, cy0 - a.Y, cx1 - b.X, cy1 - b.Y, radius);
@@ -71,7 +78,7 @@ namespace Qiefei
             float previousX = f.X, previousY = f.Y;
             if (kind == AnimalKind.Penguin)
             {
-                float next = Brake(stackSpeed, SurfaceDeceleration(course.SurfaceAt(f.X)) * h);
+                float next = Brake(stackSpeed, motion.SurfaceDrag(course.SurfaceAt(f.X)) * h);
                 f.X += (stackSpeed + next) * h * 0.5f;
                 stackSpeed = next;
                 f.Y += (0.80f - f.Y) * Math.Min(1, h * 7);
@@ -96,6 +103,7 @@ namespace Qiefei
         internal RunFrame Detach(RunFrame f, AnimalKind kind)
         {
             awaitingSeparation.Add(f.HolderIndex);
+            if (kind == AnimalKind.Penguin) (course as IRelayCourse)?.ParkPenguin(f.HolderIndex, f.X - 0.10f);
             f.HolderIndex = -1;
             f.HolderKind = AnimalKind.None;
             f.LockRemaining = 0;
@@ -107,8 +115,8 @@ namespace Qiefei
             }
             else
             {
-                float angle = kind == AnimalKind.Elephant ? 44f : kind == AnimalKind.Runner ? 31f : 9f;
-                float speed = kind == AnimalKind.Elephant ? 20f : kind == AnimalKind.Runner ? 18f : 22f;
+                var profile = Profile(kind);
+                float angle = profile.LaunchDegrees, speed = profile.LaunchSpeed;
                 f.Vx = speed * (float)Math.Cos(angle * Pi / 180f);
                 f.Vy = speed * (float)Math.Sin(angle * Pi / 180f);
             }
@@ -144,6 +152,6 @@ namespace Qiefei
             return t >= 0 && t <= 1 ? t : 2;
         }
 
-        internal static float HoldDuration(AnimalKind kind) => kind == AnimalKind.Penguin ? 1.0f : kind == AnimalKind.Runner ? 1.35f : 0.72f;
+        internal float HoldDuration(AnimalKind kind) => Profile(kind).HoldSeconds;
     }
 }

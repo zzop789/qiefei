@@ -14,6 +14,7 @@ namespace Qiefei
         internal bool Paused { get; private set; }
         internal IReadOnlyList<RunEvent> Events => run.Events;
         internal event Action PresentationReset;
+        internal event Action StartingRound;
 
         internal RunFlow(ICourse course, FlightSettings settings)
         {
@@ -35,6 +36,7 @@ namespace Qiefei
 
         internal void Restart()
         {
+            StartingRound?.Invoke();
             run.Reset();
             Paused = false;
             ResetInputAndPresentation();

@@ -9,12 +9,14 @@ namespace Qiefei
     {
         internal const string AssetKey = "actor.snow-batter";
         private readonly Transform batter;
+        private readonly ActorAnimator motion;
         private readonly Transform bat;
 
         internal SnowBatterVisual(ArcticStage stage, Transform parent)
         {
-            batter = stage.Part(parent, "Snow batter", Body, AssetKey);
-            bat = stage.Part(parent, "Striped bat", Bat, AssetKey + ".bat");
+            motion = new ActorAnimator("SnowBatter", parent);
+            batter = motion.Root;
+            bat = batter.Find("Bat");
         }
 
         // The club shows the same fixed pivot and bat-tip arc used by the launch hit test.
@@ -23,13 +25,16 @@ namespace Qiefei
             bool strike = frame.Phase == RunPhase.Drop || frame.Phase == RunPhase.Ready;
             Vector3 pivot = V(PenguinRun.BatPivotX, PenguinRun.BatPivotY, -.53f);
             batter.localPosition = V(pivot.x - .49f, 0, .01f);
-            batter.localScale = V(1f + (strike ? .045f * frame.Charge : 0), 1f - (strike ? .025f * frame.Charge : 0), 1);
+            if (frame.Phase == RunPhase.Ready) motion.Sample("Idle", 0);
+            else if (strike && frame.Swing == 0) motion.Sample("Charge", frame.Charge);
+            else if (frame.Swing < 1) motion.Sample("Swing", frame.Swing);
+            else motion.Sample(frame.Phase == RunPhase.Miss ? "Miss" : "Recover", Mathf.Clamp01(frame.PhaseTime * 2));
             PenguinRun.BatTip(frame.Swing, out float tipX, out float tipY);
-            bat.localPosition = pivot;
+            bat.localPosition = pivot - batter.localPosition;
             bat.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(tipY - pivot.y, tipX - pivot.x) * Mathf.Rad2Deg);
         }
 
-        private static void Body(ArcticMesh m)
+        internal static void Body(ArcticMesh m)
         {
             m.Stone(V(0,.55f),V(1.18f,1.10f,1.04f),0xdbe9eb);
             m.Stone(V(.035f,1.17f),V(1.02f,.92f,.92f),Snow);
@@ -50,7 +55,7 @@ namespace Qiefei
             m.Stone(V(.49f,1.23f,-.43f),V(.22f,.17f,.22f),Red);
         }
 
-        private static void Bat(ArcticMesh m)
+        internal static void Bat(ArcticMesh m)
         {
             m.Rod(V(-.12f,0),V(.48f,0),.073f,.08f,Ink);
             m.Rod(V(-.12f,0),V(-.075f,0),.11f,.11f,Red);

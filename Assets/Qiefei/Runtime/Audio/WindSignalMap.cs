@@ -12,7 +12,8 @@ namespace Qiefei
         [InspectorName("加速")] Rise = 3,
         [InspectorName("减速")] Brake = 4,
         [InspectorName("地表")] Ground = 5,
-        [InspectorName("动作")] Actions = 6
+        [InspectorName("动作")] Actions = 6,
+        [InspectorName("搞笑")] Comic = 7
     }
 
     // Flow: committed motion and event impulses -> per-layer gain and pitch. The mapper owns

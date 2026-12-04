@@ -6,10 +6,11 @@ using UnityEngine.SceneManagement;
 namespace Qiefei
 {
     // Adapts scene-owned physical surfaces to Rules; outside the authored patches the endless course continues.
-    public sealed class SceneCourse : ICourse
+    public sealed class SceneCourse : ICourse, ICourseBounds, IRelayCourse
     {
         readonly Scene scene;
-        readonly ICourse fallback;
+        ICourse fallback;
+        readonly RoundTuning defaults = new RoundTuning();
         readonly Dictionary<Collider, CourseSurfaceStrip> markers = new Dictionary<Collider, CourseSurfaceStrip>();
         PhysicsScene physics;
         RaycastHit[] hits = new RaycastHit[8];
@@ -67,6 +68,11 @@ namespace Qiefei
         }
 
         public ActorSpec ActorAt(int index, float time) => fallback.ActorAt(index, time);
+        public void BeginRound(ArcticCourse layout) => fallback = layout;
+        public int EndNear(float x) => fallback is ICourseBounds bounds ? bounds.EndNear(x) : fallback.FirstNear(x) + 24;
+        public RelayProfile Profile(AnimalKind kind) => fallback is IRelayCourse layout ? layout.Profile(kind) : defaults.Animal(kind);
+        public void ParkPenguin(int index, float x) => (fallback as IRelayCourse)?.ParkPenguin(index, x);
+        public void ResetActors() => (fallback as IRelayCourse)?.ResetActors();
         public int FirstNear(float x) => fallback.FirstNear(x);
 
         // Half-open intervals give a shared boundary to the strip immediately ahead on +X.

@@ -10,11 +10,10 @@ namespace Qiefei
         internal const string AssetKey = "actor.elephant";
         private readonly Transform upper, lower;
 
-        internal ElephantVisual(ArcticStage stage, Transform parent) : base(parent, AnimalKind.Elephant)
+        internal ElephantVisual(Transform parent) : base(parent, "Elephant", AnimalKind.Elephant)
         {
-            stage.Part(Root, "Blanketed elephant", Body, AssetKey);
-            upper = stage.Part(Root, "Upper trunk", UpperTrunk, AssetKey + ".upper-trunk");
-            lower = stage.Part(Root, "Lower trunk", LowerTrunk, AssetKey + ".lower-trunk");
+            upper = Root.Find("UpperTrunk");
+            lower = Root.Find("LowerTrunk");
         }
 
         internal override void Present(ActorSpec actor, RunFrame frame)
@@ -26,7 +25,7 @@ namespace Qiefei
             Stretch(lower, elbow, target);
         }
 
-        private static void Body(ArcticMesh m)
+        internal static void Body(ArcticMesh m)
         {
             for(int i=0;i<4;i++)
             {
@@ -48,12 +47,12 @@ namespace Qiefei
             m.Box(V(-.23f,1.51f,-.52f),V(.65f,.055f,.05f),Gold);
         }
 
-        private static void UpperTrunk(ArcticMesh m)
+        internal static void UpperTrunk(ArcticMesh m)
         {
             m.Rod(V(0,0), V(1,0), .167f, .13f, Elephant);
         }
 
-        private static void LowerTrunk(ArcticMesh m)
+        internal static void LowerTrunk(ArcticMesh m)
         {
             m.Rod(V(0,0), V(1,0), .133f, .092f, Elephant);
             m.Rod(V(.93f,0), V(1,0), .097f, .095f, 0x687c98);

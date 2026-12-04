@@ -1,6 +1,6 @@
 {
     "name": "Qiefei.Editor",
     "rootNamespace": "Qiefei",
-    "references": ["Qiefei.App", "Qiefei.World", "Qiefei.Rules", "Qiefei.Audio", "Qiefei.Content"],
+    "references": ["Qiefei.App", "Qiefei.World", "Qiefei.Rules", "Qiefei.Audio", "Qiefei.View", "Qiefei.Content"],
     "includePlatforms": ["Editor"]
 }

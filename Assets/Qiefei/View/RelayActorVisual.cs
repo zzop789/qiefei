@@ -9,10 +9,43 @@ namespace Qiefei
         internal AnimalKind Kind { get; }
         internal Transform Root { get; }
 
-        protected RelayActorVisual(Transform parent, AnimalKind kind)
+        readonly ActorAnimator animation;
+        bool wasHeld;
+        float releasedAt = float.NegativeInfinity;
+
+        protected RelayActorVisual(Transform parent, string role, AnimalKind kind)
         {
             Kind = kind;
-            Root = ArcticStage.Group(parent, kind.ToString());
+            animation = new ActorAnimator(role, parent);
+            Root = animation.Root;
+        }
+
+        // Sync the authored torso and recovery pose first. Species then align their limbs to the rule anchor.
+        internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds)
+        {
+            bool held = IsHolding(actor, frame);
+            if (wasHeld && !held) releasedAt = frame.Time;
+            wasHeld = held;
+            if (held)
+            {
+                float t = Mathf.Clamp01(frame.PhaseTime / Mathf.Max(.001f, holdSeconds));
+                string carry = Kind == AnimalKind.Elephant ? "Coil" : Kind == AnimalKind.Giraffe ? "Sweep" :
+                    Kind == AnimalKind.Runner ? "Carry" : "Stack";
+                if (t < .2f) animation.Sample("Catch", t / .2f);
+                else animation.Sample(carry, (t - .2f) / .8f);
+            }
+            else if (frame.Time - releasedAt < .18f) animation.Sample("Release", (frame.Time - releasedAt) / .18f);
+            else if (frame.Time - releasedAt < .46f) animation.Sample("Recover", (frame.Time - releasedAt - .18f) / .28f);
+            else animation.Sample(Kind == AnimalKind.Runner ? "Run" : "Idle", Mathf.Repeat(frame.Time + actor.Index * .13f, 1));
+            Present(actor, frame);
+        }
+
+        internal void Recycle()
+        {
+            wasHeld = false;
+            releasedAt = float.NegativeInfinity;
+            animation.ResetPose();
+            ArcticStage.Toggle(Root, false);
         }
 
         internal abstract void Present(ActorSpec actor, RunFrame frame);
