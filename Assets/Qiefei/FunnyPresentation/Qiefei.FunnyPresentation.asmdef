@@ -1,0 +1,5 @@
+{
+    "name": "Qiefei.FunnyPresentation",
+    "rootNamespace": "Qiefei.Funny",
+    "references": ["Qiefei.App", "Qiefei.Rules", "Qiefei.Audio"]
+}
