@@ -1,0 +1,17 @@
+# 实录与剪辑来源
+
+三份输入均为作者在 Freesound 发布的 CC0 录音，允许修改、再分发和商用。这里只保留实际使用的素材区间。许可全文可查 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
+
+| 保留输入 | 作者与原录制 | 在工程中的用法 |
+| --- | --- | --- |
+| WinterWind-0-24s.flac | a23spyro 用 Sony Cybershot 录制的冬季窗边风，保留公开 HQ MP3 的开头 24 秒。 | 分别裁取不同时段，均衡与交叠，制作风底、稳飞、侧身掠风、加速、减速和地面摩擦的气流质地。地表声使用风录音拟制。 [Winter Wind.wav](https://freesound.org/people/a23spyro/sounds/329002/) |
+| BambooSwing.flac | qubodup 使用 Zoom H2 实录的竹竿挥动，保留公开 HQ MP3 的完整 0.426 秒。 | 挥棒、挥空与释放使用不同速度、滤波和振幅。 [Whoosh](https://freesound.org/people/qubodup/sounds/60013/) |
+| WoodKnocks.flac | Mediaman57 于 2005 年使用 Sony Mini-Disc 录制室内木门八次敲击，保留公开 HQ MP3 的完整 2.224 秒。 | 截取单次打击制作棒击、着地、接住、结束，以及搞笑层的双击。 [Loud Knock On Door](https://freesound.org/people/Mediaman57/sounds/347144/) |
+
+归档输入为从作者公开试听源解码的 44.1 kHz、16-bit 立体声 FLAC。工程不依赖网络。转换脚本采用 NumPy、SciPy 和 SoundFile，先混至单声道，重采样至 24 kHz，输出 16-bit PCM。循环声长 4 秒，以 0.25 秒等功率叠接处理循环边界。将来加入单独的雪、冰滑擦素材时可替换 Ground 槽。
+
+在仓库根目录运行以下命令，从归档源重做十四条导入素材。
+
+```powershell
+py -3 docs/design/audio-v2/prepare_recordings.py
+```

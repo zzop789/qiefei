@@ -16,3 +16,8 @@ docs/demo/evidence/*.txt -text
 docs/demo/evidence/*.xml -text
 docs/design/stage-1-evidence/*.xml -text
 docs/design/stage-1-evidence/*.txt -text
+docs/design/stage-2-evidence/*.xml -text
+docs/design/stage-2-evidence/*.csv -text
+docs/design/stage-2-evidence/*.txt -text
+*.flac binary
+docs/design/audio-v2/evidence/*.csv -text
