@@ -9,7 +9,7 @@
 - 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
 - Unity 菜单 **Qiefei → 数值工作台** 读写 Balance.csv。**飞行遥测** 查看实际受力，**角色动画 → 动作预览** 可单独播放角色片段。
 - 在准备、暂停或结算界面点击种子条可以锁住当前赛道。搞笑版用 F8 独立切换漫画音效。
-- [滑翔拖尾与尾流环](docs/design/flight-wake.md)记录了种子 13 的逐帧对照和尾迹几何测量，也可打开[离线审阅稿](docs/design/flight-wake.html)查看。
+- [企鹅飞得有多快？](docs/design/flight-wake.html) 用种子 13 的可拖动回放讲解短拖尾、尾流环与飞行手感；[文字版](docs/design/flight-wake.md)附调参对照和逐帧验收记录。
 
 ## 第一阶段工程结构（已通过）
 
