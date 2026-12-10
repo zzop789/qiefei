@@ -65,7 +65,7 @@
 
 ## 5. 回归、复现与人工签收
 
-独立检出使用 Unity Test Runner 运行 EditMode 与 PlayMode，并构建 Windows x64 播放器。开发分支保留首阶段分支和原有已发布试玩包作为历史对照。第二阶段使用新规则的落点与种子重现结果。
+独立检出使用 Unity Test Runner 运行 EditMode 与 PlayMode，并构建 Windows x64 播放器。历史对照使用第一阶段交付提交 c4e2bed 和当时发布的试玩包。第二阶段使用新规则的落点与种子重现结果。
 
 | 验收入口 | 已验证的行为 |
 | --- | --- |
