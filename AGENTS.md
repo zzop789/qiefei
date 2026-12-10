@@ -1,6 +1,6 @@
 # 大飞企鹅 · 开发约定
 
-项目负责人和 Codex 主开发，同事参与审核。2026-12-05 负责人确认第一阶段通过，授权进入**第二阶段开发与验证**。第一阶段交付为 `c4e2bed`。第二阶段单列 `development/phase-2` 分支，按[试玩改版设计](docs/design/demo-systems-revision.md)推进，历史结构与证据见[阶段记录](docs/design/phase-1-structure.md)。
+项目负责人和 Codex 主开发，同事参与审核。2026-12-05 负责人确认第一阶段通过，授权进入**第二阶段开发与验证**。第一阶段交付为 `c4e2bed`。项目只维护两个分支：`main` 承载基线版，`funny-incremental` 合入基线更新并维护搞笑增量。阶段交付用提交号和审阅记录定位。第二阶段按[试玩改版设计](docs/design/demo-systems-revision.md)推进，历史结构与证据见[阶段记录](docs/design/phase-1-structure.md)。
 
 第二阶段的工程与双版 Windows 验证已交付，入口在[第二阶段试玩记录](docs/design/phase-2-review.md)。后续讨论手感时，优先复现种子 13 的两种主动输入，区分实机数据、真人试玩意见和盲听成绩。
 
