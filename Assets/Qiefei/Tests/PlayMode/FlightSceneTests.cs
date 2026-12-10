@@ -93,18 +93,69 @@ namespace Qiefei.Tests
             yield return WaitForPhase(RunPhase.Flight);
             yield return WaitForState(() => game.Frame.Phase == RunPhase.Flight && game.Frame.LockRemaining == 0,
                 "initial launch lock to finish");
-            float startOmega = game.Frame.Omega;
+            // Input and aerodynamic torques are independently observable on the committed simulation step.
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.D));
             yield return WaitForState(() => keys.dKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
-                game.Frame.Omega > startOmega + 0.5f, "D to accelerate positive rotation");
-            float forwardOmega = game.Frame.Omega, brakingStart = game.Frame.Time;
+                game.Frame.InputAcceleration > 1f, "D to produce positive control torque");
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.A));
-            // Free rotation loses at most 0.65 * initialOmega per second to damping. Require
-            // additional negative angular acceleration so an ignored A key cannot pass this assertion.
             yield return WaitForState(() => keys.aKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
-                forwardOmega - game.Frame.Omega > 0.65f * Mathf.Abs(forwardOmega) *
-                    (game.Frame.Time - brakingStart) + 0.65f, "A to brake the roll");
+                game.Frame.InputAcceleration < -1f, "A to produce negative control torque");
             Assert.IsFalse(keys.dKey.isPressed);
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForState(() => !keys.aKey.isPressed && game.Frame.Phase == RunPhase.Flight &&
+                game.Frame.InputAcceleration == 0f, "release to remove control torque");
+        }
+
+        [UnityTest]
+        public IEnumerator PausingDropsReleaseEdgesAndFreezesTheCommittedFrame()
+        {
+            int swings = 0;
+            void CountSwings(RunFrame frame, RunEvent fact) { if (fact.Kind == EventKind.Swing) swings++; }
+            game.Fact += CountSwings;
+            try
+            {
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+                yield return WaitForPhase(RunPhase.Drop);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape, Key.Space));
+                yield return WaitForState(() => game.Paused, "pause while charging");
+                var frozen = game.Frame;
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return WaitForState(() => !keys.spaceKey.isPressed && !keys.escapeKey.isPressed, "release during pause");
+                yield return new WaitForFixedUpdate();
+                Assert.That(game.Frame.Time, Is.EqualTo(frozen.Time));
+                Assert.That(game.Frame.Y, Is.EqualTo(frozen.Y));
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+                yield return WaitForState(() => !game.Paused, "resume without replaying the release");
+                yield return WaitForPhase(RunPhase.Miss);
+                Assert.AreEqual(0, swings);
+            }
+            finally
+            {
+                game.Fact -= CountSwings;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RetryRotatesSeedsAndPracticeCanReplayOneLayout()
+        {
+            var hud = game.GetComponent<FlightHud>();
+            int first = game.Seed;
+            hud.RestartRequested.Invoke();
+            Assert.AreNotEqual(first, game.Seed);
+            int second = game.Seed;
+            hud.SeedModeChanged.Invoke();
+            hud.RestartRequested.Invoke();
+            Assert.AreEqual(second, game.Seed);
+            var originalRevision = game.Revision;
+            game.Audition(new RoundTuning(), "temporary-config");
+            Assert.AreEqual("temporary-config", game.Revision);
+            Assert.AreEqual(second, game.Seed);
+            game.Audition(null, null);
+            Assert.AreEqual(originalRevision, game.Revision);
+            hud.SeedModeChanged.Invoke();
+            hud.RestartRequested.Invoke();
+            Assert.AreNotEqual(second, game.Seed);
+            yield return null;
         }
 
         IEnumerator WaitForPhase(RunPhase expected) =>

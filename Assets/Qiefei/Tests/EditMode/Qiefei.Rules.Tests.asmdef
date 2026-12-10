@@ -1,7 +1,7 @@
 {
     "name": "Qiefei.Rules.Tests",
     "rootNamespace": "Qiefei.Tests",
-    "references": [ "Qiefei.Rules", "Qiefei.World" ],
+    "references": [ "Qiefei.Rules", "Qiefei.World", "Qiefei.Editor", "Qiefei.Content", "Qiefei.App", "Qiefei.Audio" ],
     "includePlatforms": [ "Editor" ],
     "optionalUnityReferences": [ "TestAssemblies" ],
     "autoReferenced": false

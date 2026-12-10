@@ -2,6 +2,20 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
+## 当前试玩 · 第二阶段
+
+打开[第二阶段试玩审阅（离线 HTML）](docs/design/大飞企鹅-第二阶段试玩审阅.html)或[同版 Markdown](docs/design/phase-2-review.md)，可复核种子 13 下主动调姿的两种落点、角色动作、数值导入与风声记录。
+
+- 纯净版开发分支 `development/phase-2`，搞笑版 `development/phase-2-funny`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
+- Unity 菜单 **Qiefei → 数值工作台** 读写 Balance.csv。**飞行遥测** 查看实际受力，**角色动画 → 动作预览** 可单独播放角色片段。
+- 在准备、暂停或结算界面点击种子条可以锁住当前赛道。搞笑版用 F8 独立切换漫画音效。
+
+## 第一阶段工程结构（已通过）
+
+- [第一阶段审阅稿（单文件 HTML）](docs/design/大飞企鹅-第一阶段结构审阅.html) 与[同版 Markdown](docs/design/phase-1-structure.md) 列出可操作的工程入口、两个阶段的边界、回放证据和第二阶段逐步验收目标。
+- 在 `review/phase-1-structure` 打开 Unity 菜单 **Qiefei → 项目导航**，可直接定位场景的九项飞行参数、风声组件、七个运行模块和六种角色。**Qiefei → Validate Demo** 可以检查场景与资产引用。
+- [试玩后的系统改版设计](docs/design/demo-systems-revision.md) 及其[离线 HTML](docs/design/大飞企鹅-试玩改版审阅稿.html) 保存滑翔、动画、随机赛道、音效与数据导入的详细目标。[协作约定](AGENTS.md) 记录第一阶段交付后等待项目负责人审阅的边界。
+
 ## Windows Demo
 
 - [离线试玩说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md) 提供操作、版本差异、调参、构建与复测方法。

@@ -1,6 +1,0 @@
-{
-    "name": "Qiefei.App",
-    "rootNamespace": "Qiefei",
-    "references": ["Qiefei.Rules", "Qiefei.World", "Qiefei.View", "Unity.InputSystem"],
-    "noEngineReferences": false
-}

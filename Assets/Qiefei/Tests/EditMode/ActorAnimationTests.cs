@@ -1,0 +1,50 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Qiefei.Tests
+{
+    public sealed class ActorAnimationTests
+    {
+        [Test]
+        public void SixAuthoringPrefabsResolveCompleteControllersAndSkins() => ActorAssetBuilder.Validate();
+
+        // Evaluate three real key poses per actor on isolated instances; deformation cannot move the gameplay pivot.
+        [TestCase("HeroPenguin","Impact", 0f,.45f,1f)]
+        [TestCase("SnowBatter","Swing", 0f,.5f,1f)]
+        [TestCase("Elephant","Coil", 0f,.5f,1f)]
+        [TestCase("Giraffe","Sweep", 0f,.5f,1f)]
+        [TestCase("Runner","Carry", 0f,.5f,1f)]
+        [TestCase("RelayPenguin","Stack", 0f,.5f,1f)]
+        public void AuthoredActionDeformsNativeSkinAndLeavesPivotFixed(string role,string state,float a,float b,float c)
+        {
+            string dir = "Assets/Qiefei/Actors/" + role + "/";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(dir + role + ".prefab");
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(dir + "Animation/" + state + ".anim");
+            var go = Object.Instantiate(prefab);
+            var mesh = new Mesh();
+            try
+            {
+                var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
+                float[] weights = new float[3];
+                Vector3[] initial = null;
+                float maxDelta = 0;
+                int i=0;
+                foreach (float phase in new[]{a,b,c})
+                {
+                    clip.SampleAnimation(go, phase * clip.length);
+                    weights[i++] = skin.GetBlendShapeWeight(0);
+                    skin.BakeMesh(mesh);
+                    var vertices = mesh.vertices;
+                    if (initial == null) initial = vertices;
+                    for (int j=0;j<vertices.Length;j++)
+                        maxDelta = Mathf.Max(maxDelta,Vector3.Distance(vertices[j],initial[j]));
+                    Assert.That(go.transform.position.sqrMagnitude, Is.LessThan(1e-7f));
+                }
+                Assert.That(Mathf.Max(weights)-Mathf.Min(weights), Is.GreaterThan(5f));
+                Assert.That(maxDelta, Is.GreaterThan(.012f));
+            }
+            finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(go); }
+        }
+    }
+}

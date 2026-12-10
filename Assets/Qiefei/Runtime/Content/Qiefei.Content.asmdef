@@ -1,0 +1,6 @@
+{
+    "name": "Qiefei.Content",
+    "rootNamespace": "Qiefei",
+    "references": ["Qiefei.Rules"],
+    "noEngineReferences": false
+}

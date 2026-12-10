@@ -8,6 +8,10 @@ namespace Qiefei
     {
         public Action PrimaryPressed, PrimaryReleased, RestartRequested, PauseRequested;
         public Action<float> VolumeChanged;
+        public Action SeedModeChanged;
+        int seed;
+        bool lockedSeed;
+        public void SetCourse(int current, bool locked) { seed = current; lockedSeed = locked; }
         public float TouchTilt { get; private set; }
         public float Volume { get; private set; } = 0.8f;
 
@@ -36,8 +40,8 @@ namespace Qiefei
 
         void Awake()
         {
-            // The OFL subset ships in Resources so an English Windows install also has Chinese glyphs.
-            interfaceFont = Resources.Load<Font>("QiefeiHud");
+            // Jump: Content owns the bundled Chinese font shared by both editions.
+            interfaceFont = GameAssets.HudFont;
         }
 
         void OnGUI()
@@ -68,6 +72,14 @@ namespace Qiefei
             if (paused || end)
                 DrawResult(paused);
             DrawTools(end);
+            if (paused || end || frame.Phase == RunPhase.Ready)
+            {
+                var bounds = Box(26, height - 156, 345, 34);
+                Fill(bounds, Ink);
+                Label(Box(37, height - 154, 325, 29), (lockedSeed ? "练习种子  " : "随机种子  ") + seed +
+                    (lockedSeed ? "   · 点此解锁" : "   · 点此锁定"), 16, Mint);
+                if (GUI.Button(bounds, GUIContent.none, GUIStyle.none)) SeedModeChanged?.Invoke();
+            }
         }
 
         // Ready leaves the centre of the scene visible for learning the drop and swing timing.

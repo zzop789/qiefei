@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,11 +12,13 @@ namespace Qiefei
     // Flow: Unity menu or batchmode -> serialized entry scene -> Windows x64 player.
     public static class DemoBuild
     {
-        private const string ScenePath = "Assets/Scenes/Flight.unity";
+        internal const string ScenePath = "Assets/Scenes/Flight.unity";
 
         [MenuItem("Qiefei/Prepare Demo Scene")]
         public static void Prepare()
         {
+            // Scene repair is an explicit authoring action. Preserve unsaved work on a menu invocation.
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             // A runtime-created mesh cannot retain its shader through a scene reference.
             // A real Resources material keeps URP/Lit and its base-map variant in the player.
             const string materialPath = "Assets/Qiefei/View/Resources/ArcticLit.mat";
@@ -42,7 +45,11 @@ namespace Qiefei
             EnsureStrip("Track • start snow", SurfaceKind.Snow, 0, 12);
             EnsureStrip("Track • ice shelf", SurfaceKind.Ice, 12, 36);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            var entries = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            int index = entries.FindIndex(item => item.path == ScenePath);
+            if (index >= 0) entries.RemoveAt(index);
+            entries.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = entries.ToArray();
             PlayerSettings.productName = "大飞企鹅";
             PlayerSettings.companyName = "Qiefei";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -64,7 +71,8 @@ namespace Qiefei
         [MenuItem("Qiefei/Build Windows Demo")]
         public static void Windows()
         {
-            Prepare();
+            // Build the saved authoring state. Validation reports a bad reference without repairing the scene.
+            Validate();
             string output = Path.GetFullPath("Builds/Windows/Qiefei.exe");
             // CI and the second content branch can preserve both players side by side.
             var args = Environment.GetCommandLineArgs();
@@ -81,6 +89,44 @@ namespace Qiefei
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Windows build failed: " + report.summary.result);
             Debug.Log($"QIEFEI_PLAYER_READY {output} ({report.summary.totalSize} bytes)");
+        }
+
+        [MenuItem("Qiefei/Validate Demo")]
+        public static void Validate()
+        {
+            TuningWorkbench.ValidatePublished();
+            ActorAssetBuilder.Validate();
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
+                throw new BuildFailedException("Missing demo scene: " + ScenePath);
+            if (!Array.Exists(EditorBuildSettings.scenes, item => item.enabled && item.path == ScenePath))
+                throw new BuildFailedException("Enable Flight.unity in the build scene list.");
+            ProjectNavigation.ValidateTargets();
+            var catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(ProjectNavigation.CatalogPath);
+            if (catalog == null || catalog.StageMaterial == null || catalog.HudFont == null)
+                throw new BuildFailedException("The demo requires a stage material and HUD font in the content catalog.");
+
+            // A preview scene inspects the saved file without switching the user's open scene or saving it.
+            var preview = EditorSceneManager.OpenPreviewScene(ScenePath);
+            try
+            {
+                int activeEntries = 0;
+                foreach (var root in preview.GetRootGameObjects())
+                {
+                    foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                        if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) > 0)
+                            throw new BuildFailedException("Missing script on " + child.name + " in " + ScenePath);
+                    foreach (var entry in root.GetComponentsInChildren<DemoGame>(true))
+                    {
+                        if (!entry.isActiveAndEnabled) continue;
+                        activeEntries++;
+                        if (!entry.TryGetComponent<WindSound>(out var sound) || !sound.enabled)
+                            throw new BuildFailedException("The demo entry needs an enabled WindSound for authored mix settings.");
+                    }
+                }
+                if (activeEntries != 1) throw new BuildFailedException("Flight.unity needs exactly one active DemoGame.");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(preview); }
+            Debug.Log("QIEFEI_SCENE_VALIDATED " + ScenePath);
         }
     }
 }

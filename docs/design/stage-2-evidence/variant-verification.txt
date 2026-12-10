@@ -1,0 +1,36 @@
+Windows x64 package / three real input replays
+Common runtime revision 288e16b936c4434cfa1955bc47b7c035c3b038c36101e700e07534ceeadd1b12
+Funny runtime revision 3db6a55e22efcc43ab78968aafe63de5122a0f6803d9331486fb6bd9db585163
+
+tap
+seed=13
+generator=1
+config=5dfb20d0bb6a54a02f2c33ae7f733f359275b7c69814a3c62156c7ab80315452
+PASS aim=tap first=Runner index=2 x=48.265 tiltSteps=4
+fixedSteps: 302
+identical fixed-steps.csv SHA-256: d65a39033f1b6a61f9468484c115c2af60451c3f40db10d4b3659cec2f06039a
+identical event and audio records after excluding the funny-only F8 check: true
+
+hold
+seed=13
+generator=1
+config=5dfb20d0bb6a54a02f2c33ae7f733f359275b7c69814a3c62156c7ab80315452
+PASS aim=hold first=Elephant index=1 x=28.975 tiltSteps=88
+fixedSteps: 173
+identical fixed-steps.csv SHA-256: 1f5227ad811a0bf2f47dfe8d42cad694009c607a3e1945f79eec51a92e4d4747
+identical event and audio records after excluding the funny-only F8 check: true
+
+all
+seed=51
+generator=1
+config=5dfb20d0bb6a54a02f2c33ae7f733f359275b7c69814a3c62156c7ab80315452
+PASS distance=324.87 uniqueAnimals=4 miss/pause/retry=true
+fixedSteps: 1763
+identical fixed-steps.csv SHA-256: 00ed09cc46b4942f31cd9874cf0cf28fb3cac0176180bec5073124cd53a1b936
+identical event and audio records after excluding the funny-only F8 check: true
+
+Comic F8 mute/restore through the packaged game keyboard: PASS
+ThirdPartyNotices/Font-License.txt identical to source: 1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9
+ThirdPartyNotices/RecordedAudio-Sources.md identical to source: 1501b42475f31500aa4303f4a1596186222739ad34f02d0ddb2a63306b774213
+Archive SHA-256: d209c662163daf9063a1a2ecc74237a0d1f9806625fc356c43bc5bbf457a86b1
+Archive bytes: 40912282, entries: 192, full ZIP CRC: passed

@@ -1,0 +1,21 @@
+Qiefei project structure audit
+Code revision: b58686982dbec685ff7048b6fc427678b28f2136f5782aa70dd2f88063c6f814
+Baseline revision: 7d596b4c0378b49025d98ff8aec58ec94ec98bff16d6004caabfa3e0b97983a8
+Flight.unity (identical Git blob in both revisions): 3b5f4a1f3ae135980ef8fda4395220a7d2b84e384e37306ab6fb9778fce0737e
+Tracked asset GUIDs (unique): 124
+Actor HeroPenguin: HeroPenguinVisual.cs + tracked Model, Animation, Audio directories
+Actor SnowBatter: SnowBatterVisual.cs + tracked Model, Animation, Audio directories
+Actor Elephant: ElephantVisual.cs + tracked Model, Animation, Audio directories
+Actor Giraffe: GiraffeVisual.cs + tracked Model, Animation, Audio directories
+Actor Runner: RunnerVisual.cs + tracked Model, Animation, Audio directories
+Actor RelayPenguin: RelayPenguinVisual.cs + tracked Model, Animation, Audio directories
+Qiefei.Editor -> Qiefei.App, Qiefei.World, Qiefei.Rules, Qiefei.Audio, Qiefei.Content
+Qiefei.Audio -> Qiefei.Rules
+Qiefei.Content -> (no assembly references)
+Qiefei.World -> Qiefei.Rules
+Qiefei.App -> Qiefei.Rules, Qiefei.World, Qiefei.View, Qiefei.Audio, Unity.InputSystem
+Qiefei.Rules -> (no assembly references)
+Qiefei.Rules.Tests -> Qiefei.Rules, Qiefei.World, Qiefei.Editor, Qiefei.Content, Qiefei.App, Qiefei.Audio
+Qiefei.PlayModeTests -> Qiefei.App, Qiefei.Rules, Unity.InputSystem
+Qiefei.View -> Qiefei.Rules, Qiefei.Content, Unity.InputSystem
+All checks passed.

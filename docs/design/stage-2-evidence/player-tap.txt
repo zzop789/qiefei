@@ -1,0 +1,5 @@
+1.060 Swing None x=0.02 y=2.11 distance=0.00
+1.200 Hit None x=0.02 y=0.56 distance=0.00
+4.780 Land None x=41.92 y=0.34 distance=41.90
+6.040 Catch Runner x=48.26 y=0.36 distance=48.27
+PASS aim=tap first=Runner index=2 x=48.265 tiltSteps=4

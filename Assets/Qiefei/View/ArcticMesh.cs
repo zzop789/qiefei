@@ -12,12 +12,12 @@ namespace Qiefei
         readonly Texture2D texture;
         bool dirty;
         internal readonly Material Material;
+        internal Texture2D Atlas => texture;
 
         internal ArcticPalette()
         {
             // The serialized template keeps the URP Lit shader available in a stripped standalone build.
-            var source = Resources.Load<Material>("ArcticLit");
-            if (!source) throw new InvalidOperationException("The stage requires Resources/ArcticLit.mat.");
+            var source = GameAssets.StageMaterial;
             texture = new Texture2D(256, 1, TextureFormat.RGBA32, false) {
                 name = "Expedition colours", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
             };
@@ -51,8 +51,16 @@ namespace Qiefei
 
         public void Dispose()
         {
-            UnityEngine.Object.Destroy(Material);
-            UnityEngine.Object.Destroy(texture);
+            if (Application.isPlaying)
+            {
+                UnityEngine.Object.Destroy(Material);
+                UnityEngine.Object.Destroy(texture);
+            }
+            else
+            {
+                UnityEngine.Object.DestroyImmediate(Material);
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
         }
     }
 

@@ -1,0 +1,32 @@
+using System;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Qiefei
+{
+    // Imported field recordings are shared across scene instances. WindSound owns only playback sources.
+    internal sealed class WindClipLibrary
+    {
+        internal const int CueCount = 7;
+        private const string Root = "QiefeiFieldAudio/";
+        private static readonly string[] LoopNames = { "Air", "Steady", "Roll", "Rise", "Brake", "Ground" };
+        private static readonly string[] CueNames = { "Swing", "Hit", "Miss", "Land", "Catch", "Release", "Finish" };
+        private readonly AudioClip[] loops = new AudioClip[LoopNames.Length];
+        private readonly AudioClip[] cues = new AudioClip[CueCount];
+        private readonly AudioMixer mixer = Require<AudioMixer>("FlightMix");
+
+        internal AudioClip GetLoop(WindLayer layer) => loops[(int)layer] ??= Require<AudioClip>(LoopNames[(int)layer]);
+        internal AudioClip GetAction(EventKind kind) => cues[(int)kind] ??= Require<AudioClip>(CueNames[(int)kind]);
+        internal AudioClip GetComic() => Require<AudioClip>("ComicKnock");
+
+        internal AudioMixerGroup Bus(string name)
+        {
+            var groups = mixer.FindMatchingGroups("Master/" + name);
+            if (groups.Length != 1) throw new InvalidOperationException("Missing or ambiguous FlightMix bus: " + name);
+            return groups[0];
+        }
+
+        private static T Require<T>(string name) where T : UnityEngine.Object =>
+            Resources.Load<T>(Root + name) ?? throw new InvalidOperationException("Missing recorded audio asset: " + Root + name);
+    }
+}

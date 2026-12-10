@@ -104,12 +104,13 @@ namespace Qiefei.Tests
         [Test]
         public void FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit()
         {
-            var settings = new FlightSettings { StreamlineSpeed = 8f, ViewBottom = -1.8f, ViewHeight = 10f };
+            var settings = new FlightSettings { StreamlineSpeed = 8f, MaintainGlideSpeed = 7f, ViewBottom = -1.8f, ViewHeight = 10f };
             var run = new PenguinRun(new Course(), settings);
             bool ceiling = false, aligned = false;
             for (int i = 0; i < 6000; i++)
             {
-                run.Step(0.001f, Input(i, 800));
+                // The redesigned flight model needs an aligned climbing sample before the low ceiling.
+                run.Step(0.001f, Input(i, 1020));
                 RunFrame f = run.Frame;
                 if (f.Phase != RunPhase.Flight) continue;
                 Assert.That(f.Y, Is.LessThanOrEqualTo(settings.HeightLimit + 0.00005f));

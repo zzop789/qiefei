@@ -1,0 +1,55 @@
+namespace Qiefei
+{
+    // Shared vocabulary at the simulation boundary. No Unity types cross into Rules.
+    public enum RunPhase { Ready, Drop, Flight, Slide, Held, Stacked, Miss, Finished }
+    public enum AnimalKind { None, Elephant, Runner, Giraffe, Penguin }
+    public enum SurfaceKind { Ice, Snow, Powder }
+    public enum EventKind { Swing, Hit, Miss, Land, Catch, Release, Finish }
+
+    // Flow: App captures button edges once and samples tilt for each fixed step.
+    public struct RunInput
+    {
+        public bool Pressed, Released;
+        public float Tilt;
+    }
+
+    // Contact anchor of an actor in world metres. Index stays stable as its view is recycled.
+    public struct ActorSpec
+    {
+        public int Index;
+        public AnimalKind Kind;
+        public float X, Y, Radius;
+    }
+
+    public interface ICourse
+    {
+        // Index may grow indefinitely. ActorAt returns the moving anchor at run time.
+        ActorSpec ActorAt(int index, float time);
+        int FirstNear(float x);
+        SurfaceKind SurfaceAt(float x);
+    }
+
+    // Immutable by convention after publication. Angles are radians from +X, CCW positive.
+    public struct RunFrame
+    {
+        public RunPhase Phase;
+        public float Time, PhaseTime, X, Y, Vx, Vy, Angle, Omega;
+        public float Distance, Charge, Swing, Area, LockRemaining, Impact;
+        // Most recent free-flight substep. Angular quantities are radians; drag is a positive m/s².
+        public float AttackAngle, InputAcceleration, AlignmentAcceleration, DampingAcceleration, DragAcceleration;
+        public bool CeilingContact;
+        public bool GravityFree;
+        public int HolderIndex;
+        public AnimalKind HolderKind;
+        public SurfaceKind Surface;
+    }
+
+    public struct RunEvent
+    {
+        public EventKind Kind;
+        public AnimalKind Animal;
+        public float Strength;
+        public RunEvent(EventKind kind, AnimalKind animal = AnimalKind.None, float strength = 1f)
+        { Kind = kind; Animal = animal; Strength = strength; }
+    }
+}

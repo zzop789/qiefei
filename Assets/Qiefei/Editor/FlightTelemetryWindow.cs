@@ -1,0 +1,61 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Qiefei
+{
+    // A read-only live scope for the committed rules frame, using the same axes as the side view.
+    public sealed class FlightTelemetryWindow : EditorWindow
+    {
+        DemoGame game;
+
+        [MenuItem("Qiefei/飞行遥测")]
+        public static void Open() => GetWindow<FlightTelemetryWindow>("飞行遥测");
+
+        void OnInspectorUpdate() => Repaint();
+
+        void OnGUI()
+        {
+            if (Application.isPlaying && game == null)
+                game = Object.FindFirstObjectByType<DemoGame>();
+            if (!Application.isPlaying || game == null || !game.HasFrame)
+            {
+                EditorGUILayout.HelpBox("打开 Flight 场景并进入 Play，观察最近提交的物理步。", MessageType.Info);
+                return;
+            }
+
+            RunFrame f = game.Frame;
+            EditorGUILayout.LabelField("阶段", f.Phase.ToString());
+            EditorGUILayout.LabelField("旋转中心（米）", $"{f.X:F2}, {f.Y:F2}");
+            if (f.Phase != RunPhase.Flight) return;
+            var air = new Vector2(f.Vx, f.Vy);
+            EditorGUILayout.LabelField("空速（米/秒）", air.magnitude.ToString("F2"));
+            EditorGUILayout.LabelField("攻角（度）", (f.AttackAngle * Mathf.Rad2Deg).ToString("F1"));
+            EditorGUILayout.LabelField("角速度（弧度/秒）", f.Omega.ToString("F2"));
+            EditorGUILayout.LabelField("按键角加速度（弧度/秒²）", f.InputAcceleration.ToString("F2"));
+            EditorGUILayout.LabelField("回正角加速度（弧度/秒²）", f.AlignmentAcceleration.ToString("F2"));
+            EditorGUILayout.LabelField("阻尼角加速度（弧度/秒²）", f.DampingAcceleration.ToString("F2"));
+            EditorGUILayout.LabelField("迎风面积比 / 阻力减速度", $"{f.Area:F2} / {f.DragAcceleration:F2} 米/秒²");
+            EditorGUILayout.LabelField("免重力 / 旋转中心触顶", $"{f.GravityFree} / {f.CeilingContact}");
+            EditorGUILayout.LabelField("蓝色：航迹方向     橙色：头部方向");
+            Rect diagram = GUILayoutUtility.GetRect(140, 125, GUILayout.ExpandWidth(true));
+            EditorGUI.DrawRect(diagram, new Color(0.11f, 0.14f, 0.17f));
+            Vector2 center = diagram.center;
+            Handles.BeginGUI();
+            Color previous = Handles.color;
+            Arrow(center, new Vector2(air.x, -air.y).normalized, 52, Color.cyan);
+            Arrow(center, new Vector2(Mathf.Cos(f.Angle), -Mathf.Sin(f.Angle)), 40, new Color(1f, 0.62f, 0.24f));
+            Handles.color = previous;
+            Handles.EndGUI();
+        }
+
+        static void Arrow(Vector2 origin, Vector2 direction, float length, Color color)
+        {
+            Handles.color = color;
+            Vector2 end = origin + direction * length;
+            Vector2 cross = new Vector2(-direction.y, direction.x) * 4;
+            Handles.DrawLine(origin, end);
+            Handles.DrawLine(end, end - direction * 8 + cross);
+            Handles.DrawLine(end, end - direction * 8 - cross);
+        }
+    }
+}

@@ -1,0 +1,32 @@
+using System;
+using UnityEngine;
+
+namespace Qiefei
+{
+    // Flow: HUD / stage -> catalog -> imported project asset. Callers own any runtime clones.
+    public static class GameAssets
+    {
+        public const string CatalogKey = "QiefeiContent";
+        private static ContentCatalog catalog;
+
+        // Unity invalidates unloaded references. Resolve again if the catalog was released between scenes.
+        private static ContentCatalog Catalog
+        {
+            get
+            {
+                if (!catalog) catalog = Resources.Load<ContentCatalog>(CatalogKey);
+                if (!catalog) throw new InvalidOperationException("Missing Resources/" + CatalogKey + ".asset.");
+                return catalog;
+            }
+        }
+
+        public static Material StageMaterial => Require(Catalog.StageMaterial, nameof(ContentCatalog.StageMaterial));
+        public static Font HudFont => Require(Catalog.HudFont, nameof(ContentCatalog.HudFont));
+
+        private static T Require<T>(T asset, string field) where T : UnityEngine.Object
+        {
+            if (!asset) throw new InvalidOperationException(CatalogKey + ".asset is missing " + field + ".");
+            return asset;
+        }
+    }
+}

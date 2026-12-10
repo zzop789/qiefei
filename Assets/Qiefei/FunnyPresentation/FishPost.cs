@@ -25,6 +25,7 @@ namespace Qiefei.Funny
         void Awake()
         {
             game = GetComponent<DemoGame>();
+            GetComponent<WindSound>().EnableComicLayer();
             film = Camera.main;
             burst = DrawStamp();
             fish = DrawFish();

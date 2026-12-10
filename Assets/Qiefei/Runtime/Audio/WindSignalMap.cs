@@ -1,0 +1,100 @@
+using UnityEngine;
+
+namespace Qiefei
+{
+    // Numeric channel values are stored by the original scene's Solo field.
+    internal enum WindLayer
+    {
+        [InspectorName("全部")] All = -1,
+        [InspectorName("风底")] Air = 0,
+        [InspectorName("稳飞")] Steady = 1,
+        [InspectorName("翻滚")] Roll = 2,
+        [InspectorName("加速")] Rise = 3,
+        [InspectorName("减速")] Brake = 4,
+        [InspectorName("地表")] Ground = 5,
+        [InspectorName("动作")] Actions = 6,
+        [InspectorName("搞笑")] Comic = 7
+    }
+
+    // Flow: committed motion and event impulses -> per-layer gain and pitch. The mapper owns
+    // the derivative history. WindSound owns playback, Inspector levels and envelope smoothing.
+    internal sealed class WindSignalMap
+    {
+        bool flying, sliding, tracking;
+        float previousSpeed, previousTime, filteredAcceleration;
+        float area, strength, spin, aligned, pulse, rise, fall, roughness;
+
+        internal bool ClockRestarted(float time) => time < previousTime;
+
+        // Pause, disable and retry start a new acceleration sample pair.
+        internal void ResetTracking()
+        {
+            tracking = false;
+            filteredAcceleration = 0f;
+        }
+
+        internal void Sample(RunFrame f, bool impulse, AnimationCurve speedToIntensity, float speedFilterSeconds)
+        {
+            flying = f.Phase == RunPhase.Flight;
+            sliding = f.Phase == RunPhase.Slide || f.Phase == RunPhase.Stacked;
+            float speed = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy);
+            float elapsed = f.Time - previousTime;
+            if (!flying || !tracking || impulse || elapsed < 0f || elapsed > 0.25f)
+                filteredAcceleration = 0f;
+            else if (elapsed > 0.0001f)
+            {
+                float derivative = Mathf.Clamp((speed - previousSpeed) / elapsed, -45f, 45f);
+                filteredAcceleration = Mathf.Lerp(filteredAcceleration, derivative, Response(elapsed, speedFilterSeconds));
+            }
+            previousSpeed = speed;
+            previousTime = f.Time;
+            tracking = flying;
+
+            area = Mathf.Clamp01(f.Area);
+            strength = Mathf.Clamp01(speedToIntensity.Evaluate(speed));
+            spin = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 7f, Mathf.Abs(f.Omega)));
+            aligned = Mathf.Clamp01((f.Vx * Mathf.Cos(f.Angle) + f.Vy * Mathf.Sin(f.Angle)) / Mathf.Max(speed, 0.1f));
+            pulse = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(f.Angle), 4f);
+            rise = Mathf.InverseLerp(0.65f, 10f, filteredAcceleration);
+            fall = Mathf.InverseLerp(0.8f, 13f, -filteredAcceleration);
+            roughness = f.Surface == SurfaceKind.Ice ? 0.48f : f.Surface == SurfaceKind.Powder ? 1.0f : 0.75f;
+        }
+
+        // Keep the public Inspector level in the original signal chain before the audio envelope.
+        internal void GetTarget(WindLayer layer, float level, out float gain, out float pitch)
+        {
+            switch (layer)
+            {
+                case WindLayer.Air:
+                    gain = flying ? strength * level : sliding ? strength * level * 0.20f : 0f;
+                    pitch = 0.69f + 0.78f * strength + 0.10f * area;
+                    return;
+                case WindLayer.Steady:
+                    gain = flying ? level * strength * (1f - spin) * (0.28f + 0.72f * aligned) : 0f;
+                    pitch = 0.83f + strength * 0.37f;
+                    return;
+                case WindLayer.Roll:
+                    gain = flying ? level * spin * (0.2f + 0.8f * strength) * (0.07f + 0.93f * pulse) : 0f;
+                    pitch = 0.85f + 0.38f * strength + 0.12f * pulse;
+                    return;
+                case WindLayer.Rise:
+                    gain = flying ? level * rise : 0f;
+                    pitch = 0.78f + 0.75f * strength + 0.25f * rise;
+                    return;
+                case WindLayer.Brake:
+                    gain = flying ? level * fall : 0f;
+                    pitch = 0.75f + 0.40f * strength - 0.10f * fall;
+                    return;
+                case WindLayer.Ground:
+                    gain = sliding ? level * Mathf.Sqrt(strength) * roughness : 0f;
+                    pitch = 0.63f + 0.48f * strength + (1f - roughness) * 0.28f;
+                    return;
+                default:
+                    throw new System.ArgumentOutOfRangeException(nameof(layer), layer, "Expected a looping sound layer.");
+            }
+        }
+
+        internal static float Response(float dt, float seconds) =>
+            seconds <= 0f ? 1f : 1f - Mathf.Exp(-dt / seconds);
+    }
+}

@@ -47,7 +47,7 @@ namespace Qiefei.Tests
         [Test]
         public void ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain()
         {
-            var run = new PenguinRun(new ArcticCourse(), new FlightSettings());
+            var run = new PenguinRun(new ArcticCourse(51), new FlightSettings());
             Replay first = Play(run, 60);
             var all = new[] { AnimalKind.Giraffe, AnimalKind.Elephant, AnimalKind.Runner, AnimalKind.Penguin };
             CollectionAssert.AreEquivalent(all, first.Caught);
