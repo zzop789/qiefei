@@ -7,6 +7,60 @@ namespace Qiefei.Tests
 {
     public sealed class ActorPresentationTests
     {
+        [UnityTest]
+        public IEnumerator FlightWakeFollowsSnapshotTimeAndClearsBetweenFlights()
+        {
+            var host = new GameObject("Flight wake fixture");
+            try
+            {
+                var stage = host.AddComponent<ArcticStage>();
+                stage.Initialize(new DenseCourse(), new FlightSettings());
+                var root = host.transform.Find("Expedition diorama/Flight wake");
+                var core = root.Find("Trail core").GetComponent<LineRenderer>();
+                var glow = root.Find("Trail glow").GetComponent<LineRenderer>();
+                var ring = root.Find("Wake ring 1").GetComponent<LineRenderer>();
+                Assert.That(root.GetComponentsInChildren<LineRenderer>().Length, Is.EqualTo(8));
+                Assert.That(core.sharedMaterial.shader.isSupported, Is.True);
+
+                var frame = new RunFrame { Phase = RunPhase.Flight, Vx = 24.44f, Y = 4, HolderIndex = -1 };
+                for (int tick = 0; tick <= 40; tick++)
+                {
+                    frame.Time = frame.PhaseTime = tick * .02f;
+                    frame.X = frame.Vx * frame.Time;
+                    stage.Present(frame);
+                    if (tick == 15) Assert.That(ring.enabled, Is.False);
+                }
+                Assert.That(ring.enabled, Is.True);
+                Assert.That(core.positionCount, Is.EqualTo(8));
+                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * .13f).Within(.001f));
+                Assert.That(glow.widthMultiplier, Is.EqualTo(core.widthMultiplier * 4f).Within(.0001f));
+                Vector3 pausedVertex = ring.GetPosition(0);
+                yield return null;
+                stage.Present(frame);
+                Assert.That(ring.GetPosition(0), Is.EqualTo(pausedVertex));
+
+                frame.Phase = RunPhase.Held;
+                stage.Present(frame);
+                Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
+                frame.Phase = RunPhase.Flight;
+                frame.Time += .02f;
+                frame.PhaseTime = 0;
+                frame.X = 60;
+                stage.Present(frame);
+                frame.Time += .02f;
+                frame.PhaseTime = .02f;
+                frame.X += .4f;
+                stage.Present(frame);
+                Assert.That(core.GetPosition(7).x, Is.EqualTo(60f).Within(.001f));
+                Assert.That(ring.enabled, Is.True, "A relay release can form a wake before 0.6 s.");
+                frame = new RunFrame { Phase = RunPhase.Ready, HolderIndex = -1 };
+                stage.Present(frame);
+                Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
+            }
+            finally { Object.Destroy(host); }
+            yield return null;
+        }
+
         // All 24 near actors fit the camera. A special off-index holder must also remain present.
         sealed class DenseCourse : ICourse, ICourseBounds
         {

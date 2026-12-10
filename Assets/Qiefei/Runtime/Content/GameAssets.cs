@@ -21,6 +21,7 @@ namespace Qiefei
         }
 
         public static Material StageMaterial => Require(Catalog.StageMaterial, nameof(ContentCatalog.StageMaterial));
+        public static Material WakeMaterial => Require(Catalog.WakeMaterial, nameof(ContentCatalog.WakeMaterial));
         public static Font HudFont => Require(Catalog.HudFont, nameof(ContentCatalog.HudFont));
 
         private static T Require<T>(T asset, string field) where T : UnityEngine.Object

@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: QiefeiContent
   m_EditorClassIdentifier:
   stageMaterial: {fileID: 2100000, guid: cb2b0586130f5ab48a87597f39ab310c, type: 2}
+  wakeMaterial: {fileID: 2100000, guid: 1e4d4e89dacd445ebcac09598c273650, type: 2}
   hudFont: {fileID: 12800000, guid: 30137170a83e62a4fa807e24df13e6fa, type: 3}

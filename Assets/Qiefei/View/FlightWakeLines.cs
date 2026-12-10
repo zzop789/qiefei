@@ -1,0 +1,110 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Qiefei
+{
+    internal sealed class FlightWakeLines
+    {
+        internal const int TrailPoints = 8, RingCount = 6;
+        const int RingSegments = 24;
+        const float GlowAlpha = .18f;
+
+        static readonly Color LowSpeed = new Color32(61, 143, 163, 255);
+        static readonly Color MidSpeed = new Color32(146, 225, 232, 255);
+        static readonly Color RingColor = new Color32(104, 202, 212, 255);
+
+        readonly LineRenderer core, glow;
+        readonly LineRenderer[] rings = new LineRenderer[RingCount];
+        readonly Vector3[] unitRing = new Vector3[RingSegments];
+        readonly Vector3[] ringPositions = new Vector3[RingSegments];
+        readonly Gradient coreGradient = new Gradient(), glowGradient = new Gradient();
+        readonly GradientColorKey[] colors = new GradientColorKey[TrailPoints];
+        readonly GradientAlphaKey[] coreAlphas = new GradientAlphaKey[TrailPoints];
+        readonly GradientAlphaKey[] glowAlphas = new GradientAlphaKey[TrailPoints];
+
+        internal FlightWakeLines(Transform parent, Material material)
+        {
+            Transform root = ArcticStage.Group(parent, "Flight wake");
+            glow = MakeLine(root, "Trail glow", material, TrailPoints, 1);
+            core = MakeLine(root, "Trail core", material, TrailPoints, 2);
+            var taper = AnimationCurve.Linear(0, 1, 1, .12f);
+            glow.widthCurve = taper;
+            core.widthCurve = taper;
+
+            for (int i = 0; i < RingSegments; i++)
+            {
+                float angle = 2f * Mathf.PI * i / RingSegments;
+                unitRing[i] = new Vector3(.32f * Mathf.Cos(angle), Mathf.Sin(angle), 0);
+            }
+            for (int i = 0; i < rings.Length; i++)
+            {
+                var ring = MakeLine(root, "Wake ring " + (i + 1), material, RingSegments, 0);
+                ring.loop = true;
+                rings[i] = ring;
+            }
+        }
+
+        static LineRenderer MakeLine(Transform parent, string name, Material material, int points, int order)
+        {
+            var line = ArcticStage.Group(parent, name).gameObject.AddComponent<LineRenderer>();
+            line.enabled = false;
+            line.sharedMaterial = material;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.useWorldSpace = true;
+            line.alignment = LineAlignment.View;
+            line.sortingOrder = order;
+            line.positionCount = points;
+            return line;
+        }
+
+        internal void Hide()
+        {
+            core.enabled = false;
+            glow.enabled = false;
+            foreach (var ring in rings) ring.enabled = false;
+        }
+
+        internal void DrawTrail(Vector3[] positions, float[] strengths)
+        {
+            for (int i = 0; i < TrailPoints; i++)
+            {
+                float along = i / (float)(TrailPoints - 1);
+                float speed = strengths[i];
+                Color color = speed < .65f
+                    ? Color.Lerp(LowSpeed, MidSpeed, Mathf.InverseLerp(.25f, .65f, speed))
+                    : Color.Lerp(MidSpeed, Color.white, Mathf.InverseLerp(.65f, .95f, speed));
+                float alpha = Mathf.SmoothStep(0f, 1f, speed) * (1f - along);
+                colors[i] = new GradientColorKey(color, along);
+                coreAlphas[i] = new GradientAlphaKey(alpha, along);
+                glowAlphas[i] = new GradientAlphaKey(alpha * GlowAlpha, along);
+            }
+            coreGradient.SetKeys(colors, coreAlphas);
+            glowGradient.SetKeys(colors, glowAlphas);
+            core.colorGradient = coreGradient;
+            glow.colorGradient = glowGradient;
+            core.widthMultiplier = Mathf.Lerp(.05f, .075f, strengths[0]);
+            glow.widthMultiplier = 4f * core.widthMultiplier;
+            core.SetPositions(positions);
+            glow.SetPositions(positions);
+            core.enabled = true;
+            glow.enabled = true;
+        }
+
+        internal void DrawRing(int index, Vector3 center, float radius, float strength)
+        {
+            var ring = rings[index];
+            ring.enabled = strength > .001f && radius > 0;
+            if (!ring.enabled) return;
+
+            for (int i = 0; i < RingSegments; i++)
+                ringPositions[i] = center + radius * unitRing[i];
+            ring.SetPositions(ringPositions);
+            var color = RingColor;
+            color.a = .8f * strength;
+            ring.startColor = color;
+            ring.endColor = color;
+            ring.widthMultiplier = Mathf.Lerp(.022f, .045f, strength);
+        }
+    }
+}

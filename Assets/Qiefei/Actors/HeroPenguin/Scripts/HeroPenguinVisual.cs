@@ -9,7 +9,8 @@ namespace Qiefei
     {
         internal const string AssetKey = "actor.hero-penguin";
         private readonly FlightSettings settings;
-        private readonly Transform hero, coat, shadow, streaks, impact;
+        private readonly Transform hero, coat, shadow, impact;
+        private readonly FlightWake wake;
         private readonly ActorAnimator motion;
 
         internal HeroPenguinVisual(ArcticStage stage, Transform parent, FlightSettings settings)
@@ -19,7 +20,7 @@ namespace Qiefei
             motion = new ActorAnimator("HeroPenguin", hero);
             coat = motion.Root;
             shadow = stage.Part(parent, "Penguin shadow", m => m.Stone(V(0, 0), V(1.02f, .062f, .32f), 0x698d9a, 0, 10, 4));
-            streaks = stage.Part(parent, "Air streaks", MakeStreaks);
+            wake = new FlightWake(parent);
             impact = stage.Part(parent, "Impact sparks", MakeImpact);
         }
 
@@ -49,21 +50,10 @@ namespace Qiefei
                 motion.Sample("Slide", Mathf.Repeat(f.Time, 1));
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
-            float speed=new Vector2(f.Vx,f.Vy).magnitude;
-            ArcticStage.Toggle(streaks,f.Phase==RunPhase.Flight && speed>11.5f);
-            streaks.localPosition=V(f.X,f.Y,.00f);
-            streaks.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(f.Vy,f.Vx)*Mathf.Rad2Deg);
-            streaks.localScale=V(Mathf.Clamp(speed/19f,.58f,1.25f),1,1);
+            wake.Present(f);
             ArcticStage.Toggle(impact,f.Impact>.35f);
             impact.localPosition=V(f.X,f.Y,-.6f);
             impact.localScale=Vector3.one*Mathf.Lerp(.86f,1.22f,1f-f.Impact);
-        }
-
-        static void MakeStreaks(ArcticMesh m)
-        {
-            m.Rod(V(-.77f,.13f),V(-1.64f,.16f),.024f,.005f,0xe6f7ec,5);
-            m.Rod(V(-1.10f,-.07f),V(-2.01f,-.095f),.026f,.004f,0xb9e3e3,5);
-            m.Rod(V(-.83f,-.22f),V(-1.34f,-.24f),.018f,.004f,0xf8f5dc,5);
         }
 
         static void MakeImpact(ArcticMesh m)
