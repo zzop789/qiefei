@@ -1,0 +1,94 @@
+{
+  "tap": {
+    "archived_ticks": 302,
+    "flight_ticks": 179,
+    "ring_start_flight_s": 0.6,
+    "max_active_lines": 8,
+    "max_distance_to_unsmoothed_input_m": 0.006425196483949333,
+    "max_trail_position_error_m": 7.649559345662194e-06,
+    "max_ring_midpoint_y_error_m": 9.131311813348475e-07,
+    "max_ring_offset_y_m": 2.0886586333333357,
+    "highest_visible_speed": {
+      "tick": 60,
+      "speed_mps": 23.865818,
+      "core_width_m": 0.074412666,
+      "core_head_rgba": [
+        1,
+        1,
+        1,
+        0.9984
+      ],
+      "trail_length_m": 0.4816677655417721
+    },
+    "lowest_speed": {
+      "tick": 217,
+      "speed_mps": 8.99764,
+      "core_width_m": 0.059203807,
+      "core_head_rgba": [
+        0.3377,
+        0.6558,
+        0.7191,
+        0.3068
+      ],
+      "trail_length_m": 1.1759252817381922
+    },
+    "longest_full_trail": {
+      "tick": 66,
+      "speed_mps": 20.714205,
+      "core_width_m": 0.07118884,
+      "core_head_rgba": [
+        0.854,
+        0.9598,
+        0.9692,
+        0.9374
+      ],
+      "trail_length_m": 2.8988436353856684
+    }
+  },
+  "hold": {
+    "archived_ticks": 173,
+    "flight_ticks": 113,
+    "ring_start_flight_s": 0.6,
+    "max_active_lines": 8,
+    "max_distance_to_unsmoothed_input_m": 0.002045771516605443,
+    "max_trail_position_error_m": 5.147129103902736e-06,
+    "max_ring_midpoint_y_error_m": 8.328978857718994e-07,
+    "max_ring_offset_y_m": 1.7256552249999988,
+    "highest_visible_speed": {
+      "tick": 60,
+      "speed_mps": 23.865818,
+      "core_width_m": 0.074412666,
+      "core_head_rgba": [
+        1,
+        1,
+        1,
+        0.9984
+      ],
+      "trail_length_m": 0.4816677655417721
+    },
+    "lowest_speed": {
+      "tick": 156,
+      "speed_mps": 10.5090065,
+      "core_width_m": 0.060749803,
+      "core_head_rgba": [
+        0.3892,
+        0.7055,
+        0.761,
+        0.3957
+      ],
+      "trail_length_m": 1.369240602946393
+    },
+    "longest_full_trail": {
+      "tick": 66,
+      "speed_mps": 20.714205,
+      "core_width_m": 0.07118884,
+      "core_head_rgba": [
+        0.854,
+        0.9598,
+        0.9692,
+        0.9374
+      ],
+      "trail_length_m": 2.8988436353856684
+    }
+  }
+}

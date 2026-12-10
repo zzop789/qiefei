@@ -102,8 +102,8 @@ namespace Qiefei
                 throw new BuildFailedException("Enable Flight.unity in the build scene list.");
             ProjectNavigation.ValidateTargets();
             var catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(ProjectNavigation.CatalogPath);
-            if (catalog == null || catalog.StageMaterial == null || catalog.HudFont == null)
-                throw new BuildFailedException("The demo requires a stage material and HUD font in the content catalog.");
+            if (catalog == null || catalog.StageMaterial == null || catalog.WakeMaterial == null || catalog.HudFont == null)
+                throw new BuildFailedException("The demo requires stage and wake materials and a HUD font in the content catalog.");
 
             // A preview scene inspects the saved file without switching the user's open scene or saving it.
             var preview = EditorSceneManager.OpenPreviewScene(ScenePath);
