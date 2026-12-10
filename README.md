@@ -6,14 +6,14 @@
 
 打开[第二阶段试玩审阅（离线 HTML）](docs/design/大飞企鹅-第二阶段试玩审阅.html)或[同版 Markdown](docs/design/phase-2-review.md)，可复核种子 13 下主动调姿的两种落点、角色动作、数值导入与风声记录。
 
-- 纯净版开发分支 `development/phase-2`，搞笑版 `development/phase-2-funny`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
+- 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
 - Unity 菜单 **Qiefei → 数值工作台** 读写 Balance.csv。**飞行遥测** 查看实际受力，**角色动画 → 动作预览** 可单独播放角色片段。
 - 在准备、暂停或结算界面点击种子条可以锁住当前赛道。搞笑版用 F8 独立切换漫画音效。
 
 ## 第一阶段工程结构（已通过）
 
 - [第一阶段审阅稿（单文件 HTML）](docs/design/大飞企鹅-第一阶段结构审阅.html) 与[同版 Markdown](docs/design/phase-1-structure.md) 列出可操作的工程入口、两个阶段的边界、回放证据和第二阶段逐步验收目标。
-- 在 `review/phase-1-structure` 打开 Unity 菜单 **Qiefei → 项目导航**，可直接定位场景的九项飞行参数、风声组件、七个运行模块和六种角色。**Qiefei → Validate Demo** 可以检查场景与资产引用。
+- 第一阶段交付对应提交 `c4e2bed`。打开 Unity 菜单 **Qiefei → 项目导航**，可直接定位场景的九项飞行参数、风声组件、七个运行模块和六种角色。**Qiefei → Validate Demo** 可以检查场景与资产引用。
 - [试玩后的系统改版设计](docs/design/demo-systems-revision.md) 及其[离线 HTML](docs/design/大飞企鹅-试玩改版审阅稿.html) 保存滑翔、动画、随机赛道、音效与数据导入的详细目标。[协作约定](AGENTS.md) 记录第一阶段交付后等待项目负责人审阅的边界。
 
 ## Windows Demo
@@ -49,7 +49,7 @@
 
 | 分支 | 用途 |
 | --- | --- |
-| `main` | 纯净版，也是默认分支，承载基础玩法和共用资源。 |
-| `funny-incremental` | 搞笑增量版，从纯净版的初始提交分出，用于开发搞笑玩法、演出和素材。 |
+| `main` | 基线版（纯净版），也是默认分支，承载基础玩法和共用资源。 |
+| `funny-incremental` | 搞笑增量版，合入基线版的共用更新，并维护专属演出和素材。 |
 
 关闭编辑器后，可以用 `git switch main` 或 `git switch funny-incremental` 切换版本。新增或移动 Unity 资源时，请一起提交对应的 `.meta` 文件，以保留场景和资源之间的引用。
