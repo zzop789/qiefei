@@ -24,12 +24,19 @@ namespace Qiefei
         Camera film;
         ICourse course;
         FlightSettings settings;
+        ContentCatalog presentation;
+        FlightCameraMotion cameraMotion;
+        public Vector2 ScoreOffsetPixels { get; private set; }
 
-        // Calls: the composition root supplies the same World query and fixed camera height as Rules.
-        public void Initialize(ICourse course,FlightSettings settings)
+        // The composition root supplies the course and the rule ceiling used for framing.
+        public void Initialize(ICourse course,FlightSettings settings) => Initialize(course, settings, GameAssets.Catalog);
+
+        public void Initialize(ICourse course, FlightSettings settings, ContentCatalog presentation)
         {
             this.course=course;
             this.settings=settings;
+            this.presentation = presentation;
+            cameraMotion=new FlightCameraMotion(settings);
             palette=new ArcticPalette();
             decor=Group(transform,"Expedition diorama");
             SetLightingAndCamera();
@@ -61,19 +68,24 @@ namespace Qiefei
             relayActors = new RelayActorPool(decor, course);
         }
 
-        // Flow: course reads only -> geometry. Camera never moves in Y, preserving the 70% ceiling.
+        public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
+        public void ResetCamera() => cameraMotion.Reset();
+
+        // Camera framing, landscape coverage and projected HUD displacement use the same pose.
         public void Present(RunFrame f)
         {
             if (palette==null) return;
-            film.orthographicSize=settings.ViewHeight*.5f;
-            float halfWidth=film.orthographicSize*film.aspect;
-            float lead=Mathf.Clamp(halfWidth*(.43f+.07f*Mathf.Clamp01(f.Vx/23f)),.25f,11f);
-            float centerX=f.X+lead;
-            film.transform.SetPositionAndRotation(V(centerX,settings.ViewBottom+settings.ViewHeight*.5f,-25),Quaternion.identity);
-            PositionLandscape(centerX,halfWidth);
-            hero.Present(f);
+            var wakeSettings = presentation.FlightWake;
+            var pose = cameraMotion.Sample(f, film.aspect, presentation.FlightCamera, wakeSettings.EffectiveFullSpeed);
+            film.orthographicSize = pose.HalfHeight;
+            float halfWidth = pose.HalfHeight * film.aspect;
+            film.transform.SetPositionAndRotation(V(pose.CenterX,pose.CenterY,-25),Quaternion.identity);
+            PositionLandscape(pose.CenterX,halfWidth,pose.CenterY,pose.HalfHeight);
+            hero.Present(f, pose.ImpactOffset, wakeSettings);
+            float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
+            ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;
             batter.Present(f);
-            relayActors.Present(f, centerX, halfWidth);
+            relayActors.Present(f, pose.CenterX, halfWidth);
             palette.Upload();
         }
 
@@ -135,10 +147,10 @@ namespace Qiefei
             sky.GetComponent<MeshRenderer>().sharedMaterial=skyMaterial;
         }
 
-        void PositionLandscape(float center,float halfWidth)
+        void PositionLandscape(float center,float halfWidth,float centerY,float halfHeight)
         {
-            sky.localPosition=V(center,settings.ViewBottom+settings.ViewHeight*.5f,48);
-            sky.localScale=V(halfWidth*2.1f,settings.ViewHeight*1.01f,1);
+            sky.localPosition=V(center,centerY,48);
+            sky.localScale=V(halfWidth*2.1f,halfHeight*2.02f,1);
             sun.localPosition=V(center+halfWidth*.55f,settings.ViewBottom+settings.ViewHeight*.65f,40);
             clouds.localPosition=V(center*.96f,0,34);
             for(int i=0;i<RidgeSlots;i++)

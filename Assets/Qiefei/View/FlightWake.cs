@@ -5,20 +5,19 @@ namespace Qiefei
     // Samples only the displayed flight. Neither render cadence nor the trail feeds back into Rules.
     internal sealed class FlightWake
     {
-        const float TrailSeconds = .13f, HistorySeconds = 1.4f, RingPeriod = 1.1f;
         const int SamplesPerSecond = 60;
-        const float TopSpeed = 24.44f; // Peak flight speed in both published seed-13 replays, in m/s.
+        static readonly FlightWakeSettings Defaults = new FlightWakeSettings();
 
         struct Sample
         {
-            internal float Time, Strength;
+            internal float Time, Speed;
             internal Vector3 Position;
 
             internal static Sample Between(Sample a, Sample b, float t)
             {
                 return new Sample {
                     Time = Mathf.Lerp(a.Time, b.Time, t),
-                    Strength = Mathf.Lerp(a.Strength, b.Strength, t),
+                    Speed = Mathf.Lerp(a.Speed, b.Speed, t),
                     Position = Vector3.Lerp(a.Position, b.Position, t)
                 };
             }
@@ -26,7 +25,7 @@ namespace Qiefei
 
         readonly FlightWakeLines lines;
         // One extra interval on either side allows interpolation at the oldest requested time.
-        readonly Sample[] history = new Sample[Mathf.CeilToInt(HistorySeconds * SamplesPerSecond) + 2];
+        readonly Sample[] history = new Sample[Mathf.CeilToInt(FlightWakeSettings.MaxHistorySeconds * SamplesPerSecond) + 2];
         readonly Vector3[] positions = new Vector3[FlightWakeLines.TrailPoints];
         readonly float[] strengths = new float[FlightWakeLines.TrailPoints];
         int nextSlot, count, nextTick;
@@ -34,9 +33,15 @@ namespace Qiefei
         bool released;
         RunPhase lastPhase;
         Sample head;
+        FlightWakeSettings settings;
 
-        internal FlightWake(Transform parent)
+        internal FlightWakeSettings Settings { set => settings = value ?? Defaults; }
+
+        internal FlightWake(Transform parent) : this(parent, null) { }
+
+        internal FlightWake(Transform parent, FlightWakeSettings settings)
         {
+            Settings = settings;
             lines = new FlightWakeLines(parent, GameAssets.WakeMaterial);
             lines.Hide();
         }
@@ -51,13 +56,13 @@ namespace Qiefei
                 return;
             }
 
-            float speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy);
+            var values = new FlightWakeSettings.Values(settings);
             var current = new Sample {
                 Time = frame.Time, Position = new Vector3(frame.X, frame.Y, .02f),
-                Strength = Mathf.Clamp01(speed / TopSpeed)
+                Speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy)
             };
             float dt = current.Time - head.Time;
-            if (count == 0 || dt < -.05f || dt > HistorySeconds)
+            if (count == 0 || dt < -.05f || dt > Mathf.Max(1.4f, values.RingHistorySeconds))
             {
                 released = lastPhase == RunPhase.Held || lastPhase == RunPhase.Stacked;
                 startTime = current.Time;
@@ -70,28 +75,36 @@ namespace Qiefei
                 lines.Hide();
                 return;
             }
-            if (dt <= 0) return; // Paused, duplicate, or a small interpolation rewind on resume.
+            if (dt < 0) return; // A small interpolation rewind on resume.
+            if (dt == 0 && current.Time == startTime) return; // No segment to draw yet.
 
-            float tickTime = startTime + nextTick / (float)SamplesPerSecond;
-            while (tickTime <= current.Time)
+            if (dt > 0)
             {
-                Store(Sample.Between(head, current, (tickTime - head.Time) / dt));
-                nextTick++;
-                tickTime = startTime + nextTick / (float)SamplesPerSecond;
+                float tickTime = startTime + nextTick / (float)SamplesPerSecond;
+                while (tickTime <= current.Time)
+                {
+                    Store(Sample.Between(head, current, (tickTime - head.Time) / dt));
+                    nextTick++;
+                    tickTime = startTime + nextTick / (float)SamplesPerSecond;
+                }
+                head = current;
             }
-            head = current;
+
+            // Pausing freezes the clock and history but keeps Inspector edits visible.
             for (int i = 0; i < positions.Length; i++)
             {
-                float age = TrailSeconds * i / (positions.Length - 1);
+                float age = values.TrailSeconds * i / (positions.Length - 1);
                 var point = SampleAt(head.Time - age);
                 positions[i] = point.Position;
-                strengths[i] = point.Strength;
+                strengths[i] = Mathf.Clamp01(point.Speed / values.FullSpeed);
             }
-            lines.DrawTrail(positions, strengths);
+            lines.DrawTrail(positions, strengths, values);
 
-            float targetLength = released || frame.PhaseTime >= .6f ? Mathf.Clamp(speed * .16f, .6f, 4.2f) : 0;
+            float targetLength = released || frame.PhaseTime >= values.RingDelay ? Mathf.Clamp(head.Speed * .16f, .6f, 4.2f) : 0;
+            bool hadRings = ringLength > 0;
             ringLength = Mathf.MoveTowards(ringLength, targetLength, dt * (targetLength > ringLength ? 5f : 3.5f));
-            if (ringLength > 0) DrawRings();
+            if (ringLength > 0) DrawRings(strengths[0], values);
+            else if (hadRings) lines.HideRings();
         }
 
         void Store(Sample sample)
@@ -116,19 +129,19 @@ namespace Qiefei
             return newer;
         }
 
-        void DrawRings()
+        void DrawRings(float strength, in FlightWakeSettings.Values values)
         {
             for (int i = 0; i < FlightWakeLines.RingCount; i++)
             {
-                float phase = Mathf.Repeat((head.Time - startTime) / RingPeriod + i / (float)FlightWakeLines.RingCount, 1f);
+                float phase = Mathf.Repeat((head.Time - startTime) / values.RingPeriod + i / (float)FlightWakeLines.RingCount, 1f);
                 float distance = (.15f + .85f * phase) * ringLength;
                 // Retain the long climb/dive silhouette inside the short, metre-scaled wake.
-                var past = SampleAt(head.Time - phase * HistorySeconds);
+                var past = SampleAt(head.Time - phase * values.RingHistorySeconds);
                 var center = head.Position;
                 center.x = Mathf.MoveTowards(center.x, past.Position.x, distance);
-                center.y = Mathf.Lerp(center.y, past.Position.y, .5f * head.Strength);
-                float opacity = head.Strength * Mathf.Clamp01(ringLength) * Mathf.Sin(Mathf.PI * phase);
-                float radius = (.16f + .4f * phase) * head.Strength;
+                center.y = Mathf.Lerp(center.y, past.Position.y, values.RingHeightRatio * strength);
+                float opacity = strength * Mathf.Clamp01(ringLength) * Mathf.Sin(Mathf.PI * phase);
+                float radius = (.16f + .4f * phase) * strength;
                 lines.DrawRing(i, center, radius, opacity);
             }
         }

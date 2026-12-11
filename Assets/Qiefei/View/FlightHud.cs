@@ -13,6 +13,7 @@ namespace Qiefei
         bool lockedSeed;
         public void SetCourse(int current, bool locked) { seed = current; lockedSeed = locked; }
         public float TouchTilt { get; private set; }
+        public Vector2 ScoreOffsetPixels { private get; set; }
         public float Volume { get; private set; } = 0.8f;
 
         static readonly Color Ink = new Color32(15, 42, 52, 243);
@@ -66,7 +67,11 @@ namespace Qiefei
             if (frame.Phase == RunPhase.Ready && !paused)
                 DrawIntro();
             else if (!paused && !end)
+            {
+                GUI.BeginGroup(new Rect(ScoreOffsetPixels.x, ScoreOffsetPixels.y, Screen.width, Screen.height));
                 DrawScore();
+                GUI.EndGroup();
+            }
             if (!paused && !end)
                 DrawPlayControls();
             if (paused || end)

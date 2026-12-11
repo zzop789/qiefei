@@ -7,7 +7,6 @@ namespace Qiefei
     {
         internal const int TrailPoints = 8, RingCount = 6;
         const int RingSegments = 24;
-        const float GlowAlpha = .18f;
 
         static readonly Color LowSpeed = new Color32(61, 143, 163, 255);
         static readonly Color MidSpeed = new Color32(146, 225, 232, 255);
@@ -62,10 +61,15 @@ namespace Qiefei
         {
             core.enabled = false;
             glow.enabled = false;
+            HideRings();
+        }
+
+        internal void HideRings()
+        {
             foreach (var ring in rings) ring.enabled = false;
         }
 
-        internal void DrawTrail(Vector3[] positions, float[] strengths)
+        internal void DrawTrail(Vector3[] positions, float[] strengths, in FlightWakeSettings.Values settings)
         {
             for (int i = 0; i < TrailPoints; i++)
             {
@@ -77,18 +81,18 @@ namespace Qiefei
                 float alpha = Mathf.SmoothStep(0f, 1f, speed) * (1f - along);
                 colors[i] = new GradientColorKey(color, along);
                 coreAlphas[i] = new GradientAlphaKey(alpha, along);
-                glowAlphas[i] = new GradientAlphaKey(alpha * GlowAlpha, along);
+                glowAlphas[i] = new GradientAlphaKey(alpha * settings.GlowAlpha, along);
             }
             coreGradient.SetKeys(colors, coreAlphas);
             glowGradient.SetKeys(colors, glowAlphas);
             core.colorGradient = coreGradient;
             glow.colorGradient = glowGradient;
-            core.widthMultiplier = Mathf.Lerp(.05f, .075f, strengths[0]);
-            glow.widthMultiplier = 4f * core.widthMultiplier;
+            core.widthMultiplier = Mathf.Lerp(settings.CoreWidth, 1.5f * settings.CoreWidth, strengths[0]);
+            glow.widthMultiplier = settings.GlowWidthMultiplier * core.widthMultiplier;
             core.SetPositions(positions);
             glow.SetPositions(positions);
             core.enabled = true;
-            glow.enabled = true;
+            glow.enabled = settings.GlowAlpha > 0f;
         }
 
         internal void DrawRing(int index, Vector3 center, float radius, float strength)

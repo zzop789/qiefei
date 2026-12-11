@@ -1,7 +1,7 @@
 {
     "name": "Qiefei.PlayModeTests",
     "rootNamespace": "Qiefei.Tests",
-    "references": ["Qiefei.App", "Qiefei.Rules", "Qiefei.View", "Unity.InputSystem"],
+    "references": ["Qiefei.App", "Qiefei.Rules", "Qiefei.View", "Qiefei.Content", "Unity.InputSystem"],
     "optionalUnityReferences": ["TestAssemblies"],
     "defineConstraints": ["UNITY_INCLUDE_TESTS"]
 }
