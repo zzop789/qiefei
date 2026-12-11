@@ -11,10 +11,11 @@ namespace Qiefei.Tests
         public IEnumerator FlightWakeFollowsSnapshotTimeAndClearsBetweenFlights()
         {
             var host = new GameObject("Flight wake fixture");
+            var tuning = ScriptableObject.CreateInstance<ContentCatalog>();
             try
             {
                 var stage = host.AddComponent<ArcticStage>();
-                stage.Initialize(new DenseCourse(), new FlightSettings());
+                stage.Initialize(new DenseCourse(), new FlightSettings(), tuning);
                 var root = host.transform.Find("Expedition diorama/Flight wake");
                 var core = root.Find("Trail core").GetComponent<LineRenderer>();
                 var glow = root.Find("Trail glow").GetComponent<LineRenderer>();
@@ -39,6 +40,21 @@ namespace Qiefei.Tests
                 stage.Present(frame);
                 Assert.That(ring.GetPosition(0), Is.EqualTo(pausedVertex));
 
+                // A designer can change the profile while looking at the very same snapshot.
+                tuning.FlightWake.TrailSeconds = .25f;
+                tuning.FlightWake.GlowAlpha = 0f;
+                stage.Present(frame);
+                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * .25f).Within(.001f));
+                Assert.That(glow.enabled, Is.False);
+                var model = host.transform.Find("Expedition diorama/Flight pivot").GetChild(0);
+                Vector3 previousModel = model.position;
+                Vector3 previousCamera = Camera.main.transform.position;
+                stage.OnRunFact(frame, new RunEvent(EventKind.Hit));
+                stage.Present(frame);
+                Assert.That(Camera.main.transform.position, Is.EqualTo(previousCamera));
+                Assert.That((model.position - previousModel).sqrMagnitude, Is.GreaterThan(0f));
+                Assert.That(core.GetPosition(0).x, Is.EqualTo(frame.X).Within(.0001f));
+
                 frame.Phase = RunPhase.Held;
                 stage.Present(frame);
                 Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
@@ -57,7 +73,11 @@ namespace Qiefei.Tests
                 stage.Present(frame);
                 Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
             }
-            finally { Object.Destroy(host); }
+            finally
+            {
+                Object.Destroy(host);
+                Object.Destroy(tuning);
+            }
             yield return null;
         }
 

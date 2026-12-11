@@ -62,6 +62,8 @@ namespace Qiefei
 
             stage = gameObject.AddComponent<ArcticStage>();
             stage.Initialize(course, activeFlight);
+            Fact += stage.OnRunFact;
+            round.StartingRound += stage.ResetCamera;
             hud = gameObject.AddComponent<FlightHud>();
             hud.SeedModeChanged += ToggleSeed;
             hud.SetCourse(Seed, lockSeed);
@@ -129,6 +131,7 @@ namespace Qiefei
         {
             float fraction = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
             stage.Present(RunFrameInterpolation.Sample(round.Previous, round.Frame, round.Paused, fraction));
+            hud.ScoreOffsetPixels = stage.ScoreOffsetPixels;
         }
 
         private void ResetPresentation()
@@ -141,6 +144,11 @@ namespace Qiefei
             if (round == null) return;
             round.StartingRound -= BeginLayout;
             round.PresentationReset -= ResetPresentation;
+            if (stage != null)
+            {
+                Fact -= stage.OnRunFact;
+                round.StartingRound -= stage.ResetCamera;
+            }
             if (hud == null) return;
             hud.SeedModeChanged -= ToggleSeed;
             hud.PrimaryPressed -= round.Press;

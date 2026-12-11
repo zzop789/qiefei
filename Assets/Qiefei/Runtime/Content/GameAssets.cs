@@ -10,7 +10,7 @@ namespace Qiefei
         private static ContentCatalog catalog;
 
         // Unity invalidates unloaded references. Resolve again if the catalog was released between scenes.
-        private static ContentCatalog Catalog
+        public static ContentCatalog Catalog
         {
             get
             {

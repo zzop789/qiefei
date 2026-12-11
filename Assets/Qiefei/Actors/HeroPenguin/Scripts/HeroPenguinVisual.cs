@@ -33,11 +33,13 @@ namespace Qiefei
         }
 
         // The model rotates around the rule pivot while the coat absorbs impact independently.
-        internal void Present(RunFrame f)
+        internal void Present(RunFrame f, Vector2 impactOffset, FlightWakeSettings wakeSettings)
         {
             hero.localPosition=V(f.X,f.Y,-.38f);
             hero.localRotation=Quaternion.Euler(0,0,f.Angle*Mathf.Rad2Deg);
-            coat.localPosition=V(-settings.PivotForward,-settings.PivotUp);
+            // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
+            coat.localPosition=V(-settings.PivotForward,-settings.PivotUp)
+                + Quaternion.Inverse(hero.localRotation) * (Vector3)impactOffset;
             if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready)
                 motion.Sample("Drop", Mathf.Repeat(f.Time, 1));
             else if (f.Impact > .05f && f.Phase == RunPhase.Flight)
@@ -50,6 +52,7 @@ namespace Qiefei
                 motion.Sample("Slide", Mathf.Repeat(f.Time, 1));
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
+            wake.Settings = wakeSettings;
             wake.Present(f);
             ArcticStage.Toggle(impact,f.Impact>.35f);
             impact.localPosition=V(f.X,f.Y,-.6f);
