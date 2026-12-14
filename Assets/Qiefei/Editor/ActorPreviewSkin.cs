@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Qiefei.Rules.Tests")]
+
 namespace Qiefei
 {
     // A preview scene doesn't run skinning every frame. Bake each visible skin on the
@@ -37,7 +39,12 @@ namespace Qiefei
             foreach (var (source, mesh, display) in skins)
             {
                 display.enabled = source.enabled && source.sharedMesh;
-                if (display.enabled && display.gameObject.activeInHierarchy) source.BakeMesh(mesh);
+                if (!display.enabled || !display.gameObject.activeInHierarchy) continue;
+                source.BakeMesh(mesh);
+                // Before the first draw Unity can still report the empty dynamic mesh's initial bounds.
+                // Frame the deformed vertices immediately, even when the preview scene hasn't ticked.
+                mesh.RecalculateBounds();
+                display.localBounds = mesh.bounds;
             }
             Bounds? bounds = null;
             foreach (var renderer in surfaces)
