@@ -20,6 +20,17 @@ namespace Qiefei
             }
         }
 
+        static ActorPrefabCatalog actors;
+        public static ActorPrefabCatalog Actors
+        {
+            get
+            {
+                if (!actors) actors = Resources.Load<ActorPrefabCatalog>("QiefeiActors");
+                if (!actors) throw new InvalidOperationException("Missing Resources/QiefeiActors.asset.");
+                return actors;
+            }
+        }
+
         public static Material StageMaterial => Require(Catalog.StageMaterial, nameof(ContentCatalog.StageMaterial));
         public static Material WakeMaterial => Require(Catalog.WakeMaterial, nameof(ContentCatalog.WakeMaterial));
         public static Font HudFont => Require(Catalog.HudFont, nameof(ContentCatalog.HudFont));

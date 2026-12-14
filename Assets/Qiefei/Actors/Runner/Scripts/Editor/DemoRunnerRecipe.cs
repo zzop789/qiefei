@@ -1,39 +1,12 @@
 using UnityEngine;
-using static Qiefei.ArcticCast;
+using static Qiefei.DemoPaint;
 using static Qiefei.ArcticMesh;
 
 namespace Qiefei
 {
-    // The moving course anchor sets the runner's stride origin. Its palm tracks the relay target.
-    internal sealed class RunnerVisual : RelayActorVisual
+    // Only used to reconstruct missing demonstration assets. Templates do not depend on this geometry.
+    internal static class DemoRunnerRecipe
     {
-        internal const string AssetKey = "actor.runner";
-        private readonly Transform body, sleeve, palm, legA, legB;
-
-        internal RunnerVisual(Transform parent) : base(parent, "Runner", AnimalKind.Runner)
-        {
-            body = Root.Find("Torso");
-            sleeve = Root.Find("Sleeve");
-            palm = Root.Find("Palm");
-            legA = Root.Find("LegA");
-            legB = Root.Find("LegB");
-        }
-
-        internal override void Present(ActorSpec actor, RunFrame frame)
-        {
-            Vector3 target = PositionAtAnchor(actor, frame, .63f, out _);
-            float stride = Mathf.Sin(frame.Time * 10f + actor.Index);
-            body.localPosition = V(0, .042f * Mathf.Abs(stride));
-            legA.localPosition = V(-.18f, .60f, .16f);
-            legB.localPosition = V(.12f, .61f, -.16f);
-            legA.localRotation = Quaternion.Euler(0, 0, 29f * stride);
-            legB.localRotation = Quaternion.Euler(0, 0, -29f * stride);
-            Vector3 shoulder = V(.14f, 1.34f, -.24f) + body.localPosition;
-            Vector3 elbow = Vector3.Lerp(shoulder, target, .50f) + V(.035f, -.16f);
-            Stretch(sleeve, shoulder, elbow);
-            Stretch(palm, elbow, target);
-        }
-
         internal static void Body(ArcticMesh m)
         {
             m.Stone(V(0,1.04f),V(.94f,1.05f,.72f),Fur,-9);

@@ -1,32 +1,65 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 namespace Qiefei
 {
-    // The preview scene lacks the game's skinning update loop. Bake each scrubbed pose before rendering it.
+    // A preview scene doesn't run skinning every frame. Bake each visible skin on the
+    // private instance, leaving ordinary meshes, their materials and hierarchy intact.
     internal sealed class ActorPreviewSkin : IDisposable
     {
-        readonly SkinnedMeshRenderer source;
-        readonly Mesh sampled;
-        readonly GameObject display;
+        readonly List<(SkinnedMeshRenderer source, Mesh mesh, MeshRenderer display)> skins = new();
+        readonly Renderer[] surfaces;
 
         internal ActorPreviewSkin(GameObject instance)
         {
-            source = instance.GetComponentInChildren<SkinnedMeshRenderer>();
-            display = new GameObject("Preview surface");
-            display.transform.SetParent(source.transform, false);
-            sampled = new Mesh();
-            sampled.MarkDynamic();
-            display.AddComponent<MeshFilter>().sharedMesh = sampled;
-            display.AddComponent<MeshRenderer>().sharedMaterial = source.sharedMaterial;
-            source.enabled = false;
+            foreach (var source in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!source.sharedMesh || source.forceRenderingOff) continue;
+                var display = new GameObject("Preview surface") { layer = source.gameObject.layer };
+                SceneManager.MoveGameObjectToScene(display, instance.scene);
+                display.transform.SetParent(source.transform, false);
+                var mesh = new Mesh();
+                mesh.MarkDynamic();
+                display.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = display.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = source.sharedMaterials;
+                source.forceRenderingOff = true;
+                skins.Add((source, mesh, renderer));
+            }
+            surfaces = instance.GetComponentsInChildren<Renderer>(true);
         }
 
-        internal void Refresh() => source.BakeMesh(sampled);
+        internal Bounds Refresh()
+        {
+            foreach (var (source, mesh, display) in skins)
+            {
+                display.enabled = source.enabled && source.sharedMesh;
+                if (display.enabled && display.gameObject.activeInHierarchy) source.BakeMesh(mesh);
+            }
+            Bounds? bounds = null;
+            foreach (var renderer in surfaces)
+            {
+                if (!renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy) continue;
+                if (renderer is not MeshRenderer && renderer is not SpriteRenderer) continue;
+                var combined = bounds ?? renderer.bounds;
+                combined.Encapsulate(renderer.bounds);
+                bounds = combined;
+            }
+            return bounds ?? new Bounds(Vector3.zero, Vector3.one);
+        }
+
         public void Dispose()
         {
-            UnityEngine.Object.DestroyImmediate(display);
-            UnityEngine.Object.DestroyImmediate(sampled);
+            foreach (var (source, mesh, display) in skins)
+            {
+                if (source) source.forceRenderingOff = false;
+                if (display) Object.DestroyImmediate(display.gameObject);
+                Object.DestroyImmediate(mesh);
+            }
+            skins.Clear();
         }
     }
 }

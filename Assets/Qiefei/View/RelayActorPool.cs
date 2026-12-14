@@ -13,17 +13,19 @@ namespace Qiefei
         readonly List<int> departing = new List<int>();
         readonly Transform parent;
         readonly ICourse course;
+        readonly ActorPrefabCatalog catalog;
         readonly RoundTuning defaults = new RoundTuning();
         float previousTime = -1;
         RunPhase previousPhase;
 
-        internal RelayActorPool(Transform parent, ICourse course)
+        internal RelayActorPool(Transform parent, ICourse course, ActorPrefabCatalog catalog)
         {
+            this.catalog = catalog;
             this.parent = parent;
             this.course = course;
         }
 
-        internal void Present(RunFrame frame, float center, float halfWidth)
+        internal void Present(RunFrame frame, float center, float halfWidth, Vector3 contact)
         {
             visible.Clear();
             if (frame.Time < previousTime || (frame.Phase == RunPhase.Ready && previousPhase != RunPhase.Ready)) ReleaseInvisible();
@@ -36,14 +38,14 @@ namespace Qiefei
             {
                 var spec = course.ActorAt(index, frame.Time);
                 if (spec.Kind == AnimalKind.None || (end == int.MaxValue && spec.X > right + 16)) break;
-                if (spec.X >= center - halfWidth - 5 && spec.X <= right) Show(spec, frame);
+                if (spec.X >= center - halfWidth - 5 && spec.X <= right) Show(spec, frame, contact);
             }
             if ((frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked) && !visible.Contains(frame.HolderIndex))
-                Show(course.ActorAt(frame.HolderIndex, frame.Time), frame);
+                Show(course.ActorAt(frame.HolderIndex, frame.Time), frame, contact);
             ReleaseInvisible();
         }
 
-        void Show(ActorSpec spec, RunFrame frame)
+        void Show(ActorSpec spec, RunFrame frame, Vector3 contact)
         {
             if (spec.Kind == AnimalKind.None) return;
             visible.Add(spec.Index);
@@ -55,7 +57,7 @@ namespace Qiefei
                 ArcticStage.Toggle(visual.Root, true);
             }
             var profile = course is IRelayCourse tuned ? tuned.Profile(spec.Kind) : defaults.Animal(spec.Kind);
-            visual.Sample(spec, frame, profile.HoldSeconds);
+            visual.Sample(spec, frame, profile.HoldSeconds, contact);
         }
 
         void ReleaseInvisible()
@@ -79,14 +81,22 @@ namespace Qiefei
 
         RelayActorVisual Create(AnimalKind kind)
         {
-            switch (kind)
+            string role = kind switch
             {
-                case AnimalKind.Elephant: return new ElephantVisual(parent);
-                case AnimalKind.Giraffe: return new GiraffeVisual(parent);
-                case AnimalKind.Runner: return new RunnerVisual(parent);
-                case AnimalKind.Penguin: return new RelayPenguinVisual(parent);
-                default: throw new ArgumentOutOfRangeException(nameof(kind));
-            }
+                AnimalKind.Elephant => "Elephant",
+                AnimalKind.Giraffe => "Giraffe",
+                AnimalKind.Runner => "Runner",
+                AnimalKind.Penguin => "RelayPenguin",
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            };
+            return new RelayActorVisual(parent, role, kind, catalog);
+        }
+
+        internal void Dispose()
+        {
+            foreach (var actor in active.Values) actor.Dispose();
+            foreach (var pool in free.Values)
+                foreach (var actor in pool) actor.Dispose();
         }
     }
 }

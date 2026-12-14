@@ -41,6 +41,8 @@ GameObject:
   m_Component:
   - component: {fileID: 5591481157565769204}
   - component: {fileID: 4585613752291887733}
+  - component: {fileID: 576608943769421558}
+  - component: {fileID: 4424416688541786427}
   m_Layer: 0
   m_Name: Runner
   m_TagString: Untagged
@@ -90,6 +92,76 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &576608943769421558
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029839575321541081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15a688d8c3724556903151de8abdefac, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.Content::Qiefei.ActorArtTemplate
+  role: Runner
+  mode: 0
+  modelRoot: {fileID: 5591481157565769204}
+  animator: {fileID: 4585613752291887733}
+  actionParameter: Action
+  actions:
+  - action: 0
+    statePath: Base Layer.Run
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 15
+  - action: 11
+    statePath: Base Layer.Catch
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 11
+  - action: 12
+    statePath: Base Layer.Carry
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 16
+  - action: 13
+    statePath: Base Layer.Release
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 13
+  - action: 10
+    statePath: Base Layer.Recover
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 10
+  offset: {x: -0.63, y: 0, z: 0.1}
+  bodyOrigin: {fileID: 0}
+  beak: {fileID: 0}
+  back: {fileID: 0}
+  grip: {fileID: 7025379327508005483}
+  foot: {fileID: 0}
+  trail: {fileID: 0}
+--- !u!114 &4424416688541786427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029839575321541081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1f936c0b1eef6740a7955c6a5b189b0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.View::Qiefei.ActorReachDriver
+  constraint: 2
+  tip: {fileID: 8376190736901198190}
+  first: {fileID: 1776180328317155300}
+  shoulder: {x: 0.14, y: 1.34, z: -0.24}
+  bend: {x: 0.035, y: -0.16, z: 0}
+  curl: {x: 0, y: 0, z: 0}
+  joint: {x: 0, y: 0, z: 0}
+  linkLength: 1
 --- !u!1 &1970056149444251329
 GameObject:
   m_ObjectHideFlags: 0
@@ -210,7 +282,8 @@ Transform:
   m_LocalPosition: {x: 0.42, y: 1.0400001, z: -0.205}
   m_LocalScale: {x: 0.21383405, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7025379327508005483}
   m_Father: {fileID: 5591481157565769204}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6522283125028044949
@@ -608,6 +681,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 342709459492686116}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7993156069174925573
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7025379327508005483}
+  m_Layer: 0
+  m_Name: Grip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7025379327508005483
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7993156069174925573}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8376190736901198190}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8385949721993149290
 GameObject:

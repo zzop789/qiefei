@@ -16,6 +16,9 @@ namespace Qiefei.Tests
             {
                 var stage = host.AddComponent<ArcticStage>();
                 stage.Initialize(new DenseCourse(), new FlightSettings(), tuning);
+                // Exercise the rule-pivot fallback even if an artist assigned a moving tail on the selected skin.
+                var hero = host.transform.Find("Expedition diorama/Flight pivot").GetComponentInChildren<ActorArtTemplate>();
+                hero.trail = null;
                 var root = host.transform.Find("Expedition diorama/Flight wake");
                 var core = root.Find("Trail core").GetComponent<LineRenderer>();
                 var glow = root.Find("Trail glow").GetComponent<LineRenderer>();
@@ -46,7 +49,7 @@ namespace Qiefei.Tests
                 stage.Present(frame);
                 Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * .25f).Within(.001f));
                 Assert.That(glow.enabled, Is.False);
-                var model = host.transform.Find("Expedition diorama/Flight pivot").GetChild(0);
+                var model = hero.transform;
                 Vector3 previousModel = model.position;
                 Vector3 previousCamera = Camera.main.transform.position;
                 stage.OnRunFact(frame, new RunEvent(EventKind.Hit));
@@ -94,41 +97,63 @@ namespace Qiefei.Tests
             };
         }
 
-        // Editor clip sampling is covered in EditMode. This exercises player Animator + the real contact alignment.
+        // The fixture owns its roster. Artist replacements in QiefeiActors must not inherit these example rig checks.
+#if UNITY_EDITOR
+        static ActorPrefabCatalog ExampleRoster()
+        {
+            var roster = ScriptableObject.CreateInstance<ActorPrefabCatalog>();
+            string[] ids = { "HeroPenguin", "SnowBatter", "Elephant", "Giraffe", "Runner", "RelayPenguin" };
+            roster.actors = System.Array.ConvertAll(ids, id => new ActorPrefabCatalog.Entry {
+                id = id,
+                prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Qiefei/Actors/{id}/{id}.prefab")
+            });
+            return roster;
+        }
+#endif
+
+        // Flow: committed snapshot -> stage roster -> bundled Animator and procedural contact alignment.
         [UnityTest]
         public IEnumerator DenseRosterAndReusedHolderFollowCommittedSnapshots()
         {
             var host = new GameObject("Actor presentation fixture");
+            ActorPrefabCatalog roster = null;
             try
             {
+#if UNITY_EDITOR
+                roster = ExampleRoster();
+#endif
                 var course = new DenseCourse();
                 var stage = host.AddComponent<ArcticStage>();
-                stage.Initialize(course, new FlightSettings());
+                stage.Initialize(course, new FlightSettings(), actors: roster);
                 var frame = new RunFrame { Phase=RunPhase.Held, HolderIndex=50, Time=2, PhaseTime=.45f, X=6.3f,Y=1.3f };
                 var kinds = new[]{AnimalKind.Elephant,AnimalKind.Giraffe,AnimalKind.Runner};
-                var ends = new[]{"LowerTrunk","Head","Palm"};
-                var states = new[]{"Coil","Sweep","Carry"};
                 for (int i=0;i<kinds.Length;i++)
                 {
                     course.Holder = frame.HolderKind = kinds[i];
                     stage.Present(frame);
-                    var animators = host.GetComponentsInChildren<Animator>();
-                    Assert.That(animators.Length,Is.EqualTo(27), "24 visible actors, one out-of-interval holder and two opening roles");
-                    var model = System.Array.Find(animators,a=>a.name.StartsWith(kinds[i]+"("));
+                    var actors = host.GetComponentsInChildren<ActorArtTemplate>();
+                    Assert.That(actors.Length,Is.EqualTo(27), "24 visible actors, one out-of-interval holder and two opening roles");
+#if UNITY_EDITOR
+                    var model = System.Array.Find(actors,a=>a.role == kinds[i].ToString());
                     Assert.That(model,Is.Not.Null);
-                    Assert.That(model.GetCurrentAnimatorStateInfo(0).IsName("Base Layer."+states[i]),Is.True);
-                    var limb=model.transform.Find(ends[i]);
-                    Vector3 end = i==1 ? limb.position : limb.TransformPoint(Vector3.right);
-                    Assert.That(Vector2.Distance(end,new Vector2(frame.X,frame.Y)),Is.LessThan(.015f));
+                    var hold = model.Binding(ActorAction.Hold);
+                    Assert.That(model.animator.GetCurrentAnimatorStateInfo(hold.layer).IsName(hold.statePath),Is.True);
+                    Assert.That(model.grip, Is.Not.Null);
+                    Assert.That(Vector2.Distance(model.grip.position,new Vector2(frame.X,frame.Y)),Is.LessThan(.015f));
                     var skin=model.GetComponentInChildren<SkinnedMeshRenderer>();
                     float weight=skin.GetBlendShapeWeight(0);
                     yield return null;
                     stage.Present(frame);
                     Assert.That(skin.GetBlendShapeWeight(0),Is.EqualTo(weight).Within(.001f),"paused snapshot should keep its exact pose");
+#endif
                     frame.Time+=.02f;
                 }
             }
-            finally { Object.Destroy(host); }
+            finally
+            {
+                Object.Destroy(host);
+                if (roster) Object.Destroy(roster);
+            }
             yield return null;
         }
     }
