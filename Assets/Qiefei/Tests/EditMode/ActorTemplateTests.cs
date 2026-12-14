@@ -17,6 +17,28 @@ namespace Qiefei.Tests
         const string Role = "Elephant";
         const string Sample = "Assets/Qiefei/Actors/Elephant/Elephant.prefab";
 
+        // The first editor repaint happens before Unity has drawn the dynamically baked surface.
+        [Test]
+        public void FirstPreviewFrameHasRealSkinBoundsAndRestoresSourceVisibility()
+        {
+            var root = PrefabUtility.LoadPrefabContents("Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab");
+            try
+            {
+                var skin = root.GetComponentInChildren<SkinnedMeshRenderer>();
+                using (var preview = new ActorPreviewSkin(root))
+                {
+                    var bounds = preview.Refresh();
+                    Assert.That(skin.forceRenderingOff, Is.True);
+                    Assert.That(bounds.size.x, Is.GreaterThan(1.1f));
+                    Assert.That(bounds.size.y, Is.GreaterThan(.4f));
+                    Assert.That(preview.Refresh().size, Is.EqualTo(bounds.size));
+                }
+                Assert.That(skin.forceRenderingOff, Is.False);
+                Assert.That(root.GetComponentInChildren<MeshRenderer>(), Is.Null);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         [Test]
         public void OptionalSocketMatchingPreservesArtistChoicesAndSkipsDuplicates()
         {
