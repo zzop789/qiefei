@@ -46,7 +46,7 @@ namespace Qiefei
             lines.Hide();
         }
 
-        internal void Present(RunFrame frame)
+        internal void Present(RunFrame frame, Vector3 start)
         {
             if (frame.Phase != RunPhase.Flight)
             {
@@ -58,7 +58,7 @@ namespace Qiefei
 
             var values = new FlightWakeSettings.Values(settings);
             var current = new Sample {
-                Time = frame.Time, Position = new Vector3(frame.X, frame.Y, .02f),
+                Time = frame.Time, Position = new Vector3(start.x, start.y, .02f),
                 Speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy)
             };
             float dt = current.Time - head.Time;

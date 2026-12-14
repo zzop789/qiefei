@@ -29,10 +29,11 @@ namespace Qiefei
         public Vector2 ScoreOffsetPixels { get; private set; }
 
         // The composition root supplies the course and the rule ceiling used for framing.
-        public void Initialize(ICourse course,FlightSettings settings) => Initialize(course, settings, GameAssets.Catalog);
-
-        public void Initialize(ICourse course, FlightSettings settings, ContentCatalog presentation)
+        public void Initialize(ICourse course, FlightSettings settings, ContentCatalog presentation = null,
+            ActorPrefabCatalog actors = null)
         {
+            if (!presentation) presentation = GameAssets.Catalog;
+            if (!actors) actors = GameAssets.Actors;
             this.course=course;
             this.settings=settings;
             this.presentation = presentation;
@@ -63,9 +64,9 @@ namespace Qiefei
             }
             var flag=Part(decor,"Start pennant",ArcticLandscape.StartFlag);
             flag.localPosition=V(-3.55f,0,.72f);
-            batter = new SnowBatterVisual(this, decor);
-            hero = new HeroPenguinVisual(this, decor, settings);
-            relayActors = new RelayActorPool(decor, course);
+            batter = new SnowBatterVisual(decor, actors);
+            hero = new HeroPenguinVisual(this, decor, settings, actors);
+            relayActors = new RelayActorPool(decor, course, actors);
         }
 
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
@@ -85,7 +86,7 @@ namespace Qiefei
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
             ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;
             batter.Present(f);
-            relayActors.Present(f, pose.CenterX, halfWidth);
+            relayActors.Present(f, pose.CenterX, halfWidth, hero.ReceiverTarget(f));
             palette.Upload();
         }
 
@@ -220,6 +221,9 @@ namespace Qiefei
         // Stage owns each generated mesh, texture and material exactly once across pooled renderers.
         void OnDestroy()
         {
+            hero?.Dispose();
+            batter?.Dispose();
+            relayActors?.Dispose();
             foreach(var mesh in meshes.Values) Destroy(mesh);
             if(skyMaterial) Destroy(skyMaterial);
             if(skyGradient) Destroy(skyGradient);

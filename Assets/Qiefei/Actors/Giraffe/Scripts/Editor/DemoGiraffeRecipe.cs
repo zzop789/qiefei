@@ -1,30 +1,12 @@
 using UnityEngine;
-using static Qiefei.ArcticCast;
+using static Qiefei.DemoPaint;
 using static Qiefei.ArcticMesh;
 
 namespace Qiefei
 {
-    // The giraffe keeps its feet at the course anchor and aligns its muzzle with the relay pose.
-    internal sealed class GiraffeVisual : RelayActorVisual
+    // Only used to reconstruct missing demonstration assets. Templates do not depend on this geometry.
+    internal static class DemoGiraffeRecipe
     {
-        internal const string AssetKey = "actor.giraffe";
-        private readonly Transform neck, head;
-
-        internal GiraffeVisual(Transform parent) : base(parent, "Giraffe", AnimalKind.Giraffe)
-        {
-            neck = Root.Find("Neck");
-            head = Root.Find("Head");
-        }
-
-        internal override void Present(ActorSpec actor, RunFrame frame)
-        {
-            Vector3 target = PositionAtAnchor(actor, frame, 1.05f, out bool held);
-            float idle = Mathf.Sin(frame.Time * 2.4f + actor.Index);
-            head.localPosition = target;
-            head.localRotation = Quaternion.Euler(0, 0, held ? -16 * Mathf.Sin(HoldProgress * Mathf.PI * 1.5f) : idle * 2);
-            Stretch(neck, V(.38f, 1.68f), target + head.localRotation * V(-.48f, .19f));
-        }
-
         internal static void Body(ArcticMesh m)
         {
             for(int k=0;k<4;k++)

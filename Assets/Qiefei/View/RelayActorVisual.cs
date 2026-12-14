@@ -3,77 +3,56 @@ using static Qiefei.ArcticMesh;
 
 namespace Qiefei
 {
-    // Shared coordinate conversion for the four course actors. Each species owns its geometry and pose.
-    internal abstract class RelayActorVisual
+    // Flow: course index + phase -> common relay action -> optional prefab contact driver.
+    internal sealed class RelayActorVisual
     {
         internal AnimalKind Kind { get; }
-        internal Transform Root { get; }
-
-        readonly ActorAnimator animation;
+        internal Transform Root => motion.Root;
+        readonly ActorAnimator motion;
         bool wasHeld;
         float releasedAt = float.NegativeInfinity;
-        protected float HoldProgress { get; private set; }
 
-        protected RelayActorVisual(Transform parent, string role, AnimalKind kind)
+        internal RelayActorVisual(Transform parent, string role, AnimalKind kind, ActorPrefabCatalog catalog)
         {
             Kind = kind;
-            animation = new ActorAnimator(role, parent);
-            Root = animation.Root;
+            motion = new ActorAnimator(role, parent, catalog);
         }
 
-        // Sync the authored torso and recovery pose first. Species then align their limbs to the rule anchor.
-        internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds)
+        internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds, Vector3 contact)
         {
-            bool held = IsHolding(actor, frame);
-            HoldProgress = held ? Mathf.Clamp01(frame.PhaseTime / Mathf.Max(.001f, holdSeconds)) : 0;
+            bool held = frame.HolderIndex == actor.Index &&
+                (frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked);
+            float progress = held ? Mathf.Clamp01(frame.PhaseTime / Mathf.Max(.001f, holdSeconds)) : 0;
             if (wasHeld && !held) releasedAt = frame.Time;
             wasHeld = held;
+            float sinceRelease = frame.Time - releasedAt;
+
+            // Stacked transport follows the captured pivot. Other bodies stay at the course anchor.
+            var position = V(actor.X, 0);
+            if (held && Kind == AnimalKind.Penguin)
+                position = Vector3.Lerp(position, V(frame.X, 0) + motion.Template.heldOffset, Mathf.Clamp01(frame.PhaseTime / .13f));
+            Root.localPosition = position + motion.Template.offset;
             if (held)
             {
-                float t = HoldProgress;
-                string carry = Kind == AnimalKind.Elephant ? "Coil" : Kind == AnimalKind.Giraffe ? "Sweep" :
-                    Kind == AnimalKind.Runner ? "Carry" : "Stack";
-                if (t < .2f) animation.Sample("Catch", t / .2f);
-                else animation.Sample(carry, (t - .2f) / .8f);
+                if (progress < .2f) motion.Sample(ActorAction.Catch, progress / .2f);
+                else motion.Sample(ActorAction.Hold, (progress - .2f) / .8f);
             }
-            else if (frame.Time - releasedAt < .18f) animation.Sample("Release", (frame.Time - releasedAt) / .18f);
-            else if (frame.Time - releasedAt < .46f) animation.Sample("Recover", (frame.Time - releasedAt - .18f) / .28f);
-            else animation.Sample(Kind == AnimalKind.Runner ? "Run" : "Idle", Mathf.Repeat(frame.Time + actor.Index * .13f, 1));
-            Present(actor, frame);
+            else if (sinceRelease < .18f) motion.Sample(ActorAction.Release, sinceRelease / .18f);
+            else if (sinceRelease < .46f) motion.Sample(ActorAction.Recover, (sinceRelease - .18f) / .28f);
+            else motion.Sample(ActorAction.Idle, Mathf.Repeat(frame.Time + actor.Index * .13f, 1));
+
+            var target = held ? contact : V(actor.X, actor.Y, -.10f);
+            motion.Contact(target, V(actor.X, actor.Y), progress, held);
         }
 
         internal void Recycle()
         {
             wasHeld = false;
             releasedAt = float.NegativeInfinity;
-            animation.ResetPose();
+            motion.ResetPose();
             ArcticStage.Toggle(Root, false);
         }
 
-        internal abstract void Present(ActorSpec actor, RunFrame frame);
-
-        protected static bool IsHolding(ActorSpec actor, RunFrame frame)
-        {
-            return frame.HolderIndex == actor.Index &&
-                   (frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked);
-        }
-
-        // Feet stay on the ground. World owns the waiting anchor and Flight owns the captured pivot.
-        protected Vector3 PositionAtAnchor(ActorSpec actor, RunFrame frame, float bodyOffset, out bool held)
-        {
-            held = IsHolding(actor, frame);
-            Root.localPosition = V(actor.X - bodyOffset, 0, .1f);
-            Vector3 target = held ? V(frame.X, frame.Y, -.25f) : V(actor.X, actor.Y, -.10f);
-            return target - Root.localPosition;
-        }
-
-        // All extendable mesh links are authored with length one along local +X.
-        protected static void Stretch(Transform link, Vector3 start, Vector3 end)
-        {
-            Vector3 direction = end - start;
-            link.localPosition = start;
-            link.localRotation = Quaternion.FromToRotation(Vector3.right, direction.normalized);
-            link.localScale = V(direction.magnitude, 1, 1);
-        }
+        internal void Dispose() => motion.Dispose();
     }
 }

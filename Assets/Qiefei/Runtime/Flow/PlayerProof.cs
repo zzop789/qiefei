@@ -22,7 +22,7 @@ namespace Qiefei
         public Keyboard Device => keys;
         private readonly List<string> steps = new List<string>(1100);
         private int nonNeutralTiltSteps;
-        private bool hit, finished;
+        private bool hit, finished, failed;
         private readonly Dictionary<string, float> peakLayerGain = new Dictionary<string, float>();
 
         public static string OutputDirectory()
@@ -125,6 +125,7 @@ namespace Qiefei
             }
             var caught = game.Frame;
             yield return Capture(tap ? "aim-tap" : "aim-hold");
+            if (failed) yield break;
             facts.Add(FormattableString.Invariant(
                 $"PASS aim={(tap ? "tap" : "hold")} first={caught.HolderKind} index={caught.HolderIndex} x={caught.X:F3} tiltSteps={nonNeutralTiltSteps}"));
             File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
@@ -165,6 +166,7 @@ namespace Qiefei
             Time.captureFramerate = allRelays ? 50 : 60;
             yield return null;
             yield return Capture("01-ready");
+            if (failed) yield break;
             var sound = game.GetComponent<WindSound>();
             if (sound != null && sound.ComicEnabled)
             {
@@ -181,6 +183,7 @@ namespace Qiefei
             for (int n = 0; n < 200 && game.Frame.Phase != RunPhase.Miss; n++) yield return null;
             if (game.Frame.Phase != RunPhase.Miss) { Fail("Early swing did not miss"); yield break; }
             yield return Capture("02-miss");
+            if (failed) yield break;
             Keys(Key.R); yield return null; yield return null; Keys(); yield return null;
             if (game.Frame.Phase != RunPhase.Ready) { Fail("Retry did not restore Ready"); yield break; }
 
@@ -206,6 +209,7 @@ namespace Qiefei
                 if (frame.Phase == RunPhase.Flight && frame.PhaseTime > 0.14f)
                 {
                     yield return Capture("03-flight");
+                    if (failed) yield break;
                     if (!pauseChecked)
                     {
                         Keys(Key.Escape); yield return null; yield return null; Keys(); yield return null;
@@ -217,7 +221,10 @@ namespace Qiefei
                     }
                 }
                 if ((frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked) && frame.PhaseTime > 0.12f)
+                {
                     yield return Capture("04-relay-" + frame.HolderKind);
+                    if (failed) yield break;
+                }
                 if (frame.Phase == RunPhase.Finished) break;
                 yield return null;
             }
@@ -225,6 +232,7 @@ namespace Qiefei
                 animals.Count < (allRelays ? 4 : 1) || game.Frame.Distance <= 0)
             { Fail("Playable loop did not reach a scored finish and relay"); yield break; }
             yield return Capture("05-result");
+            if (failed) yield break;
             float distance = game.Frame.Distance;
             Keys(Key.R); yield return null; yield return null; Keys(); yield return null;
             if (game.Frame.Phase != RunPhase.Ready || game.Frame.Distance != 0f)
@@ -242,6 +250,8 @@ namespace Qiefei
 
         private void Fail(string reason)
         {
+            // Application.Quit is deferred. A failed nested capture must not be overwritten by a later PASS.
+            failed = true;
             facts.Add("FAIL " + reason + " phase=" + game.Frame.Phase);
             File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
             File.WriteAllLines(Path.Combine(directory, "fixed-steps.csv"), steps);

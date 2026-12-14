@@ -30,7 +30,8 @@ Transform:
   m_LocalPosition: {x: 1.2007, y: 0.7112, z: -0.16919999}
   m_LocalScale: {x: 0.32713997, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 5872921352439613853}
   m_Father: {fileID: 7742406973951185550}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5644280861467432051
@@ -90,6 +91,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1912024364735298350
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5872921352439613853}
+  m_Layer: 0
+  m_Name: Grip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5872921352439613853
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1912024364735298350}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2834856364098848880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5306612477893772470
 GameObject:
   m_ObjectHideFlags: 0
@@ -380,6 +412,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7742406973951185550}
   - component: {fileID: 8581244722389903366}
+  - component: {fileID: 292748109540972439}
+  - component: {fileID: 210219801194944990}
   m_Layer: 0
   m_Name: Elephant
   m_TagString: Untagged
@@ -427,6 +461,77 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &292748109540972439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7806700479196476901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15a688d8c3724556903151de8abdefac, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.Content::Qiefei.ActorArtTemplate
+  role: Elephant
+  mode: 0
+  modelRoot: {fileID: 7742406973951185550}
+  animator: {fileID: 8581244722389903366}
+  actionParameter: Action
+  actions:
+  - action: 0
+    statePath: Base Layer.Idle
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 0
+  - action: 11
+    statePath: Base Layer.Catch
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 11
+  - action: 12
+    statePath: Base Layer.Coil
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 12
+  - action: 13
+    statePath: Base Layer.Release
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 13
+  - action: 10
+    statePath: Base Layer.Recover
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 10
+  offset: {x: -1.47, y: 0, z: 0.1}
+  bodyOrigin: {fileID: 0}
+  beak: {fileID: 0}
+  back: {fileID: 0}
+  grip: {fileID: 5872921352439613853}
+  foot: {fileID: 0}
+  trail: {fileID: 0}
+--- !u!114 &210219801194944990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7806700479196476901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1f936c0b1eef6740a7955c6a5b189b0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.View::Qiefei.ActorReachDriver
+  constraint: 2
+  tip: {fileID: 2834856364098848880}
+  first: {fileID: 85151072661469557}
+  shoulder: {x: 1.04, y: 1.65, z: -0.13}
+  bend: {x: 0.02, y: -0.48, z: 0}
+  curl: {x: -0.52, y: 0.23, z: 0}
+  heldBend: {x: 0.98, y: 0.86, z: -0.35}
+  joint: {x: 0, y: 0, z: 0}
+  linkLength: 1
 --- !u!1 &8017426000752520060
 GameObject:
   m_ObjectHideFlags: 0

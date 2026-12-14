@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7949670617279297876}
   - component: {fileID: 1181030916975074141}
+  - component: {fileID: 4765214924968710889}
+  - component: {fileID: 4805898795054780276}
   m_Layer: 0
   m_Name: Giraffe
   m_TagString: Untagged
@@ -57,6 +59,76 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &4765214924968710889
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2149528333881215396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15a688d8c3724556903151de8abdefac, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.Content::Qiefei.ActorArtTemplate
+  role: Giraffe
+  mode: 0
+  modelRoot: {fileID: 7949670617279297876}
+  animator: {fileID: 1181030916975074141}
+  actionParameter: Action
+  actions:
+  - action: 0
+    statePath: Base Layer.Idle
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 0
+  - action: 11
+    statePath: Base Layer.Catch
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 11
+  - action: 12
+    statePath: Base Layer.Sweep
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 14
+  - action: 13
+    statePath: Base Layer.Release
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 13
+  - action: 10
+    statePath: Base Layer.Recover
+    layer: 0
+    clip: {fileID: 0}
+    parameterValue: 10
+  offset: {x: -1.05, y: 0, z: 0.1}
+  bodyOrigin: {fileID: 0}
+  beak: {fileID: 0}
+  back: {fileID: 0}
+  grip: {fileID: 1687667283689618246}
+  foot: {fileID: 0}
+  trail: {fileID: 0}
+--- !u!114 &4805898795054780276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2149528333881215396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1f936c0b1eef6740a7955c6a5b189b0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.View::Qiefei.ActorReachDriver
+  constraint: 3
+  tip: {fileID: 1687667283689618246}
+  first: {fileID: 5562983009608113850}
+  shoulder: {x: 0.38, y: 1.68, z: 0}
+  bend: {x: 0, y: 0, z: 0}
+  curl: {x: 0, y: 0, z: 0}
+  joint: {x: -0.48, y: 0.19, z: 0}
+  linkLength: 1
 --- !u!1 &3002241859373460890
 GameObject:
   m_ObjectHideFlags: 0

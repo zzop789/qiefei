@@ -1,31 +1,12 @@
 using UnityEngine;
-using static Qiefei.ArcticCast;
+using static Qiefei.DemoPaint;
 using static Qiefei.ArcticMesh;
 
 namespace Qiefei
 {
-    // The course supplies the elephant's anchor. Its two-piece trunk follows the caught penguin.
-    internal sealed class ElephantVisual : RelayActorVisual
+    // Only used to reconstruct missing demonstration assets. Templates do not depend on this geometry.
+    internal static class DemoElephantRecipe
     {
-        internal const string AssetKey = "actor.elephant";
-        private readonly Transform upper, lower;
-
-        internal ElephantVisual(Transform parent) : base(parent, "Elephant", AnimalKind.Elephant)
-        {
-            upper = Root.Find("UpperTrunk");
-            lower = Root.Find("LowerTrunk");
-        }
-
-        internal override void Present(ActorSpec actor, RunFrame frame)
-        {
-            Vector3 target = PositionAtAnchor(actor, frame, 1.47f, out bool held);
-            Vector3 basePoint = V(1.04f, 1.65f, -.13f);
-            float curl = held ? Mathf.Sin(Mathf.PI * HoldProgress) : 0;
-            Vector3 elbow = Vector3.Lerp(basePoint, target, .50f) + V(.02f - .52f * curl, -.48f + .23f * curl);
-            Stretch(upper, basePoint, elbow);
-            Stretch(lower, elbow, target);
-        }
-
         internal static void Body(ArcticMesh m)
         {
             for(int i=0;i<4;i++)

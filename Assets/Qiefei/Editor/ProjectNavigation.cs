@@ -6,48 +6,38 @@ using UnityEngine.SceneManagement;
 
 namespace Qiefei
 {
-    // Flow: Project menu -> real runtime asset or role folder -> Unity Inspector.
+    // Flow: Project menu -> active runtime catalog -> Unity Inspector.
     public sealed class ProjectNavigation : EditorWindow
     {
         const string ProjectRoot = "Assets/Qiefei/";
+        const string HeroFolder = ProjectRoot + "Actors/HeroPenguin/";
         internal const string CatalogPath = ProjectRoot + "Runtime/Content/Resources/QiefeiContent.asset";
         static readonly string[,] Modules =
         {
             { "游戏流程", "Runtime/Flow/DemoGame.cs" },
             { "资源目录", "Runtime/Content/Resources/QiefeiContent.asset" },
+            { "角色模板脚本", "Runtime/Content/ActorArtTemplate.cs" },
+            { "动作采样脚本", "View/ActorAnimator.cs" },
             { "滑翔运动", "Runtime/Flight/PenguinMotion.cs" },
             { "音效设置", "Runtime/Audio/WindSound.cs" },
             { "场地与地表", "Runtime/Course/SceneCourse.cs" },
             { "接力规则", "Runtime/Relay/AnimalRelay.cs" },
             { "距离计分", "Runtime/Score/RunDistance.cs" }
         };
-        static readonly string[,] Actors =
-        {
-            { "主角企鹅", "HeroPenguin" }, { "挥棒雪人", "SnowBatter" },
-            { "大象", "Elephant" }, { "长颈鹿", "Giraffe" },
-            { "奔跑野人", "Runner" }, { "接力企鹅", "RelayPenguin" }
-        };
         Vector2 scroll;
 
         [MenuItem("Qiefei/项目导航")]
         public static void Open() => GetWindow<ProjectNavigation>("大飞企鹅 · 项目导航");
 
-        // Validate the same targets the buttons expose, including folders in a fresh checkout.
+        // Artist templates may live anywhere. No legacy generator or controller is required.
         internal static void ValidateTargets()
         {
             for (int i = 0; i < Modules.GetLength(0); i++)
                 RequireAsset(ProjectRoot + Modules[i, 1]);
-            for (int i = 0; i < Actors.GetLength(0); i++)
-            {
-                string id = Actors[i, 1];
-                string root = ProjectRoot + "Actors/" + id;
-                RequireAsset(root + "/Scripts/" + id + "Visual.cs");
-                RequireAsset(root + "/" + id + ".prefab");
-                RequireAsset(root + "/Animation/" + id + ".controller");
-                foreach (string slot in new[] { "Model", "Animation", "Audio" })
-                    if (!AssetDatabase.IsValidFolder(root + "/" + slot))
-                        throw new InvalidOperationException("Missing actor resource folder: " + root + "/" + slot);
-            }
+            var catalog = ActorTemplateEditor.Catalog;
+            foreach (var role in ActorTemplateEditor.Roles)
+                if (!ActorTemplateEditor.Lookup(catalog, role))
+                    throw new InvalidOperationException("角色目录缺少模板 " + role);
         }
 
         static UnityEngine.Object RequireAsset(string path) =>
@@ -65,26 +55,79 @@ namespace Qiefei
             for (int i = 0; i < Modules.GetLength(0); i++)
                 if (GUILayout.Button(Modules[i, 0])) SelectAsset(ProjectRoot + Modules[i, 1]);
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("角色脚本与资源", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("角色模板与资源", EditorStyles.boldLabel);
+            if (GUILayout.Button("从模型创建角色模板")) ActorTemplateWindow.Open();
             if (GUILayout.Button("打开角色动作预览")) ActorPreviewWindow.Open();
-            for (int i = 0; i < Actors.GetLength(0); i++)
+            var catalog = ActorTemplateEditor.Catalog;
+            AssetButton("角色目录", catalog);
+            for (int i = 0; i < ActorTemplateEditor.Roles.Length; i++)
             {
-                string id = Actors[i, 1], root = ProjectRoot + "Actors/" + id;
+                var prefab = ActorTemplateEditor.Lookup(catalog, ActorTemplateEditor.Roles[i]);
+                var template = prefab ? prefab.GetComponent<ActorArtTemplate>() : null;
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField(Actors[i, 0], GUILayout.Width(80));
-                    if (GUILayout.Button("角色脚本")) SelectAsset(root + "/Scripts/" + id + "Visual.cs");
-                    if (GUILayout.Button("预制件")) SelectAsset(root + "/" + id + ".prefab");
-                    if (GUILayout.Button("状态机")) SelectAsset(root + "/Animation/" + id + ".controller");
-                    if (GUILayout.Button("资源目录")) SelectAsset(root);
+                    EditorGUILayout.LabelField(ActorTemplateEditor.Names[i], GUILayout.Width(68));
+                    AssetButton("模板", prefab);
+                    AssetButton("模型", ModelSource(template));
+                    var controller = template && template.mode == ActorMotionMode.Controller && template.animator
+                        ? template.animator.runtimeAnimatorController : null;
+                    AssetButton("状态机", controller);
+                    using (new EditorGUI.DisabledScope(!template))
+                        if (GUILayout.Button("预览")) ActorPreviewWindow.OpenTemplate(i, null);
                 }
             }
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("主角候选模板", EditorStyles.boldLabel);
+            HeroCandidate(catalog, "标准企鹅", HeroFolder + "Standard/StandardPenguin.prefab");
+            HeroCandidate(catalog, "原版企鹅", HeroFolder + "HeroPenguin.prefab");
             EditorGUILayout.EndScrollView();
         }
 
-        static void SelectAsset(string path)
+        // Optional shortcuts for comparing the shipped examples. Neither path is a
+        // build requirement, and selecting or previewing one never changes the roster.
+        static void HeroCandidate(ActorPrefabCatalog catalog, string label, string path)
         {
-            var asset = RequireAsset(path);
+            const string role = "HeroPenguin";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(label, GUILayout.Width(68));
+                if (!prefab) { EditorGUILayout.LabelField("未导入"); return; }
+                AssetButton("定位", prefab);
+                if (GUILayout.Button("预览"))
+                    ActorPreviewWindow.OpenTemplate(Array.IndexOf(ActorTemplateEditor.Roles, role), prefab);
+                bool active = ActorTemplateEditor.Lookup(catalog, role) == prefab;
+                using (new EditorGUI.DisabledScope(active || !catalog || EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    if (!GUILayout.Button(active ? "当前主角" : "绑定为主角")) return;
+                    try { ActorTemplateEditor.Bind(catalog, role, prefab); }
+                    catch (InvalidOperationException e) { EditorUtility.DisplayDialog("绑定失败", e.Message, "关闭"); }
+                }
+            }
+        }
+
+        static UnityEngine.Object ModelSource(ActorArtTemplate template)
+        {
+            if (!template) return null;
+            var model = template.modelRoot ? template.modelRoot : template.transform;
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(model.gameObject);
+            if (source) return source;
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (skin && skin.sharedMesh) return skin.sharedMesh;
+            var filter = model.GetComponentInChildren<MeshFilter>(true);
+            return filter && filter.sharedMesh ? filter.sharedMesh : model.gameObject;
+        }
+
+        static void AssetButton(string label, UnityEngine.Object asset)
+        {
+            using (new EditorGUI.DisabledScope(!asset))
+                if (GUILayout.Button(label)) SelectAsset(asset);
+        }
+
+        static void SelectAsset(string path) => SelectAsset(RequireAsset(path));
+
+        static void SelectAsset(UnityEngine.Object asset)
+        {
             Selection.activeObject = asset;
             EditorGUIUtility.PingObject(asset);
         }

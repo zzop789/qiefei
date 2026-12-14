@@ -4,19 +4,20 @@ using UnityEngine;
 
 namespace Qiefei.Tests
 {
+    // Production validation follows the selected catalog. Mesh deformation belongs to the bundled examples.
     public sealed class ActorAnimationTests
     {
         [Test]
-        public void SixAuthoringPrefabsResolveCompleteControllersAndSkins() => ActorAssetBuilder.Validate();
+        public void SelectedCatalogResolvesSixUsableTemplates() => ActorAssetBuilder.Validate();
 
-        // Evaluate three real key poses per actor on isolated instances; deformation cannot move the gameplay pivot.
+        // Keep this regression independent of any replacement selected in the live catalog.
         [TestCase("HeroPenguin","Impact", 0f,.45f,1f)]
         [TestCase("SnowBatter","Swing", 0f,.5f,1f)]
         [TestCase("Elephant","Coil", 0f,.5f,1f)]
         [TestCase("Giraffe","Sweep", 0f,.5f,1f)]
         [TestCase("Runner","Carry", 0f,.5f,1f)]
         [TestCase("RelayPenguin","Stack", 0f,.5f,1f)]
-        public void AuthoredActionDeformsNativeSkinAndLeavesPivotFixed(string role,string state,float a,float b,float c)
+        public void BundledActionDeformsNativeSkinAndLeavesPivotFixed(string role,string state,float a,float b,float c)
         {
             string dir = "Assets/Qiefei/Actors/" + role + "/";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(dir + role + ".prefab");

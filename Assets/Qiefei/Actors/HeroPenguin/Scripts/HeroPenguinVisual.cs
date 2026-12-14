@@ -1,5 +1,4 @@
 using UnityEngine;
-using static Qiefei.ArcticCast;
 using static Qiefei.ArcticMesh;
 
 namespace Qiefei
@@ -7,29 +6,29 @@ namespace Qiefei
     // Flow: ArcticStage -> airborne player model, shadow and impact/speed feedback.
     internal sealed class HeroPenguinVisual
     {
-        internal const string AssetKey = "actor.hero-penguin";
+        internal void Dispose() => motion.Dispose();
         private readonly FlightSettings settings;
         private readonly Transform hero, coat, shadow, impact;
         private readonly FlightWake wake;
         private readonly ActorAnimator motion;
+        // Sample after the hero pose. Only the receiving rig consumes this visual contact, never the simulation.
+        internal Vector3 ReceiverTarget(RunFrame frame)
+        {
+            var grip = motion.Template.grip;
+            if (grip && frame.Phase == RunPhase.Held)
+                return hero.parent.InverseTransformPoint(grip.position);
+            return V(frame.X, frame.Y, -.25f);
+        }
 
-        internal HeroPenguinVisual(ArcticStage stage, Transform parent, FlightSettings settings)
+        internal HeroPenguinVisual(ArcticStage stage, Transform parent, FlightSettings settings, ActorPrefabCatalog catalog)
         {
             this.settings = settings;
             hero = ArcticStage.Group(parent, "Flight pivot");
-            motion = new ActorAnimator("HeroPenguin", hero);
+            motion = new ActorAnimator("HeroPenguin", hero, catalog);
             coat = motion.Root;
             shadow = stage.Part(parent, "Penguin shadow", m => m.Stone(V(0, 0), V(1.02f, .062f, .32f), 0x698d9a, 0, 10, 4));
             wake = new FlightWake(parent);
             impact = stage.Part(parent, "Impact sparks", MakeImpact);
-        }
-
-        internal static void Body(ArcticMesh m)
-        {
-            PenguinBody(m, Ink);
-            m.Rod(V(.13f,-.035f,0),V(.10f,.09f,0),.296f,.295f,Red,12);
-            m.Face(V(.10f,.16f,-.28f),V(-.33f,.36f,-.24f),V(-.19f,.17f,-.33f),Red,Vector3.back);
-            m.Face(V(-.18f,.24f,-.31f),V(-.48f,.22f,-.27f),V(-.32f,.14f,-.32f),DarkRed,Vector3.back);
         }
 
         // The model rotates around the rule pivot while the coat absorbs impact independently.
@@ -38,22 +37,25 @@ namespace Qiefei
             hero.localPosition=V(f.X,f.Y,-.38f);
             hero.localRotation=Quaternion.Euler(0,0,f.Angle*Mathf.Rad2Deg);
             // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
-            coat.localPosition=V(-settings.PivotForward,-settings.PivotUp)
+            coat.localPosition=motion.Template.offset - motion.BodyOffset + V(-settings.PivotForward,-settings.PivotUp)
                 + Quaternion.Inverse(hero.localRotation) * (Vector3)impactOffset;
             if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready)
-                motion.Sample("Drop", Mathf.Repeat(f.Time, 1));
+                motion.Sample(ActorAction.Drop, Mathf.Repeat(f.Time, 1));
             else if (f.Impact > .05f && f.Phase == RunPhase.Flight)
-                motion.Sample("Impact", 1f - Mathf.Clamp01(f.Impact));
+                motion.Sample(ActorAction.Impact, 1f - Mathf.Clamp01(f.Impact));
             else if (f.Phase == RunPhase.Stacked || f.Phase == RunPhase.Held)
-                motion.Sample("Caught", Mathf.Clamp01(f.PhaseTime * 5f));
+                motion.Sample(ActorAction.Caught, Mathf.Clamp01(f.PhaseTime * 5f));
             else if (f.Phase == RunPhase.Flight)
-                motion.Sample(f.LockRemaining > 0 || Mathf.Abs(f.Omega) > 2.5f ? "Tumble" : "Glide", Mathf.Repeat(f.Time * 1.4f, 1));
+                motion.Sample(f.LockRemaining > 0 || Mathf.Abs(f.Omega) > 2.5f ? ActorAction.Tumble : ActorAction.Glide, Mathf.Repeat(f.Time * 1.4f, 1));
             else
-                motion.Sample("Slide", Mathf.Repeat(f.Time, 1));
+                motion.Sample(ActorAction.Slide, Mathf.Repeat(f.Time, 1));
+            motion.Contact(Vector3.zero, Vector3.zero, Mathf.Clamp01(f.PhaseTime * 5f), f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked);
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
             wake.Settings = wakeSettings;
-            wake.Present(f);
+            var trail = motion.Template.trail;
+            Vector3 start = trail ? hero.parent.InverseTransformPoint(trail.position) : V(f.X, f.Y);
+            wake.Present(f, start);
             ArcticStage.Toggle(impact,f.Impact>.35f);
             impact.localPosition=V(f.X,f.Y,-.6f);
             impact.localScale=Vector3.one*Mathf.Lerp(.86f,1.22f,1f-f.Impact);
