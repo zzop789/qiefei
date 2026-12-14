@@ -9,6 +9,10 @@
 *.png binary
 *.jpg binary
 *.fbx binary
+*.blend binary
+*.unitypackage binary
+docs/design/actor-template/*.csv -text whitespace=cr-at-eol
+docs/design/actor-template/*.txt -text whitespace=cr-at-eol
 *.wav binary
 # Keep exported test evidence byte-identical to the offline review attachments and checksums.
 docs/demo/evidence/*.csv -text

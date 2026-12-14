@@ -2,6 +2,14 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
+## 角色模板与标准企鹅
+
+打开[美术资产模板与换装审阅](docs/design/大飞企鹅-美术资产模板与换装审阅.html)或[同版 Markdown](docs/design/actor-template-review.md)，查看实机对照、骨骼和验证结果。单独分享[离线三维预览](docs/design/大飞企鹅-标准企鹅三维预览.html)也可逐帧检查六段动作与挂点。
+
+- **试用**　Unity 选择 **Qiefei → 项目导航 → 主角候选模板**，预览并绑定标准企鹅或原版企鹅，重新进入 Play。正式目录默认仍选原版企鹅。
+- **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
+- **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
+
 ## 当前试玩 · 第二阶段
 
 打开[第二阶段试玩审阅（离线 HTML）](docs/design/大飞企鹅-第二阶段试玩审阅.html)或[同版 Markdown](docs/design/phase-2-review.md)，可复核种子 13 下主动调姿的两种落点、角色动作、数值导入与风声记录。

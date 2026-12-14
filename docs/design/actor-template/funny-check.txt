@@ -1,0 +1,30 @@
+Comic F8 mute and restore: PASS
+0.380 Swing None x=0.02 y=6.91 distance=0.00
+1.215 Miss None x=0.02 y=0.43 distance=0.00
+0.720 Swing None x=0.02 y=5.08 distance=0.00
+1.040 Hit None x=0.10 y=2.42 distance=0.08
+3.240 Catch Elephant x=23.37 y=1.66 distance=23.35
+3.960 Release Elephant x=24.92 y=3.12 distance=24.90
+5.580 Catch Giraffe x=42.56 y=2.99 distance=42.54
+6.300 Release Giraffe x=44.21 y=3.36 distance=44.19
+14.820 Land None x=146.66 y=0.40 distance=146.64
+15.580 Catch Elephant x=151.45 y=0.38 distance=151.43
+16.300 Release Elephant x=152.94 y=1.79 distance=152.92
+18.600 Land None x=176.60 y=0.37 distance=176.58
+18.760 Catch Runner x=177.71 y=0.34 distance=177.71
+20.120 Release Runner x=174.61 y=0.81 distance=177.71
+23.779 Catch Giraffe x=213.17 y=5.29 distance=213.15
+24.499 Release Giraffe x=214.66 y=5.65 distance=214.64
+33.098 Land None x=317.60 y=0.38 distance=317.58
+33.118 Catch Penguin x=317.72 y=0.43 distance=317.70
+34.118 Release Penguin x=322.72 y=0.80 distance=322.70
+34.418 Land None x=323.89 y=0.35 distance=323.87
+35.243 Finish None x=324.89 y=0.36 distance=324.87
+Audio peak gain Air=0.235
+Audio peak gain Steady=0.130
+Audio peak gain Roll=0.162
+Audio peak gain Rise=0.067
+Audio peak gain Brake=0.208
+Audio peak gain Ground=0.071
+Input trace fixedSteps=1763 nonNeutralTilt=0
+PASS distance=324.87 uniqueAnimals=4 miss/pause/retry=true
