@@ -1,0 +1,85 @@
+Platform,Test,Result
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""HeroPenguin"",""Impact"",0.0f,0.45f,1.0f)",Passed
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""SnowBatter"",""Swing"",0.0f,0.5f,1.0f)",Passed
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""Elephant"",""Coil"",0.0f,0.5f,1.0f)",Passed
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""Giraffe"",""Sweep"",0.0f,0.5f,1.0f)",Passed
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""Runner"",""Carry"",0.0f,0.5f,1.0f)",Passed
+EditMode,"Qiefei.Tests.ActorAnimationTests.BundledActionDeformsNativeSkinAndLeavesPivotFixed(""RelayPenguin"",""Stack"",0.0f,0.5f,1.0f)",Passed
+EditMode,Qiefei.Tests.ActorAnimationTests.SelectedCatalogResolvesSixUsableTemplates,Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.FirstPreviewFrameHasRealSkinBoundsAndRestoresSourceVisibility,Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.OptionalSocketMatchingPreservesArtistChoicesAndSkipsDuplicates,Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.PinFollowsNestedOffsetSocketUnderRotatedScaledParents,Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.RejectsDirectMappingToSynchronizedLayer,Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""missing action"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""duplicate action"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""role mismatch"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""missing animator"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""inactive animator parent"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""empty material slot"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""no visible renderer"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""unknown state"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""unknown layer"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""unknown parameter"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""missing clip"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""external anchor"")",Passed
+EditMode,"Qiefei.Tests.ActorTemplateTests.RejectsInvalidTemplateBeforeEnteringPlay(""external animator"")",Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.UnmatchedGenericPathsAreAdvisory,Passed
+EditMode,Qiefei.Tests.ActorTemplateTests.WrapsPlainMeshWithoutEditingSourceOrReplacingOtherRoles,Passed
+EditMode,Qiefei.Tests.ArcticCourseRunTests.ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain,Passed
+EditMode,Qiefei.Tests.ArcticCourseRunTests.RecordedPhysicsInputPreservesEventsAndScoreUnderDifferentRenderGrouping,Passed
+EditMode,Qiefei.Tests.FlightCameraTests.MalformedFeedbackSettingsStayFiniteAndCanBeRetunedWhilePaused,Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OneImpactDecaysOnceAndNeverMovesCamera(Hit),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OneImpactDecaysOnceAndNeverMovesCamera(Land),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OtherFactsAndFastFlightLeaveImpactIdle(Swing),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OtherFactsAndFastFlightLeaveImpactIdle(Miss),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OtherFactsAndFastFlightLeaveImpactIdle(Catch),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OtherFactsAndFastFlightLeaveImpactIdle(Release),Passed
+EditMode,Qiefei.Tests.FlightCameraTests.OtherFactsAndFastFlightLeaveImpactIdle(Finish),Passed
+EditMode,"Qiefei.Tests.FlightCameraTests.SpeedControlsHorizontalFramingAndVisibleWidth(9.0f,-0.12f,0.0f)",Passed
+EditMode,"Qiefei.Tests.FlightCameraTests.SpeedControlsHorizontalFramingAndVisibleWidth(16.72f,0.0f,0.04f)",Passed
+EditMode,"Qiefei.Tests.FlightCameraTests.SpeedControlsHorizontalFramingAndVisibleWidth(24.44f,0.12f,0.08f)",Passed
+EditMode,Qiefei.Tests.FlightCameraTests.ThreeRestartsReproduceCameraPoseAndClearImpact,Passed
+EditMode,Qiefei.Tests.FlightCameraTests.TimeConstantAndPauseDependOnlyOnSimulationTime,Passed
+EditMode,Qiefei.Tests.FlightV2Tests.BroadsideLosesAtLeastThreeMetresInOneSecond,Passed
+EditMode,Qiefei.Tests.FlightV2Tests.EntryAndExitThresholdsRemainSeparate,Passed
+EditMode,Qiefei.Tests.FlightV2Tests.FasterAirTurnsBothSidesBackAndExplainsAngularChange(1),Passed
+EditMode,Qiefei.Tests.FlightV2Tests.FasterAirTurnsBothSidesBackAndExplainsAngularChange(-1),Passed
+EditMode,Qiefei.Tests.FlightV2Tests.GlideFollowsExistingVelocityAndStallRestoresGravity(-20),Passed
+EditMode,Qiefei.Tests.FlightV2Tests.GlideFollowsExistingVelocityAndStallRestoresGravity(0),Passed
+EditMode,Qiefei.Tests.FlightV2Tests.GlideFollowsExistingVelocityAndStallRestoresGravity(20),Passed
+EditMode,Qiefei.Tests.FlightV2Tests.ReleasePreservesInertiaAndOppositeKeysHaveOppositeTorque,Passed
+EditMode,Qiefei.Tests.FlightV2Tests.TwoControlsFromTheSameSeedAndLaunchReachDifferentFirstAnimals,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.DistantPeakSurvivesABackwardsCarry,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.IdenticalFlightsStopFarthestOnIceAndFinishOnce,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.InitialLockIgnoresTiltAndUnlockAllowsOppositeTurns,Passed
+EditMode,"Qiefei.Tests.PenguinRunTests.LaunchPointsFromClubToConfiguredPivot(0.18f,0.02f)",Passed
+EditMode,"Qiefei.Tests.PenguinRunTests.LaunchPointsFromClubToConfiguredPivot(0.33f,-0.06f)",Passed
+EditMode,Qiefei.Tests.PenguinRunTests.OverlappingActorsMustEachSeeSeparationBeforeRecapturing,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Elephant),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Giraffe),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Runner),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.RelayHasOneOwnerAndNoSecondLaunchLock(Penguin),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.ScoreKeepsExact115MetrePeakEvenWhenTheSameStepEndsAt110,Passed
+EditMode,Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(0),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(18),Passed
+EditMode,Qiefei.Tests.PenguinRunTests.SwingOutsideWindowMissesAndCanRestart(62),Passed
+EditMode,Qiefei.Tests.ProjectStructureTests.BuildValidationPreservesSavedSceneAndOpenScene,Passed
+EditMode,"Qiefei.Tests.ProjectStructureTests.OriginalSceneScriptResolves(""59f1d2b71f7d64849b03d46becc5ae31"",Qiefei.DemoGame)",Passed
+EditMode,"Qiefei.Tests.ProjectStructureTests.OriginalSceneScriptResolves(""39679e9ceb1b5b542bdcff95c101574a"",Qiefei.WindSound)",Passed
+EditMode,"Qiefei.Tests.ProjectStructureTests.OriginalSceneScriptResolves(""dee4a80d39bfe814aae31993b851e642"",Qiefei.CourseSurfaceStrip)",Passed
+EditMode,Qiefei.Tests.RecordedAudioTests.RecordingLibraryContainsEveryLoopCueAndBus,Passed
+EditMode,Qiefei.Tests.SceneCourseTests.ActualBoxOverridesFallbackAndRefreshFollowsSceneEdits,Passed
+EditMode,Qiefei.Tests.TuningCourseTests.ChangedAnimalReachesRuntimeAndBadRowsRejectWholeCandidate,Passed
+EditMode,Qiefei.Tests.TuningCourseTests.ParkedActorIsQueryableByItsRealLocationThenResets,Passed
+EditMode,Qiefei.Tests.TuningCourseTests.StaleOrInvalidDraftCannotReplacePublishedSettings,Passed
+EditMode,Qiefei.Tests.TuningCourseTests.WeightsAndIntervalsSurviveOutOfOrderQueries,Passed
+PlayMode,Qiefei.Tests.ActorPresentationTests.DenseRosterAndReusedHolderFollowCommittedSnapshots,Passed
+PlayMode,Qiefei.Tests.ActorPresentationTests.FlightWakeFollowsSnapshotTimeAndClearsBetweenFlights,Passed
+PlayMode,Qiefei.Tests.ActorTemplatePresentationTests.RenamedRigAndStaticBatterCanReplaceArtWithoutChangingTheRun,Passed
+PlayMode,Qiefei.Tests.FlightSceneTests.FlightReadsBothTiltDirectionsFromTheKeyboard,Passed
+PlayMode,Qiefei.Tests.FlightSceneTests.PausingDropsReleaseEdgesAndFreezesTheCommittedFrame,Passed
+PlayMode,Qiefei.Tests.FlightSceneTests.RetryRotatesSeedsAndPracticeCanReplayOneLayout,Passed
+PlayMode,Qiefei.Tests.FlightSceneTests.SceneStartsAndConsumesChargeMissRetry,Passed
+PlayMode,Qiefei.Tests.StandardPenguinTests.ImportedSkinPlaysSixPosesWithoutAModelSpecificDriver,Passed
+PlayMode,Qiefei.Tests.StandardPenguinTests.ThreeReceivingRigsFollowTheAnimatedGripWithoutMovingThePivot,Passed
