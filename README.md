@@ -4,6 +4,8 @@
 
 ## 角色模板与标准企鹅
 
+**换角色先看[角色模板规范与替换清单](docs/design/大飞企鹅-角色模板规范与替换清单.html)或[规范 Markdown](docs/design/actor-template-standard.md)。** 这里汇总六个角色的当前绑定、必需动作、可选挂点、换装与回退步骤，以及美术资源、控制脚本和测试入口。标准企鹅是额外的主角样例。
+
 打开[美术资产模板与换装审阅](docs/design/大飞企鹅-美术资产模板与换装审阅.html)或[同版 Markdown](docs/design/actor-template-review.md)，查看实机对照、骨骼和验证结果。单独分享[离线三维预览](docs/design/大飞企鹅-标准企鹅三维预览.html)也可逐帧检查六段动作与挂点。
 
 - **试用**　Unity 选择 **Qiefei → 项目导航 → 主角候选模板**，预览并绑定标准企鹅或原版企鹅，重新进入 Play。正式目录默认仍选原版企鹅。
@@ -23,7 +25,7 @@
 
 - [第一阶段审阅稿（单文件 HTML）](docs/design/大飞企鹅-第一阶段结构审阅.html) 与[同版 Markdown](docs/design/phase-1-structure.md) 列出可操作的工程入口、两个阶段的边界、回放证据和第二阶段逐步验收目标。
 - 第一阶段交付对应提交 `c4e2bed`。打开 Unity 菜单 **Qiefei → 项目导航**，可直接定位场景的九项飞行参数、风声组件、七个运行模块和六种角色。**Qiefei → Validate Demo** 可以检查场景与资产引用。
-- [试玩后的系统改版设计](docs/design/demo-systems-revision.md) 及其[离线 HTML](docs/design/大飞企鹅-试玩改版审阅稿.html) 保存滑翔、动画、随机赛道、音效与数据导入的详细目标。[协作约定](AGENTS.md) 记录第一阶段交付后等待项目负责人审阅的边界。
+- [试玩后的系统改版设计](docs/design/demo-systems-revision.md) 及其[离线 HTML](docs/design/大飞企鹅-试玩改版审阅稿.html) 保存滑翔、动画、随机赛道、音效与数据导入的详细目标。[协作约定](AGENTS.md) 记录当前阶段、模块边界和交付要求。
 
 ## Windows Demo
 
