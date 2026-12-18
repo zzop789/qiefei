@@ -21,13 +21,13 @@ namespace Qiefei.Tests
         {
             var result = new Replay();
             int remainder = 0, step = 0;
-            for (int frame = 0; frame < fps * 45 && run.Frame.Phase != RunPhase.Finished; frame++)
+            for (int frame = 0; frame < fps * 480 && run.Frame.Phase != RunPhase.Finished; frame++)
             {
                 remainder += 600 / fps;
                 while (remainder >= 12 && run.Frame.Phase != RunPhase.Finished)
                 {
                     remainder -= 12;
-                    // At 0.98 s the new release-first strike reaches all four types on seed 51.
+                    // The 0.98 s launch on seed 51 exercises the full long course including its widening gaps.
                     run.Step(0.02f, new RunInput { Pressed = step == 0, Released = step == 49 });
                     foreach (var fact in run.Events)
                     {
@@ -54,7 +54,7 @@ namespace Qiefei.Tests
             CollectionAssert.AreEquivalent(all, first.Caught);
             CollectionAssert.AreEquivalent(all, first.Released);
             Assert.That(first.Finishes, Is.EqualTo(1));
-            Assert.That(first.Distance, Is.GreaterThan(100f));
+            Assert.That(first.Distance, Is.GreaterThan(8000f));
             run.Reset();
             Assert.That(run.Frame.Distance, Is.Zero);
             Assert.That(run.Frame.HolderIndex, Is.EqualTo(-1));

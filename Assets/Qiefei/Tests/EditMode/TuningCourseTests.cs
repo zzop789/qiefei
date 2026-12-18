@@ -19,8 +19,10 @@ namespace Qiefei.Tests
             for (int i=0; i<10000; i++)
             {
                 var a=course.SpawnAt(i);
-                // At 250 km the float spacing is 1/64 metre. Test the authored bounds with rounding room.
-                Assert.That(a.X-last, Is.InRange(i==0 ? 15.98f : 18.98f, i==0 ? 21.02f : 31.02f));
+                // Ten thousand spawns now span over 2,000 km. Allow one single-precision step there.
+                tuning.Course.GapAt(last, out float low, out float high);
+                if (i == 0) { low = tuning.Course.FirstMin; high = tuning.Course.FirstMax; }
+                Assert.That(a.X-last, Is.InRange(low-.26f, high+.26f));
                 last=a.X;
                 Assert.AreEqual(a,other.SpawnAt(i));
                 counts[(int)a.Kind-1]++;
@@ -32,6 +34,34 @@ namespace Qiefei.Tests
                 double p=tuning.Animals[i].Weight/100.0;
                 Assert.That(Math.Abs(counts[i]/10000.0-p), Is.LessThan(4*Math.Sqrt(p*(1-p)/10000)));
             }
+        }
+
+        // Check each landmark separately from the production RNG. The ramp changes placement only.
+        [TestCase(0f, 33f, 55f)]
+        [TestCase(8000f, 33f, 55f)]
+        [TestCase(9500f, 132f, 154f)]
+        [TestCase(11000f, 231f, 253f)]
+        [TestCase(50000f, 231f, 253f)]
+        public void CourseEnvelopeClampsAtBothEndsAndCanBeDisabled(float x, float a, float b)
+        {
+            var c = new CourseSettings();
+            c.GapAt(x, out float low, out float high);
+            Assert.That(low, Is.EqualTo(a).Within(.001));
+            Assert.That(high, Is.EqualTo(b).Within(.001));
+            c.GapBias = 0f;
+            c.GapAt(x, out low, out high);
+            Assert.AreEqual(c.GapMin, low);
+            Assert.AreEqual(c.GapMax, high);
+        }
+
+        [TestCase("GapBias,0.9", "GapBias,1")]
+        [TestCase("GapEndKm,11", "GapEndKm,8")]
+        [TestCase("Elephant,LaunchSpeed,137", "Elephant,LaunchSpeed,181")]
+        public void UnplayableDistanceRampAndReleaseAreRejected(string original, string replacement)
+        {
+            string csv = TuningSheet.Format(new RoundTuning());
+            Assert.That(csv, Does.Contain(original));
+            Assert.Throws<FormatException>(() => TuningSheet.Parse(csv.Replace(original, replacement)));
         }
 
         [Test]
@@ -67,11 +97,11 @@ namespace Qiefei.Tests
         public void ChangedAnimalReachesRuntimeAndBadRowsRejectWholeCandidate()
         {
             var src=TuningSheet.Format(new RoundTuning());
-            var edited=src.Replace("Elephant,LaunchDegrees,44","Elephant,LaunchDegrees,35");
+            var edited=src.Replace("Elephant,LaunchDegrees,37","Elephant,LaunchDegrees,35");
             var parsed=TuningSheet.Parse(edited);
             Assert.AreEqual(35,new ArcticCourse(5,parsed).Profile(AnimalKind.Elephant).LaunchDegrees);
             Assert.AreNotEqual(TuningSheet.Hash(new RoundTuning()),TuningSheet.Hash(parsed));
-            Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,GapMin,19","Default,GapMin,60")));
+            Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,GapMin,33","Default,GapMin,260")));
             Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,Gravity,9.81","Default,Gravity,NaN")));
             var rows=edited.Split('\n');
             Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited+rows[1]+"\n"));
@@ -81,4 +111,3 @@ namespace Qiefei.Tests
         }
     }
 }
-

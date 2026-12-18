@@ -26,7 +26,8 @@ namespace Qiefei.Tests
                 Assert.That(root.GetComponentsInChildren<LineRenderer>().Length, Is.EqualTo(8));
                 Assert.That(core.sharedMaterial.shader.isSupported, Is.True);
 
-                var frame = new RunFrame { Phase = RunPhase.Flight, Vx = 24.44f, Y = 4, HolderIndex = -1 };
+                // Cruise-scale motion must consume the authored trail history at real game speed.
+                var frame = new RunFrame { Phase = RunPhase.Flight, Vx = 95f, Y = 4, HolderIndex = -1 };
                 for (int tick = 0; tick <= 40; tick++)
                 {
                     frame.Time = frame.PhaseTime = tick * .02f;
@@ -36,7 +37,7 @@ namespace Qiefei.Tests
                 }
                 Assert.That(ring.enabled, Is.True);
                 Assert.That(core.positionCount, Is.EqualTo(8));
-                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * .13f).Within(.001f));
+                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * tuning.FlightWake.TrailSeconds).Within(.001f));
                 Assert.That(glow.widthMultiplier, Is.EqualTo(core.widthMultiplier * 4f).Within(.0001f));
                 Vector3 pausedVertex = ring.GetPosition(0);
                 yield return null;
@@ -53,6 +54,11 @@ namespace Qiefei.Tests
                 Vector3 previousModel = model.position;
                 Vector3 previousCamera = Camera.main.transform.position;
                 stage.OnRunFact(frame, new RunEvent(EventKind.Hit));
+                stage.Present(frame);
+                Assert.That(Camera.main.transform.position, Is.EqualTo(previousCamera));
+                Assert.That(model.position, Is.EqualTo(previousModel));
+                // Optional character recoil must remain isolated from the lens and the rules pivot.
+                tuning.FlightCamera.ImpactScale = .18f;
                 stage.Present(frame);
                 Assert.That(Camera.main.transform.position, Is.EqualTo(previousCamera));
                 Assert.That((model.position - previousModel).sqrMagnitude, Is.GreaterThan(0f));

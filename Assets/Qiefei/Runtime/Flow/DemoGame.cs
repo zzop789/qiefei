@@ -33,6 +33,7 @@ namespace Qiefei
         readonly KeyboardRunInput keyboard = new KeyboardRunInput();
         RunFlow round;
         BestDistanceStore record;
+        RecentRounds recent;
         ArcticStage stage;
         FlightHud hud;
         WindSound sound;
@@ -66,12 +67,16 @@ namespace Qiefei
             round = new RunFlow(course, activeFlight);
             round.StartingRound += BeginLayout;
             record = new BestDistanceStore(!proofMode);
+            // Session-only in the editor. Automated playback never enters the player's window.
+            if (!proofMode) recent = new RecentRounds(!Application.isEditor);
 
             stage = gameObject.AddComponent<ArcticStage>();
             stage.Initialize(course, activeFlight);
             stage.BeginCameraRound(activeZoom);
             Fact += stage.OnRunFact;
             hud = gameObject.AddComponent<FlightHud>();
+            hud.Forecast = stage.Forecast;
+            PublishRecent();
             hud.SeedModeChanged += ToggleSeed;
             hud.SetCourse(Seed, lockSeed);
 
@@ -103,13 +108,15 @@ namespace Qiefei
             course.BeginRound(new ArcticCourse(Seed, profile));
             activeZoom = profile.Camera;
             if (stage != null) stage.BeginCameraRound(activeZoom);
-            sound.ApplyTuning(profile.Gains);
+            // Normalize the legacy wind curve once per trial so a fast cruise does not pin the bus.
+            sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed);
             if (hud != null) hud.SetCourse(Seed, lockSeed);
         }
 
         void ToggleSeed()
         {
             lockSeed = !lockSeed;
+            if (round.Paused) recent?.ExcludeAttempt();
             if (lockSeed) practiceSeed = Seed;
             else practiceDraft = null;
             hud.SetCourse(Seed, lockSeed);
@@ -135,6 +142,14 @@ namespace Qiefei
             sound.Present(frame, round.Events, dt, false);
             foreach (var fact in round.Events) Fact?.Invoke(frame, fact);
             if (practiceDraft == null) record.RecordFinish(round.Previous, frame);
+            if (recent != null && recent.Observe(round.Previous, frame, !lockSeed && practiceDraft == null))
+                PublishRecent();
+        }
+
+        // No access to persistence from the HUD. The view receives a summary only at load or settlement.
+        void PublishRecent()
+        {
+            if (recent != null) hud.SetRecent(recent.Count, recent.MedianMetres, recent.MedianSeconds);
         }
 
         private void LateUpdate()

@@ -14,11 +14,39 @@ namespace Qiefei
     public sealed class PlayerProof : MonoBehaviour
     {
         private DemoGame game;
+        private Camera filmCamera;
         private string directory;
         private readonly List<string> facts = new List<string>();
         private readonly HashSet<AnimalKind> animals = new HashSet<AnimalKind>();
         private readonly HashSet<string> captures = new HashSet<string>();
         private Keyboard keys;
+        private ProofSoundtrack soundtrack;
+        private int filmFrames;
+
+        // Keep the normal proof lightweight. Only an explicit recording writes per-frame media.
+        bool StartRecording()
+        {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-qiefei-record") < 0) return true;
+            try { soundtrack = new ProofSoundtrack(directory); return true; }
+            catch (Exception e) { Fail("Audio capture could not start: " + e.Message); return false; }
+        }
+
+        void CaptureMedia()
+        {
+            if (soundtrack != null && !soundtrack.Capture())
+            {
+                Fail("Unity did not render audio for frame " + filmFrames);
+                return;
+            }
+            SaveFrame($"frame-{filmFrames:00000}");
+            filmFrames++;
+        }
+
+        void EndRecording()
+        {
+            soundtrack?.Dispose();
+            soundtrack = null;
+        }
         public Keyboard Device => keys;
         private readonly List<string> steps = new List<string>(1100);
         private readonly List<string> cameraFrames = new List<string>(1100);
@@ -37,6 +65,10 @@ namespace Qiefei
         public void Begin(DemoGame host, string folder)
         {
             game = host;
+            filmCamera = Camera.main;
+            // The replay clock is fixed at 50 Hz. Remove display throttling only in proof builds' runs.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
             directory = folder;
             Directory.CreateDirectory(folder);
             game.Fact += Record;
@@ -44,6 +76,16 @@ namespace Qiefei
             // A letter typed into a different foreground app must not steer the replay.
             keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-qiefei-optics") >= 0)
+            {
+                StartCoroutine(Optics());
+                return;
+            }
+            if (Array.IndexOf(args, "-qiefei-cruise") >= 0)
+            {
+                StartCoroutine(Cruise());
+                return;
+            }
             if (Array.IndexOf(args, "-qiefei-film") >= 0)
             {
                 if (game.Seed != 13) { Fail("The film expects -qiefei-seed 13."); return; }
@@ -66,6 +108,7 @@ namespace Qiefei
 
         private void OnDestroy()
         {
+            EndRecording();
             if (game != null) game.Fact -= Record;
             if (keys != null && keys.added) InputSystem.RemoveDevice(keys);
         }
@@ -78,7 +121,7 @@ namespace Qiefei
             {
                 steps.Clear();
                 cameraFrames.Clear();
-                cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y");
+                cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y,fieldOfView,focusDistance,horizonNear,horizonFar,ceiling,pivotX,pivotScale,ridgeScale,iceScale");
                 File.WriteAllText(Path.Combine(directory, "course.txt"), $"seed={game.Seed}\ngenerator={ArcticCourse.GeneratorVersion}\nconfig={game.Revision}\n");
                 steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance,attack,inputAlpha,alignmentAlpha,dampingAlpha,drag,area,gravityFree,charge,returning,swingDelay,swing,exitSpeed,exitDegrees,phaseTime,time");
                 nonNeutralTiltSteps = chargedTicks = 0;
@@ -94,8 +137,17 @@ namespace Qiefei
         public void RecordView(RunFrame frame, FlightCameraPose pose)
         {
             if (cameraFrames.Count == 0 || frame.Phase == RunPhase.Ready) return;
+            // Query the actual Unity camera, including the applied projection. Distinct depth markers
+            // prove the dolly effect while both ground samples and the height limit remain stationary.
+            Vector3 Project(float y, float z) => filmCamera.WorldToViewportPoint(new Vector3(frame.X, y, z));
+            float height = pose.HalfHeight * 2f;
+            var anchor = Project(0, DollyLens.FlightPlaneZ);
+            float top = Project(pose.CenterY + .4f * pose.HalfHeight, DollyLens.FlightPlaneZ).y;
+            float ice = Project(0, -6.5f).y, ridge = Project(0, 21f).y;
+            float subject = (Project(height, DollyLens.FlightPlaneZ).y - anchor.y);
+            float farScale = Project(height, 21f).y - ridge, nearScale = Project(height, -6.5f).y - ice;
             cameraFrames.Add(FormattableString.Invariant(
-                $"{frame.Time:R},{frame.Phase},{pose.CenterX:R},{pose.CenterY:R},{pose.HalfHeight:R},{pose.ZoomFraction:R},{pose.SpeedChange:R},{frame.X:R},{frame.Y:R}"));
+                $"{frame.Time:R},{frame.Phase},{pose.CenterX:R},{pose.CenterY:R},{pose.HalfHeight:R},{pose.ZoomFraction:R},{pose.SpeedChange:R},{frame.X:R},{frame.Y:R},{filmCamera.fieldOfView:R},{DollyLens.FlightPlaneZ - filmCamera.transform.position.z:R},{ice:R},{ridge:R},{top:R},{anchor.x:R},{subject:R},{farScale:R},{nearScale:R}"));
         }
 
         void SaveEvidence()
@@ -155,8 +207,9 @@ namespace Qiefei
                 }
             }
             finally { InputSystem.onBeforeUpdate -= InputForNextStep; }
-            AnimalKind expected = tap ? AnimalKind.Runner : AnimalKind.Elephant;
-            if (!hit || chargedTicks != 52 || game.Frame.HolderKind != expected || game.Frame.HolderIndex != (tap ? 2 : 1) ||
+            // The same seed and key edges reach farther anchors in the kilometre course.
+            AnimalKind expected = tap ? AnimalKind.Elephant : AnimalKind.Runner;
+            if (!hit || chargedTicks != 52 || game.Frame.HolderKind != expected || game.Frame.HolderIndex != (tap ? 7 : 3) ||
                 (tap ? nonNeutralTiltSteps != 4 : nonNeutralTiltSteps <= 4))
             {
                 Fail("Incorrect first catch or D key duration for aim trial: " + game.Frame.HolderKind + " tiltSteps=" + nonNeutralTiltSteps);
@@ -172,12 +225,118 @@ namespace Qiefei
             Application.Quit(0);
         }
 
+        // Diagnostic only: stop a real shot once, then rephotograph the identical stage at two
+        // focal lengths. The two final camera rows are calibration views, not gameplay samples.
+        IEnumerator Optics()
+        {
+            Time.captureFramerate = 50;
+            yield return null;
+            Keys(Key.Space);
+            for (int i = 0; i < 120 && steps.Count - 1 < 51; i++) yield return null;
+            Keys();
+            for (int i = 0; i < 200 && game.Frame.X < 46; i++) yield return null;
+            var frozen = game.Frame;
+            if (!hit || chargedTicks != 52 || frozen.Phase != RunPhase.Flight)
+            { Fail("Lens comparison requires a real launch."); yield break; }
+            game.enabled = false;
+            game.GetComponent<FlightHud>().enabled = false;
+            var stage = game.GetComponent<ArcticStage>();
+            foreach (float response in new[] { 0f, .83f })
+            {
+                // Use a flat response over the flight speed and let the normal filter settle.
+                var profile = new CameraZoomTuning();
+                for (int n = 1; n < profile.Speed.Length; n++) profile.Speed[n].Response = response;
+                foreach (var p in profile.Acceleration) p.Response = 0;
+                stage.BeginCameraRound(profile);
+                var warm = frozen;
+                warm.Time -= 4;
+                stage.ObserveCamera(warm);
+                stage.Present(frozen);
+                RecordView(frozen, stage.CameraPose);
+                yield return Capture(response == 0 ? "long-lens" : "wide-lens");
+                if (failed) yield break;
+            }
+            facts.Add(FormattableString.Invariant($"PASS optics fixedX={frozen.X:F3} fixedY={frozen.Y:F3}"));
+            SaveEvidence();
+            Application.Quit(0);
+        }
+
+        // Flow: hold for 52 ticks and make alternating 0.20 s corrections after each free release.
+        // This is a reproducible input policy, never an auto-steering option during normal play.
+        IEnumerator Cruise()
+        {
+            Time.captureFramerate = 50;
+            yield return null;
+            if (!StartRecording()) yield break;
+            var endOfFrame = new WaitForEndOfFrame();
+            int handoffs = 0;
+            void Count(RunFrame _, RunEvent e)
+            {
+                if (e.Kind == EventKind.Catch) handoffs++;
+            }
+            void InputForNextStep()
+            {
+                if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
+                var f = game.Frame;
+                if (f.Phase == RunPhase.Ready || f.Phase == RunPhase.Charging && steps.Count - 1 < 52)
+                    Keys(Key.Space);
+                else if (f.Phase == RunPhase.Flight && f.LockRemaining <= 0 &&
+                    f.PhaseTime > .48f && f.PhaseTime < .68f)
+                    Keys((handoffs & 1) == 0 ? Key.D : Key.A);
+                else Keys();
+            }
+            game.Fact += Count;
+            InputSystem.onBeforeUpdate += InputForNextStep;
+            int nextKm = 1;
+            try
+            {
+                for (int i = 0; i < 30000 && !finished && game.Frame.Phase != RunPhase.Miss; i++)
+                {
+                    if (soundtrack != null)
+                    {
+                        yield return endOfFrame;
+                        CaptureMedia();
+                        if (failed) yield break;
+                    }
+                    else if (game.Frame.Distance >= nextKm * 1000)
+                    {
+                        if (nextKm == 1 || nextKm % 5 == 0) yield return Capture("km-" + nextKm);
+                        nextKm++;
+                        if (failed) yield break;
+                    }
+                    else yield return null;
+                }
+                // Include the result and the finish sound in a complete review recording.
+                for (int j = 0; j < 72 && soundtrack != null && finished; j++)
+                {
+                    yield return endOfFrame;
+                    CaptureMedia();
+                    if (failed) yield break;
+                }
+            }
+            finally
+            {
+                EndRecording();
+                InputSystem.onBeforeUpdate -= InputForNextStep;
+                game.Fact -= Count;
+            }
+            if (!finished || !hit || chargedTicks != 52 || nonNeutralTiltSteps == 0 || handoffs == 0)
+            { Fail("Long run did not reach a natural finish with steering and relays."); yield break; }
+            yield return Capture("finish");
+            if (failed) yield break;
+            facts.Add(FormattableString.Invariant(
+                $"PASS cruise ticks={steps.Count - 1} distance={game.Frame.Distance:F2} catches={handoffs} tiltSteps={nonNeutralTiltSteps}"));
+            SaveEvidence();
+            Application.Quit(0);
+        }
+
         // Optional 50 fps review sequence. Wait through a rebound, release at the second peak,
-        // then dive for the elephant and let the relay throw the bird back into flight.
+        // then dive for the runner and let the relay throw the bird back into flight.
         IEnumerator Film()
         {
             Time.captureFramerate = 50;
             yield return null;
+            if (!StartRecording()) yield break;
             int i = 0;
             void Next()
             {
@@ -197,13 +356,14 @@ namespace Qiefei
                 for (; i < 530; i++)
                 {
                     yield return end;
-                    SaveFrame($"frame-{i:0000}");
+                    if (soundtrack != null) CaptureMedia();
+                    else SaveFrame($"frame-{i:0000}");
                     if (failed) yield break;
                 }
             }
-            finally { InputSystem.onBeforeUpdate -= Next; }
-            if (!hit || chargedTicks != 148 || !animals.Contains(AnimalKind.Elephant) || game.Frame.HolderIndex >= 0)
-            { Fail("Expected an elephant catch and release in the film."); yield break; }
+            finally { InputSystem.onBeforeUpdate -= Next; EndRecording(); }
+            if (!hit || chargedTicks != 148 || !animals.Contains(AnimalKind.Runner) || game.Frame.HolderIndex >= 0)
+            { Fail("Expected a runner catch and release in the film."); yield break; }
             facts.Add($"PASS film frames={i} fps=50");
             SaveEvidence();
             Debug.Log("QIEFEI_PLAYER_FILM_PASSED");
@@ -277,7 +437,8 @@ namespace Qiefei
             Keys();
             bool pauseChecked = false;
             var soundLayers = game.GetComponents<AudioSource>();
-            for (int n = 0; n < 4200; n++)
+            // A timeout fails the proof without changing the physical stopping condition.
+            for (int n = 0; n < 30000; n++)
             {
                 var frame = game.Frame;
                 foreach (var source in soundLayers)

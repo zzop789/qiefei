@@ -8,13 +8,13 @@ namespace Qiefei
     {
         public const float MaxHistorySeconds = 3f;
 
-        [InspectorName("满格空速（米/秒）"), Range(.1f, 100f)]
-        [Tooltip("拖尾、尾流环与横向前瞻的满格速度。镜头缩放单独使用数值表的 Camera 点位。")]
-        public float FullSpeed = 34f;
+        [InspectorName("满格空速（米/秒）"), Range(.1f, 180f)]
+        [Tooltip("拖尾和尾流环的满格速度。镜头缩放单独使用数值表的 Camera 点位。")]
+        public float FullSpeed = 115f;
 
         [Header("滑翔拖尾")]
         [InspectorName("拖尾历史（秒）"), Range(.02f, 1f)]
-        public float TrailSeconds = .13f;
+        public float TrailSeconds = .09f;
         [InspectorName("核心基础宽度（米）"), Range(.005f, .3f)]
         [Tooltip("满格空速下，线头宽度为基础宽度的 1.5 倍。")]
         public float CoreWidth = .064f;
@@ -35,7 +35,7 @@ namespace Qiefei
         [InspectorName("循环周期（秒）"), Range(.1f, 4f)]
         public float RingPeriod = 1.1f;
 
-        public float EffectiveFullSpeed => Bounded(FullSpeed, .1f, 100f, 34f);
+        public float EffectiveFullSpeed => Bounded(FullSpeed, .1f, 180f, 115f);
 
         // Range handles the Inspector. Render a bounded copy so preview and undo never edit the asset.
         public readonly struct Values
@@ -46,7 +46,7 @@ namespace Qiefei
             public Values(FlightWakeSettings source)
             {
                 FullSpeed = source.EffectiveFullSpeed;
-                TrailSeconds = Bounded(source.TrailSeconds, .02f, 1f, .13f);
+                TrailSeconds = Bounded(source.TrailSeconds, .02f, 1f, .09f);
                 CoreWidth = Bounded(source.CoreWidth, .005f, .3f, .064f);
                 GlowWidthMultiplier = Bounded(source.GlowWidthMultiplier, 1f, 8f, 4f);
                 GlowAlpha = Bounded(source.GlowAlpha, 0f, 1f, .37f);

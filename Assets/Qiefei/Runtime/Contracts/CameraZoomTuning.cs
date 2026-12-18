@@ -6,15 +6,16 @@ namespace Qiefei
     [Serializable]
     public sealed class CameraZoomTuning
     {
-        public float AccelerationSeconds = .12f, ExpandSeconds = .115f, ContractSeconds = .21f;
-        // Input is m/s or signed m/s². Response is a fraction of the art director's widening limit.
+        // Expand and contract times describe 50% travel for the damped lens, in seconds.
+        public float AccelerationSeconds = .13f, ExpandSeconds = .15f, ContractSeconds = .22f;
+        // Inputs are m/s or signed m/s². Responses share the maximum focal length reduction.
         public ZoomPoint[] Speed = {
-            new ZoomPoint(0, 0), new ZoomPoint(10, .14f), new ZoomPoint(20, .42f),
-            new ZoomPoint(30, .67f), new ZoomPoint(40, .84f)
+            new ZoomPoint(0, 0), new ZoomPoint(35, .12f), new ZoomPoint(70, .44f),
+            new ZoomPoint(100, .74f), new ZoomPoint(132, .86f)
         };
         public ZoomPoint[] Acceleration = {
-            new ZoomPoint(-200, -.45f), new ZoomPoint(-32, -.16f), new ZoomPoint(-5, -.028f),
-            new ZoomPoint(0, 0), new ZoomPoint(5, .075f), new ZoomPoint(32, .25f), new ZoomPoint(200, .48f)
+            new ZoomPoint(-450, -.42f), new ZoomPoint(-65, -.115f), new ZoomPoint(-9, -.018f),
+            new ZoomPoint(0, 0), new ZoomPoint(9, .04f), new ZoomPoint(65, .215f), new ZoomPoint(450, .5f)
         };
     }
 

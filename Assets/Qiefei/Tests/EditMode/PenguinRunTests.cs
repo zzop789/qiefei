@@ -230,7 +230,8 @@ namespace Qiefei.Tests
             {
                 var run = new PenguinRun(new Course { Surface = surface }, new FlightSettings());
                 int launches = 0, finishes = 0;
-                for (int i = 0; i < 1500; i++)
+                // A full-speed launch on friction-only ice may slide for more than thirty seconds.
+                for (int i = 0; i < 4500; i++)
                 {
                     run.Step(Dt, Input(i, 52));
                     if (Has(run, EventKind.Hit)) launches++;

@@ -34,7 +34,8 @@ namespace Qiefei
         // The model rotates around the rule pivot while the coat absorbs impact independently.
         internal void Present(RunFrame f, Vector2 impactOffset, FlightWakeSettings wakeSettings)
         {
-            hero.localPosition=V(f.X,f.Y,-.38f);
+            // The dolly holds this real pivot at the same scale for every focal length.
+            hero.localPosition=V(f.X,f.Y,DollyLens.FlightPlaneZ);
             hero.localRotation=Quaternion.Euler(0,0,f.Angle*Mathf.Rad2Deg);
             // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
             coat.localPosition=motion.Template.offset - motion.BodyOffset + V(-settings.PivotForward,-settings.PivotUp)

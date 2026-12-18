@@ -78,8 +78,10 @@ namespace Qiefei
             bool ice=kind==SurfaceKind.Ice, soft=kind==SurfaceKind.Powder;
             int top=ice?0x9dd7da:soft?0xffeee0:0xe4eeea;
             int edge=ice?0x72bdc8:soft?0xd7c7ba:0xb8d6d8;
-            int wall=ice?0x548fa6:soft?0xb7aeb1:0x87b2c3;
-            int facet=ice?0x79b4c3:soft?0xcac1bf:0xa4c8cf;
+            // At 100 m/s two-metre repeated teeth advance a whole period per physics step.
+            // Keep surface cues at the lip, with broad low-contrast irregular facets underneath.
+            int wall=ice?0x659eb1:soft?0x779fab:0x6fa2b2;
+            int facet=ice?0x7eafbd:soft?0x90b1b8:0x83b1bf;
             for(int k=0;k<6;k++)
             {
                 float x=k*2f, xn=x+2;
@@ -88,13 +90,11 @@ namespace Qiefei
                 Vector3 a=V(x,.025f,3.8f), b=V(xn,.025f,3.8f);
                 Vector3 c=V(xn,.002f,-.62f), d=V(x,.002f,-.62f);
                 Vector3 e=V(x,lip0,-2.15f),f=V(xn,lip1,-2.15f);
-                // The camera keeps the same rule ceiling as it widens. Extend the shelf below the lowest view.
+                // Extend the opaque shelf below the lowest supported game plane.
                 Vector3 g=V(x,-9f,-2.4f),h=V(xn,-9f,-2.4f);
                 Surface(m,a,b,c,d,top);
                 Surface(m,d,c,f,e,edge);
                 m.Quad(e,f,h,g,wall,Front);
-                m.Face(e+V(0,0,-.012f),f+V(0,0,-.012f),
-                    V(x+.25f+(k%3)*.32f,-1.35f-(k%2)*.67f,-2.46f),facet,Front);
                 float pos=x+.40f+((k+pattern)%3)*.26f;
                 if (ice)
                 {
@@ -108,23 +108,27 @@ namespace Qiefei
                     m.Stone(V(pos+.40f,-.16f,-1.65f),V(.22f,.045f,.11f),top,0,7,3);
                 }
             }
-            // When the lens opens the lower shelf enters view. Irregular, world-locked seams
-            // reveal the ground speed even on a long stretch without a visible relay.
-            int depth = ice ? 0x437e98 : soft ? 0xa49ca6 : 0x729eb2;
-            int seam = ice ? 0x609fb1 : soft ? 0xbcb0b3 : 0x90bccb;
-            for (int k = 0; k < 3; k++)
-            {
-                float x = 4f * k;
-                float a = k == 0 ? -2.84f : k == 1 ? -2.08f - pattern * .61f : -3.15f + pattern * .84f;
-                float b = k == 2 ? -2.84f : k == 0 ? -2.08f - pattern * .61f : -3.15f + pattern * .84f;
-                Vector3 left = V(x, a, -2.48f), right = V(x + 4, b, -2.48f);
-                m.Quad(left, right, V(x + 4, -9, -2.48f), V(x, -9, -2.48f), depth, Front);
-                m.Face(left, right, V(x + .8f + pattern * 1.3f, -4.25f - k * .43f, -2.52f), wall, Front);
-                float middle = x + .46f * (k + pattern);
-                m.Face(V(middle, -1.71f, -2.55f), V(middle + 1.38f, -1.90f, -2.55f),
-                    V(middle + 1.92f, -1.88f, -2.55f), seam, Front);
-            }
-            // Low crystals and clumps stop behind the collision plane or below the near lip.
+            // World-locked ice seams remain visible on long stretches between relay points.
+            int depth = ice ? 0x50899e : soft ? 0x638b98 : 0x5b8da0;
+            int seam = ice ? 0x669db1 : soft ? 0x7199a7 : 0x6897a7;
+            float fold = 3.2f + pattern * 1.25f;
+            float lip = -1.32f - .19f * ((pattern + 2) % 4);
+            m.Face(V(0,-.37f,-2.43f), V(fold,-.36f,-2.43f),
+                V(fold * .72f, lip,-2.47f), facet, Front);
+            m.Face(V(fold,-.36f,-2.44f), V(12,-.37f,-2.44f),
+                V(9.1f - pattern * .73f,-1.42f,-2.46f), seam, Front);
+            m.Face(V(0,-.64f,-2.48f), V(fold + 1.4f,-1.22f,-2.48f), V(12,-1.53f,-2.48f), depth, Front);
+            m.Face(V(1.1f,-.48f,-2.49f), V(3.5f + pattern,-.51f,-2.49f),
+                V(fold,-.57f,-2.49f), facet, Front);
+            // Sparse foreground ice moves faster than the shelf during a dolly, without crossing
+            // the horizon or hiding a relay. Keep strokes long enough to avoid high-speed flicker.
+            float ledge = -1.16f - .10f * ((3 * pattern) % 5);
+            m.Quad(V(0, -1.46f, -6.5f), V(6, ledge, -6.5f), V(6, -5, -6.5f), V(0, -5, -6.5f), depth, Front);
+            m.Quad(V(6, ledge, -6.5f), V(12, -1.46f, -6.5f), V(12, -5, -6.5f), V(6, -5, -6.5f), depth, Front);
+            m.Face(V(.5f, -1.51f, -6.55f), V(6, ledge - .02f, -6.55f), V(3.3f, -1.69f, -6.55f), seam, Front);
+            m.Face(V(6, ledge - .04f, -6.55f), V(11.4f, -1.56f, -6.55f), V(8, -3.9f, -6.55f), wall, Front);
+            // The edge colour identifies the surface. Break up the repeated crystal silhouette.
+            if (pattern == 1 || pattern == 3) return;
             if(ice)
             {
                 Crystal(m,V(9.2f,0,2.22f),.63f,0x88c7ce);

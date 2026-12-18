@@ -9,15 +9,17 @@ namespace Qiefei
     // Flow: DemoGame -> interpolated RunFrame -> painted 3D stage. No transform feeds the simulation.
     public sealed class ArcticStage : MonoBehaviour
     {
-        const int TerrainSlots=15, RidgeSlots=7;
+        // Keep enough overlapping tiles for the widest supported view and the receding depth layers.
+        const int TerrainSlots=23, RidgeSlots=9, ShelfPatterns=5;
         readonly Dictionary<string,Mesh> meshes = new Dictionary<string,Mesh>();
         readonly Transform[] terrain=new Transform[TerrainSlots], markers=new Transform[TerrainSlots];
         readonly Transform[] backRidges=new Transform[RidgeSlots], nearRidges=new Transform[RidgeSlots];
-        readonly Mesh[,] groundMeshes=new Mesh[3,2];
+        readonly Mesh[,] groundMeshes=new Mesh[3,ShelfPatterns];
         RelayActorPool relayActors;
         HeroPenguinVisual hero;
         SnowBatterVisual batter;
-        Transform decor, clouds, sun, sky;
+        readonly Transform[] clouds=new Transform[RidgeSlots];
+        Transform decor, sun, sky;
         Material skyMaterial;
         Texture2D skyGradient;
         ArcticPalette palette;
@@ -28,6 +30,7 @@ namespace Qiefei
         FlightCameraMotion cameraMotion;
         public Vector2 ScoreOffsetPixels { get; private set; }
         public FlightCameraPose CameraPose { get; private set; }
+        public RelayForecast Forecast { get; } = new RelayForecast();
         public Vector2 BatterScreenPoint { get; private set; }
         public float PenguinScreenX { get; private set; }
 
@@ -46,15 +49,15 @@ namespace Qiefei
             SetLightingAndCamera();
             MakeSky();
             sun=Part(decor,"Midnight sun",ArcticLandscape.Sun);
-            clouds=Part(decor,"Ribbon clouds",ArcticLandscape.Clouds);
             for (int i=0;i<RidgeSlots;i++)
             {
+                clouds[i]=Part(decor,"Ribbon clouds",ArcticLandscape.Clouds);
                 int pattern=i%2;
                 backRidges[i]=Part(decor,"Distant peaks "+pattern,m=>ArcticLandscape.Mountains(m,true,pattern));
                 nearRidges[i]=Part(decor,"Glacier spurs "+pattern,m=>ArcticLandscape.Mountains(m,false,pattern));
             }
             for(int k=0;k<3;k++)
-            for(int p=0;p<2;p++)
+            for(int p=0;p<ShelfPatterns;p++)
             {
                 var kind=(SurfaceKind)k;
                 int pattern=p;
@@ -75,28 +78,29 @@ namespace Qiefei
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
         public void BeginCameraRound(CameraZoomTuning profile) => cameraMotion.BeginRound(profile);
         public void ObserveCamera(RunFrame committed) =>
-            cameraMotion.Observe(committed, presentation.FlightCamera, presentation.FlightWake.EffectiveFullSpeed);
+            cameraMotion.Observe(committed);
 
         // Camera framing, landscape coverage and projected HUD displacement use the same pose.
         public void Present(RunFrame f)
         {
             if (palette==null) return;
             var wakeSettings = presentation.FlightWake;
-            var pose = cameraMotion.Sample(f, film.aspect, presentation.FlightCamera, wakeSettings.EffectiveFullSpeed);
+            var pose = cameraMotion.Sample(f, film.aspect, presentation.FlightCamera);
             CameraPose = pose;
-            film.orthographicSize = pose.HalfHeight;
-            float halfWidth = pose.HalfHeight * film.aspect;
-            film.transform.SetPositionAndRotation(V(pose.CenterX,pose.CenterY,-25),Quaternion.identity);
+            // The pivot plane stays invariant. The scenery behind and in front of it gets true parallax.
+            pose.Lens.Apply(film);
             // Jump: FlightHud anchors the meter above the batter regardless of zoom or screen aspect.
             Vector3 anchor = film.WorldToScreenPoint(batter.MeterAnchor);
             BatterScreenPoint = new Vector2(anchor.x, Screen.height - anchor.y);
-            PenguinScreenX = film.WorldToScreenPoint(V(f.X, f.Y)).x;
-            PositionLandscape(pose.CenterX,halfWidth,pose.CenterY,pose.HalfHeight);
+            PenguinScreenX = film.WorldToScreenPoint(V(f.X, f.Y, DollyLens.FlightPlaneZ)).x;
+            PositionLandscape(pose.Lens);
             hero.Present(f, pose.ImpactOffset, wakeSettings);
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
             ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;
             batter.Present(f);
-            relayActors.Present(f, pose.CenterX, halfWidth, hero.ReceiverTarget(f));
+            relayActors.Present(f, pose.CenterX, pose.Lens.HalfWidth * pose.Lens.ScaleAt(1.5f), hero.ReceiverTarget(f));
+            // The preview consumes this same interpolated clock, including moving animal anchors.
+            Forecast.Sample(course, f, presentation.FlightCamera.ShowForecast);
             palette.Upload();
         }
 
@@ -110,7 +114,9 @@ namespace Qiefei
                 film.transform.SetParent(decor,false);
                 film.gameObject.AddComponent<AudioListener>();
             }
-            film.orthographic=true; film.orthographicSize=settings.ViewHeight*.5f;
+            // The side view uses an off-axis perspective frustum even when the scene asset was orthographic.
+            film.orthographic=false;
+            film.usePhysicalProperties=false;
             film.clearFlags=CameraClearFlags.SolidColor;
             film.backgroundColor=new Color32(153,206,213,255);
             film.nearClipPlane=.1f; film.farClipPlane=120f;
@@ -158,23 +164,27 @@ namespace Qiefei
             sky.GetComponent<MeshRenderer>().sharedMaterial=skyMaterial;
         }
 
-        void PositionLandscape(float center,float halfWidth,float centerY,float halfHeight)
+        // Only the gradient covers the current frustum. Scenery is laid out once at the resting
+        // focal length, so its real depth drives the stretch on acceleration and compression on braking.
+        void PositionLandscape(DollyLens lens)
         {
-            sky.localPosition=V(center,centerY,48);
-            sky.localScale=V(halfWidth*2.1f,halfHeight*2.02f,1);
-            sun.localPosition=V(center+halfWidth*.55f,settings.ViewBottom+settings.ViewHeight*.65f,40);
-            clouds.localPosition=V(center*.96f,0,34);
-            for(int i=0;i<RidgeSlots;i++)
-            {
-                float step=ArcticLandscape.RidgeWidth;
-                float back=center*.12f, near=center*.34f;
-                int backIndex=Mathf.FloorToInt(back/step)+i-RidgeSlots/2;
-                int nearIndex=Mathf.FloorToInt(near/step)+i-RidgeSlots/2;
-                int backSlot=(backIndex%RidgeSlots+RidgeSlots)%RidgeSlots;
-                int nearSlot=(nearIndex%RidgeSlots+RidgeSlots)%RidgeSlots;
-                backRidges[backSlot].localPosition=V(center-back+backIndex*step,-.15f,21+backSlot%2*.22f);
-                nearRidges[nearSlot].localPosition=V(center-near+nearIndex*step,-.11f,11+nearSlot%2*.22f);
-            }
+            float skyScale = lens.ScaleAt(48f);
+            sky.localPosition=V(lens.FocusX+lens.ShiftX*skyScale,lens.ShiftY*skyScale,48);
+            sky.localScale=V(lens.HalfWidth*2.1f*skyScale,lens.HalfHeight*2.02f*skyScale,1);
+            float solar = lens.RestScaleAt(40f);
+            float sunScale = solar * lens.HalfHeight / 7f;
+            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .55f) * solar,
+                (lens.ShiftY+.3f*lens.HalfHeight)*solar,40);
+            sun.localScale=V(sunScale,sunScale,1);
+            // Wrap cloud and ridge tiles in layer space. A run can now cross many kilometres.
+            PositionStrip(clouds, lens, 34f, .035f, 51.6f, 0);
+            PositionStrip(backRidges, lens, 21f, .12f, ArcticLandscape.RidgeWidth, -.15f);
+            PositionStrip(nearRidges, lens, 11f, .34f, ArcticLandscape.RidgeWidth, -.11f);
+
+            // Include the rear edge of the ice shelf so a wide lens never reveals a missing tile.
+            float rear = lens.ScaleAt(3.8f);
+            float center = lens.FocusX + lens.ShiftX * rear;
+            float halfWidth = lens.HalfWidth * rear;
             float width=ArcticLandscape.GroundWidth;
             int middle=Mathf.FloorToInt(center/width);
             for(int i=0;i<TerrainSlots;i++)
@@ -183,13 +193,34 @@ namespace Qiefei
                 float x=index*width;
                 bool active=x+width>=center-halfWidth-2 && x<=center+halfWidth+2;
                 Toggle(terrain[i],active);
-                Toggle(markers[i],active && index>0 && index%2==0);
+                // At kilometre speeds a flag every 24 m flickers. Reserve survey flags for 120 m intervals.
+                Toggle(markers[i],active && index>0 && index%10==0);
                 if (!active) continue;
                 terrain[i].localPosition=V(x,0);
                 var filter=terrain[i].GetComponent<MeshFilter>();
-                Mesh mesh=groundMeshes[(int)course.SurfaceAt(x+width*.5f),index&1];
+                Mesh mesh=groundMeshes[(int)course.SurfaceAt(x+width*.5f),(index%ShelfPatterns+ShelfPatterns)%ShelfPatterns];
                 if (filter.sharedMesh!=mesh) filter.sharedMesh=mesh;
                 markers[i].localPosition=V(x,0,1.15f);
+            }
+        }
+
+        // Convert repeat distances from illustrated metres to resting world depth. The origin
+        // follows the player at each layer's parallax rate, independent of the zoom response.
+        static void PositionStrip(Transform[] strip, DollyLens lens, float depth, float parallax,
+            float repeat, float bottom)
+        {
+            float resting = lens.RestScaleAt(depth);
+            float scale = resting * lens.HalfHeight / 7f;
+            float travel = lens.FocusX * parallax * resting;
+            float step = repeat * scale;
+            int first = Mathf.FloorToInt(travel / step) - strip.Length / 2;
+            for (int i = 0; i < strip.Length; i++)
+            {
+                int index = first + i;
+                int slot = (index % strip.Length + strip.Length) % strip.Length;
+                var layer = strip[slot];
+                layer.localPosition = V(lens.FocusX + (index * step - travel), bottom * scale, depth + slot % 2 * .15f);
+                layer.localScale = V(scale, scale, 1);
             }
         }
 
@@ -231,6 +262,8 @@ namespace Qiefei
         // Stage owns each generated mesh, texture and material exactly once across pooled renderers.
         void OnDestroy()
         {
+            // Projection matrices outlive the script when the authored camera is reused by a scene.
+            if (film) film.ResetProjectionMatrix();
             hero?.Dispose();
             batter?.Dispose();
             relayActors?.Dispose();

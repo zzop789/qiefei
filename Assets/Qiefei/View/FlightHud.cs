@@ -10,6 +10,23 @@ namespace Qiefei
         public Action<float> VolumeChanged;
         public Action SeedModeChanged;
         int seed;
+        public RelayForecast Forecast { private get; set; }
+        int recentCount;
+        float recentDistance, recentTime;
+
+        // Calls: DemoGame publishes the rolling sample. The HUD has no access to PlayerPrefs.
+        public void SetRecent(int count, float distance, float seconds)
+        {
+            recentCount = count;
+            recentDistance = distance;
+            recentTime = seconds;
+        }
+
+        static string Duration(float seconds)
+        {
+            int whole = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return $"{whole / 60:00}:{whole % 60:00}";
+        }
         bool lockedSeed;
         public void SetCourse(int current, bool locked) { seed = current; lockedSeed = locked; }
         public float TouchTilt { get; private set; }
@@ -97,6 +114,7 @@ namespace Qiefei
                 GUI.BeginGroup(new Rect(ScoreOffsetPixels.x, ScoreOffsetPixels.y, Screen.width, Screen.height));
                 DrawScore();
                 GUI.EndGroup();
+                if (Forecast != null && Forecast.Visible) DrawForecast();
             }
             if (!paused && !end)
                 DrawPlayControls();
@@ -133,8 +151,9 @@ namespace Qiefei
         {
             Fill(Box(26, 23, 225, 94), Ink);
             Fill(Box(26, 23, 4, 94), Mint);
-            Label(Box(44, 30, 190, 25), "本次最远   /   米", 15, Quiet);
-            Label(Box(42, 52, 197, 53), frame.Distance.ToString("0.0"), 39, Paper, true);
+            Label(Box(44, 30, 133, 25), "本次最远   /   米", 15, Quiet);
+            Label(Box(178, 30, 66, 25), Duration(frame.Time), 16, Mint, true, true);
+            Label(Box(42, 52, 197, 53), frame.Distance.ToString("0.0"), frame.Distance >= 100000f ? 31 : 39, Paper, true);
             string status = PhaseLabel();
             Fill(Box(26, 122, 225, 33), Ink);
             Label(Box(38, 125, 202, 26), status, 16, Mint);
@@ -143,6 +162,35 @@ namespace Qiefei
             {
                 Fill(Box(256, 23, 225, 36), Ink);
                 Label(Box(268, 26, 202, 29), $"离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s", 16, Orange, true);
+            }
+        }
+
+        // Keep all markers under the ice line. Compression of a custom course never overlaps labels.
+        void DrawForecast()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float y = height - 81f;
+            Fill(Box(26, y, 392, 59), Ink);
+            Label(Box(41, y + 2, 195, 23), "前方接力  /  150 米", 15, Quiet);
+            float speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy);
+            Label(Box(286, y + 2, 126, 23), $"{speed:F1} m/s", 17, Paper, true, true);
+            const float left = 54, span = 335;
+            Fill(Box(left, y + 29, span, 2), Line);
+            Fill(Box(left - 1, y + 26, 3, 8), Orange);
+            for (int j = 1; j <= 3; j++) Fill(Box(left + span * j / 3, y + 26, 1, 7), Quiet);
+            float last = -100f;
+            for (int i = 0; i < Forecast.Count; i++)
+            {
+                var actor = Forecast[i];
+                float x = left + span * (actor.X - Forecast.Origin) / RelayForecast.Range;
+                string name = actor.Kind == AnimalKind.Elephant ? "大象" :
+                    actor.Kind == AnimalKind.Giraffe ? "长颈鹿" :
+                    actor.Kind == AnimalKind.Runner ? "野人" : "企鹅";
+                var color = actor.Kind == AnimalKind.Runner ? Orange : Mint;
+                Fill(Box(x - 3, y + 27, 6, 6), color);
+                if (x < last + 46f) continue;
+                Label(Box(x - 27, y + 34, 54, 23), name, 15, color, true, true);
+                last = x;
             }
         }
 
@@ -252,15 +300,24 @@ namespace Qiefei
             Fill(Box(x, y, w, 272), Ink);
             Fill(Box(x, y, w, 4), isPause ? Mint : Orange);
             bool missed = frame.Phase == RunPhase.Miss;
+            // Include misses in the ten-attempt summary, but keep locked practice results separate.
+            if (!isPause)
+            {
+                Fill(Box(x, y + 278, w, 65), Ink);
+                string summary = recentCount == 0 ? "完成随机赛道后可查看最近成绩"
+                    : $"最近 {recentCount} 局中位数    {recentDistance:F0} 米    {Duration(recentTime)}";
+                Label(Box(x + 14, y + 282, w - 28, 29), summary, 18, Mint, true, true);
+                Label(Box(x + 14, y + 312, w - 28, 25), "仅统计最近 10 局随机赛道，含挥空，练习不计", 15, Quiet, false, true);
+            }
             string heading = isPause ? "已暂停" : missed ? "这次挥空了" : "本次飞行结束";
             Label(Box(x + 30, y + 20, w - 60, 58), heading, 33, Paper, true);
             string info = isPause ? "继续后回到当前飞行位置。" : missed
                 ? frame.ChargeReturning ? "松晚了，试试在回弹前松手。" : "松早了，等指针更靠近绿区。"
-                : "本次最远   " + frame.Distance.ToString("0.0") + " 米";
+                : $"本次最远   {frame.Distance:F1} 米     {Duration(frame.Time)}";
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
             string result = $"最远纪录   {best:F1} 米";
             if (!isPause && !missed) result += $"     离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s";
-            Label(Box(x + 32, y + 140, w - 64, 31), result, 16, Quiet);
+            Label(Box(x + 32, y + 140, w - 64, 31), result, 15, Quiet);
             if (isPause)
             {
                 if (Button(Box(x + 32, y + 195, 210, 48), "继续   Esc", Mint, Ink)) PauseRequested?.Invoke();

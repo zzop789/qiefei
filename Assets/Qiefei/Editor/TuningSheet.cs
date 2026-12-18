@@ -118,6 +118,9 @@ namespace Qiefei
             var c = profile.Course;
             Check(c.FirstMin >= 3 && c.FirstMin <= c.FirstMax, "Course,Default,FirstMin", "首只距离至少 3 米，下限须不大于上限。");
             Check(c.GapMin <= c.GapMax, "Course,Default,GapMax", "上限须不小于下限。");
+            // An authored ramp always leaves a random component and keeps every gap within the hard limits.
+            Check(c.GapBias <= .95f, "Course,Default,GapBias", "间距偏移比例应在 0–0.95，设 0 可全程均匀抽取。");
+            Check(c.GapEndKm > c.GapStartKm, "Course,Default,GapEndKm", "过渡结束里程须大于起始里程。");
             float reach = 0;
             for (int i = 0; i < profile.Animals.Length; i++)
             {
@@ -130,7 +133,7 @@ namespace Qiefei
                 if (kind != AnimalKind.Penguin)
                 {
                     Check(a.LaunchDegrees >= -90 && a.LaunchDegrees <= 90, key+"LaunchDegrees", "释放角须在 ±90° 内。");
-                    Check(a.LaunchSpeed > 0 && a.LaunchSpeed <= 80, key+"LaunchSpeed", "释放速度须在 (0,80] 米/秒。");
+                    Check(a.LaunchSpeed > 0 && a.LaunchSpeed <= 180, key+"LaunchSpeed", "释放速度须在 (0,180] 米/秒。");
                 }
             }
             Check(reach > 0, "Animal,Elephant,Weight", "至少一个物种权重须大于零。");
