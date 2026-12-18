@@ -51,8 +51,16 @@ namespace Qiefei
             if (Frame.Phase == RunPhase.Ready || Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) return;
             Paused = !Paused;
             // A release during pause cancels only the charge. Keep the same seed and never queue a free swing.
-            if (!Paused && Frame.Phase == RunPhase.Charging && !primaryDown) run.Reset();
-            ResetInputAndPresentation();
+            if (!Paused && Frame.Phase == RunPhase.Charging && !primaryDown)
+            {
+                run.Reset();
+                ResetInputAndPresentation();
+                return;
+            }
+            // Keep both committed poses until the first resumed physics step. Replacing Previous
+            // here would skip one whole picture of fast flight on top of the normal frame advance.
+            edges.Clear();
+            PresentationReset?.Invoke();
         }
 
         // Clearing transient input and presentation history prevents old releases or poses leaking across retries.

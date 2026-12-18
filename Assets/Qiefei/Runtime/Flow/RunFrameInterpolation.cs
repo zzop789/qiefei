@@ -4,11 +4,33 @@ namespace Qiefei
 {
     // Interpolate continuous motion across hits, catches and landings as well as ordinary flight.
     // Phase and holder IDs remain discrete. Pauses and resets never blend into another attempt.
-    internal static class RunFrameInterpolation
+    internal sealed class RunFrameInterpolation
     {
-        internal static RunFrame Sample(RunFrame previous, RunFrame frame, bool paused, float fraction)
+        bool latched;
+        float lastStep = float.NaN;
+        RunFrame lastDisplay;
+
+        // Freeze the interpolation fraction seen on entry, even if the Unity clock keeps advancing.
+        // Reuse it on resume until a fresh fixed tick arrives. Both camera and actors see this pose.
+        internal RunFrame Sample(RunFrame previous, RunFrame frame, bool paused, float fraction)
         {
-            if (paused || frame.Time <= previous.Time || frame.Phase == RunPhase.Ready) return frame;
+            // A HUD click can arrive after LateUpdate. Its first paused draw must not rewind
+            // a pose that was already displayed at a later fraction of this very same step.
+            if ((paused || latched) && frame.Time == lastStep && frame.Phase == lastDisplay.Phase &&
+                frame.Phase != RunPhase.Ready)
+            {
+                latched = true;
+                return lastDisplay;
+            }
+            latched = paused;
+            lastStep = frame.Time;
+            lastDisplay = Interpolate(previous, frame, fraction);
+            return lastDisplay;
+        }
+
+        static RunFrame Interpolate(RunFrame previous, RunFrame frame, float fraction)
+        {
+            if (frame.Time <= previous.Time || frame.Phase == RunPhase.Ready) return frame;
             bool changed = previous.Phase != frame.Phase || previous.HolderIndex != frame.HolderIndex;
             float t = Mathf.Clamp01(fraction);
             frame.X = Mathf.Lerp(previous.X, frame.X, t);
