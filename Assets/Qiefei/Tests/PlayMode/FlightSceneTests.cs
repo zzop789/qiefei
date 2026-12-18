@@ -68,8 +68,10 @@ namespace Qiefei.Tests
             try
             {
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
-                yield return WaitForPhase(RunPhase.Drop);
+                yield return WaitForPhase(RunPhase.Charging);
                 InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return WaitForPhase(RunPhase.Drop);
+                Assert.AreEqual(0, swings);
                 yield return WaitForPhase(RunPhase.Miss);
                 Assert.AreEqual(1, swings, "Releasing Space must reach the swing adapter exactly once.");
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.R));
@@ -86,10 +88,14 @@ namespace Qiefei.Tests
         public IEnumerator FlightReadsBothTiltDirectionsFromTheKeyboard()
         {
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
-            yield return WaitForPhase(RunPhase.Drop);
-            // 0.96 seconds lies inside the authored hit window. Read the game clock rather than wall time.
-            yield return WaitForState(() => game.Frame.PhaseTime >= 0.96f, "release point in drop");
+            yield return WaitForPhase(RunPhase.Charging);
+            float originalY = game.Frame.Y;
+            yield return WaitForState(() => game.Frame.PhaseTime >= 0.96f, "release point during charge");
+            Assert.That(game.Frame.Y, Is.EqualTo(originalY));
             InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForPhase(RunPhase.Drop);
+            Assert.That(game.Frame.Y, Is.LessThan(originalY));
+            Assert.AreEqual(0, game.Frame.Swing);
             yield return WaitForPhase(RunPhase.Flight);
             yield return WaitForState(() => game.Frame.Phase == RunPhase.Flight && game.Frame.LockRemaining == 0,
                 "initial launch lock to finish");
@@ -115,7 +121,8 @@ namespace Qiefei.Tests
             try
             {
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
-                yield return WaitForPhase(RunPhase.Drop);
+                yield return WaitForPhase(RunPhase.Charging);
+                int originalSeed = game.Seed;
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape, Key.Space));
                 yield return WaitForState(() => game.Paused, "pause while charging");
                 var frozen = game.Frame;
@@ -126,13 +133,77 @@ namespace Qiefei.Tests
                 Assert.That(game.Frame.Y, Is.EqualTo(frozen.Y));
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
                 yield return WaitForState(() => !game.Paused, "resume without replaying the release");
-                yield return WaitForPhase(RunPhase.Miss);
+                // Releasing while paused cancels the pending charge without silently firing or changing course.
+                yield return WaitForPhase(RunPhase.Ready);
+                Assert.AreEqual(originalSeed, game.Seed);
                 Assert.AreEqual(0, swings);
             }
             finally
             {
                 game.Fact -= CountSwings;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator HudReleaseSurvivesPauseInDropAndCameraDraftOnlyChangesFraming()
+        {
+            var hud = game.GetComponent<FlightHud>();
+            var draft = new RoundTuning();
+            draft.Flight.ChargeRiseSeconds = .5f;
+            draft.Flight.RiseAdvanceSeconds = draft.Flight.ReboundDelaySeconds = 0;
+            draft.Flight.DropToSwingSeconds = 1.02f;
+            draft.Flight.MinimumLaunchSpeed = draft.Flight.MaximumLaunchSpeed = 38;
+            var original = draft.Camera;
+            var flat = new CameraZoomTuning();
+            foreach (var p in flat.Acceleration) p.Response = 0;
+            foreach (var p in flat.Speed) p.Response = 0;
+            int seed = game.Seed, swings = 0;
+            RunFrame baseline = default;
+            void Observe(RunFrame f, RunEvent e) { if (e.Kind == EventKind.Swing) swings++; }
+            game.Fact += Observe;
+            try
+            {
+                for (int pass = 0; pass <= 1; pass++)
+                {
+                    draft.Camera = pass == 0 ? flat : original;
+                    game.Audition(draft, "lens-draft-" + pass);
+                    Assert.AreEqual(seed, game.Seed);
+                    hud.PrimaryPressed.Invoke();
+                    yield return WaitForPhase(RunPhase.Charging);
+                    yield return WaitForState(() => game.Frame.ChargeReturning, "power rebound");
+                    Assert.That(game.Frame.PhaseTime, Is.InRange(.49f, .55f));
+                    hud.PrimaryReleased.Invoke();
+                    yield return WaitForPhase(RunPhase.Drop);
+                    Assert.That(game.Frame.SwingDelay, Is.EqualTo(1.02f));
+                    yield return WaitForState(() => game.Frame.PhaseTime >= .4f, "pending swing");
+                    var pending = game.Frame;
+                    hud.PauseRequested.Invoke();
+                    for (int i = 0; i < 5; i++) yield return null;
+                    Assert.AreEqual(pending.PhaseTime, game.Frame.PhaseTime);
+                    Assert.AreEqual(pending.Y, game.Frame.Y);
+                    Assert.AreEqual(pass, swings);
+                    Assert.That(game.CameraPose.ZoomFraction, Is.Zero);
+                    hud.PauseRequested.Invoke();
+                    yield return WaitForPhase(RunPhase.Flight);
+                    yield return WaitForState(() => game.Frame.PhaseTime >= .22f, "visible camera response");
+                    Assert.AreEqual(pass + 1, swings);
+                    Assert.IsTrue(game.Frame.ChargeReturning);
+                    Assert.That(game.Frame.LaunchSpeed, Is.EqualTo(38f));
+                    if (pass == 0)
+                    {
+                        baseline = game.Frame;
+                        Assert.That(game.CameraPose.ZoomFraction, Is.Zero);
+                    }
+                    else
+                    {
+                        Assert.That(game.CameraPose.ZoomFraction, Is.GreaterThan(.2f));
+                        Assert.That(game.Frame.LaunchDegrees, Is.EqualTo(baseline.LaunchDegrees));
+                        Assert.That(game.Frame.X, Is.EqualTo(baseline.X).Within(.001f));
+                        Assert.That(game.Frame.Y, Is.EqualTo(baseline.Y).Within(.001f));
+                    }
+                }
+            }
+            finally { game.Fact -= Observe; }
         }
 
         [UnityTest]

@@ -39,7 +39,7 @@ namespace Qiefei
             // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
             coat.localPosition=motion.Template.offset - motion.BodyOffset + V(-settings.PivotForward,-settings.PivotUp)
                 + Quaternion.Inverse(hero.localRotation) * (Vector3)impactOffset;
-            if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready)
+            if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready || f.Phase == RunPhase.Charging)
                 motion.Sample(ActorAction.Drop, Mathf.Repeat(f.Time, 1));
             else if (f.Impact > .05f && f.Phase == RunPhase.Flight)
                 motion.Sample(ActorAction.Impact, 1f - Mathf.Clamp01(f.Impact));

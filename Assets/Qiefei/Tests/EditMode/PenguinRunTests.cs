@@ -58,18 +58,19 @@ namespace Qiefei.Tests
         {
             var settings = new FlightSettings { PivotForward = forward, PivotUp = up };
             var run = new PenguinRun(new Course(), settings);
-            // At this resolution Step is one sample and the Hit fact preserves the exact leaving velocity.
-            for (int i = 0; i < 1500; i++)
+            // A released penguin still has its full fall ahead. Undo only the fraction spent in flight.
+            for (int i = 0; i < 2600; i++)
             {
                 run.Step(0.001f, Input(i, 1020));
                 if (!Has(run, EventKind.Hit)) continue;
                 RunFrame f = run.Frame;
-                PenguinRun.BatTip(f.Swing, out float bx, out float by);
-                float dx = f.X - bx, dy = f.Y - by;
+                PenguinRun.BatTip(f.Swing - f.PhaseTime / settings.SwingSeconds, out float bx, out float by);
+                float dx = f.X - f.PhaseTime * f.Vx - bx, dy = f.Y - f.PhaseTime * f.Vy - by;
                 float speed = (float)Math.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy);
-                Assert.That(dx * f.Vy - dy * f.Vx, Is.EqualTo(0).Within(0.001));
+                Assert.That(f.LaunchDegrees, Is.EqualTo(Math.Atan2(dy, dx) * 180.0 / Math.PI).Within(.002));
                 Assert.That(dx * f.Vx + dy * f.Vy, Is.GreaterThan(0));
-                Assert.That(speed, Is.EqualTo(settings.MinimumLaunchSpeed +
+                Assert.That(speed, Is.EqualTo(f.LaunchSpeed).Within(.06));
+                Assert.That(f.LaunchSpeed, Is.EqualTo(settings.MinimumLaunchSpeed +
                     (settings.MaximumLaunchSpeed - settings.MinimumLaunchSpeed) * f.Charge).Within(0.001));
                 Assert.That(Math.Abs(f.Omega), Is.GreaterThan(0));
                 return;
@@ -104,7 +105,11 @@ namespace Qiefei.Tests
         [Test]
         public void FastPositiveAlignmentKeepsExistingVerticalMotionAndPivotStaysBelowLimit()
         {
-            var settings = new FlightSettings { StreamlineSpeed = 8f, MaintainGlideSpeed = 7f, ViewBottom = -1.8f, ViewHeight = 10f };
+            // Preserve the previous slow launch fixture so alignment occurs before the low ceiling.
+            var settings = new FlightSettings { StreamlineSpeed = 8f, MaintainGlideSpeed = 7f,
+                ViewBottom = -1.8f, ViewHeight = 10f, MaximumLaunchSpeed = 25, MinimumLaunchSpeed = 10,
+                ReferenceAirspeed = 20, SideDrag = .045f, RiseAdvanceSeconds = 0,
+                ReboundDelaySeconds = 0, DropToSwingSeconds = 1.02f };
             var run = new PenguinRun(new Course(), settings);
             bool ceiling = false, aligned = false;
             for (int i = 0; i < 6000; i++)

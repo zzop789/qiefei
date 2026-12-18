@@ -1,7 +1,8 @@
 namespace Qiefei
 {
     // Shared vocabulary at the simulation boundary. No Unity types cross into Rules.
-    public enum RunPhase { Ready, Drop, Flight, Slide, Held, Stacked, Miss, Finished }
+    // Append phases so recorded numeric values from older players retain their meaning.
+    public enum RunPhase { Ready, Drop, Flight, Slide, Held, Stacked, Miss, Finished, Charging }
     public enum AnimalKind { None, Elephant, Runner, Giraffe, Penguin }
     public enum SurfaceKind { Ice, Snow, Powder }
     public enum EventKind { Swing, Hit, Miss, Land, Catch, Release, Finish }
@@ -35,6 +36,9 @@ namespace Qiefei
         public RunPhase Phase;
         public float Time, PhaseTime, X, Y, Vx, Vy, Angle, Omega;
         public float Distance, Charge, Swing, Area, LockRemaining, Impact;
+        // Released power and delay stay latched during the fall. Exit measurements survive every relay.
+        public bool ChargeReturning;
+        public float SwingDelay, LaunchSpeed, LaunchDegrees;
         // Most recent free-flight substep. Angular quantities are radians; drag is a positive m/s².
         public float AttackAngle, InputAcceleration, AlignmentAcceleration, DampingAcceleration, DragAcceleration;
         public bool CeilingContact;

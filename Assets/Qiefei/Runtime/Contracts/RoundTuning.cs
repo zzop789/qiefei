@@ -8,11 +8,12 @@ namespace Qiefei
     {
         public FlightSettings Flight = new FlightSettings();
         public CourseSettings Course = new CourseSettings();
+        public CameraZoomTuning Camera = new CameraZoomTuning();
         public RelayProfile[] Animals = {
-            new RelayProfile(30, 1.55f, 0.72f, 44, 20),
-            new RelayProfile(20, 1.32f, 1.35f, 31, 18),
-            new RelayProfile(25, 1.34f, 0.72f, 9, 22),
-            new RelayProfile(25, 0.90f, 1.00f, 0, 0)
+            new RelayProfile(30, 1.55f, 0.56f, 44, 31),
+            new RelayProfile(20, 1.32f, 1.02f, 31, 28),
+            new RelayProfile(25, 1.34f, 0.54f, 9, 34),
+            new RelayProfile(25, 0.90f, 0.84f, 0, 0)
         };
         public float[] Gains = { 0.42f, 0.24f, 0.54f, 0.30f, 0.37f, 0.32f, 0.75f };
 
@@ -22,7 +23,7 @@ namespace Qiefei
     [Serializable]
     public sealed class CourseSettings
     {
-        public float FirstMin = 10, FirstMax = 14, GapMin = 12, GapMax = 20;
+        public float FirstMin = 16, FirstMax = 21, GapMin = 19, GapMax = 31;
     }
 
     [Serializable]

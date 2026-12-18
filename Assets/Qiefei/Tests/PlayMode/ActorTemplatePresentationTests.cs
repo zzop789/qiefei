@@ -132,7 +132,8 @@ namespace Qiefei.Tests
             var baseline = new PenguinRun(new OutsideWindow(), new FlightSettings());
             var visible = new PenguinRun(course, settings);
             bool flew = false;
-            for (int tick = 0; tick < 100; tick++)
+            // Include the full post-release drop plus more than one control-lock interval.
+            for (int tick = 0; tick < 160; tick++)
             {
                 var input = new RunInput { Pressed = tick == 0, Released = tick == 50, Tilt = tick > 80 ? -1 : 0 };
                 baseline.Step(.02f, input);

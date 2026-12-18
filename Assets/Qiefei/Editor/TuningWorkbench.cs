@@ -15,8 +15,9 @@ namespace Qiefei
     {
         public const string Sheet = "Assets/Qiefei/Tuning/Balance.csv";
         public const string Asset = "Assets/Qiefei/Runtime/Content/Resources/RoundTuning.asset";
-        string loaded, filter = "", message = "";
+        string loaded, filter = "", message = "", preview = "";
         string[] lines = Array.Empty<string>();
+        CameraPointTable cameraPoints;
         Vector2 scroll;
         [MenuItem("Qiefei/数值工作台")]
         public static void Open() => GetWindow<TuningWorkbench>("数值工作台");
@@ -27,7 +28,8 @@ namespace Qiefei
             if (!File.Exists(Sheet)) return;
             loaded = File.ReadAllText(Sheet);
             lines = loaded.Replace("\r\n","\n").TrimEnd('\r','\n').Split('\n');
-            message = "";
+            cameraPoints = CameraPointTable.Bind(lines);
+            message = preview = "";
         }
 
         public static void ValidatePublished()
@@ -93,6 +95,25 @@ namespace Qiefei
             filter = EditorGUILayout.TextField("筛选分组 / 物种 / 字段", filter);
             using (new EditorGUILayout.HorizontalScope())
             {
+                if (GUILayout.Button("蓄力与击球")) { filter = "击球"; scroll = Vector2.zero; }
+                if (GUILayout.Button("镜头点位")) { filter = "Camera"; scroll = Vector2.zero; }
+                if (GUILayout.Button("动物间距")) { filter = "Course"; scroll = Vector2.zero; }
+                if (GUILayout.Button("全部")) filter = "";
+            }
+            if (filter == "Camera") EditorGUILayout.HelpBox(
+                "同一编号的输入和响应组成一个点。速度决定基础视野，加速度决定短时变化。两项相加后限制在 0–1，再乘以镜头的最大加宽比例。", MessageType.Info);
+            if (filter == "击球")
+            {
+                EditorGUILayout.HelpBox("松手让企鹅下落。蓄满时按基准延迟起挥，上行提前、回弹推迟。把提前和推迟都设为 0 可单独校准起挥。修改重力或挥棒时长后请复测命中。", MessageType.Info);
+                if (GUILayout.Button("用草稿试算三次离棒"))
+                {
+                    try { preview = LaunchPreview.Describe(TuningSheet.Parse(string.Join("\n", lines))); }
+                    catch (Exception e) { preview = e.Message; }
+                }
+                if (!string.IsNullOrEmpty(preview)) EditorGUILayout.HelpBox(preview, MessageType.Info);
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
                 if (GUILayout.Button("重新载入 CSV")) Reload();
                 if (GUILayout.Button("定位 CSV")) Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(Sheet);
                 if (GUILayout.Button("预览差异")) Check(false);
@@ -108,8 +129,11 @@ namespace Qiefei
                 }
             }
             scroll = EditorGUILayout.BeginScrollView(scroll);
+            EditorGUI.BeginChangeCheck();
+            var points = filter == "Camera" ? cameraPoints : null;
             for (int i=1; i<lines.Length; i++)
             {
+                if (points != null && points.Contains(i)) continue;
                 int comma = lines[i].LastIndexOf(',');
                 if (comma < 0) continue;
                 string key = lines[i].Substring(0, comma), value = lines[i].Substring(comma+1);
@@ -121,6 +145,8 @@ namespace Qiefei
                     lines[i] = key + "," + EditorGUILayout.TextField(value, GUILayout.Width(85));
                 }
             }
+            points?.Draw(lines);
+            if (EditorGUI.EndChangeCheck()) preview = "";
             EditorGUILayout.EndScrollView();
         }
 
@@ -128,9 +154,24 @@ namespace Qiefei
         {
             string[] parts = key.Split(',');
             if (parts.Length != 4) return key;
+            if (parts[1] == "Camera" && parts[2] != "Default")
+            {
+                bool accel = parts[2].StartsWith("Acceleration", StringComparison.Ordinal);
+                string num = parts[2].Substring(parts[2].Length - 2);
+                string units = accel ? "加速度 (m/s²)" : "速度 (m/s)";
+                return (accel ? "变速 " : "速度 ") + num + "  /  " +
+                    (parts[3] == "Input" ? units : accel ? "响应 (−1 ~ 1)" : "响应 (0 ~ 1)");
+            }
             string name = parts[2] switch { "Elephant"=>"大象", "Runner"=>"奔跑野人", "Giraffe"=>"长颈鹿",
                 "Penguin"=>"接力企鹅", "Default"=>parts[1], _=>parts[2] };
             string field = parts[3] switch { "Weight"=>"权重", "HoldSeconds"=>"接持时间 (s)", "Radius"=>"接取半径 (m)",
+                "ChargeRiseSeconds"=>"击球 · 蓄满时间 (s)", "ChargeReturnSeconds"=>"击球 · 回弹时间 (s)",
+                "DropToSwingSeconds"=>"击球 · 下落至起挥基准 (s)", "RiseAdvanceSeconds"=>"击球 · 上行最大提前 (s)",
+                "ReboundDelaySeconds"=>"击球 · 回弹最大推迟 (s)",
+                "SwingSeconds"=>"击球 · 挥棒时长 (s)", "MaximumLaunchSpeed"=>"击球 · 最高初速 (m/s)",
+                "MinimumLaunchSpeed"=>"击球 · 最低初速 (m/s)", "ControlLock"=>"击球 · 失控时间 (s)",
+                "FirstMin"=>"首只最近 (m)", "FirstMax"=>"首只最远 (m)", "GapMin"=>"最小间距 (m)", "GapMax"=>"最大间距 (m)",
+                "AccelerationSeconds"=>"加速度滤波 (s)", "ExpandSeconds"=>"拉远时间常数 (s)", "ContractSeconds"=>"拉近时间常数 (s)",
                 "LaunchDegrees"=>"释放角 (°)", "LaunchSpeed"=>"释放速度 (m/s)", "Gain"=>"增益 (0–1)", _=>parts[3] };
             return name + "  /  " + field;
         }
