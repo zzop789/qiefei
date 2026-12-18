@@ -9,6 +9,7 @@ namespace Qiefei
     {
         readonly PenguinRun run;
         readonly Queue<bool> edges = new Queue<bool>();
+        bool primaryDown;
         internal RunFrame Frame => run.Frame;
         internal RunFrame Previous { get; private set; }
         internal bool Paused { get; private set; }
@@ -26,17 +27,20 @@ namespace Qiefei
         {
             if (Paused) return;
             if (Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) Restart();
+            primaryDown = true;
             edges.Enqueue(true);
         }
 
         internal void Release()
         {
+            primaryDown = false;
             if (!Paused) edges.Enqueue(false);
         }
 
         internal void Restart()
         {
             StartingRound?.Invoke();
+            primaryDown = false;
             run.Reset();
             Paused = false;
             ResetInputAndPresentation();
@@ -46,6 +50,8 @@ namespace Qiefei
         {
             if (Frame.Phase == RunPhase.Ready || Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) return;
             Paused = !Paused;
+            // A release during pause cancels only the charge. Keep the same seed and never queue a free swing.
+            if (!Paused && Frame.Phase == RunPhase.Charging && !primaryDown) run.Reset();
             ResetInputAndPresentation();
         }
 

@@ -51,7 +51,8 @@ namespace Qiefei.Tests
         [Test]
         public void BroadsideLosesAtLeastThreeMetresInOneSecond()
         {
-            var settings = new FlightSettings { Gravity = 0, AlignmentTorque = 0, AirAngularDamping = 0 };
+            // Keep the historical coefficient as an independent integrator regression.
+            var settings = new FlightSettings { Gravity = 0, AlignmentTorque = 0, AirAngularDamping = 0, SideDrag = .045f };
             var motion = new PenguinMotion(settings);
             var nose = Start(20, 0, 0);
             var side = Start(20, 0, 90 * Degrees);
@@ -87,7 +88,7 @@ namespace Qiefei.Tests
         public void EntryAndExitThresholdsRemainSeparate()
         {
             var motion = new PenguinMotion(new FlightSettings());
-            var f = Start(10, 0, 27 * Degrees);
+            var f = Start(16, 0, 27 * Degrees);
             Assert.IsFalse(motion.Fly(f, Dt, 0).GravityFree);
             f.GravityFree = true;
             Assert.IsTrue(motion.Fly(f, Dt, 0).GravityFree);

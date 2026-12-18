@@ -9,8 +9,9 @@ namespace Qiefei
         const int RingSegments = 24;
 
         static readonly Color LowSpeed = new Color32(61, 143, 163, 255);
-        static readonly Color MidSpeed = new Color32(146, 225, 232, 255);
-        static readonly Color RingColor = new Color32(104, 202, 212, 255);
+        static readonly Color MidSpeed = new Color32(61, 179, 202, 255);
+        static readonly Color RingColor = new Color32(45, 153, 177, 255);
+        static readonly Color Halo = new Color32(14, 114, 148, 255);
 
         readonly LineRenderer core, glow;
         readonly LineRenderer[] rings = new LineRenderer[RingCount];
@@ -18,6 +19,7 @@ namespace Qiefei
         readonly Vector3[] ringPositions = new Vector3[RingSegments];
         readonly Gradient coreGradient = new Gradient(), glowGradient = new Gradient();
         readonly GradientColorKey[] colors = new GradientColorKey[TrailPoints];
+        readonly GradientColorKey[] haloColors = { new GradientColorKey(Halo, 0), new GradientColorKey(Halo, 1) };
         readonly GradientAlphaKey[] coreAlphas = new GradientAlphaKey[TrailPoints];
         readonly GradientAlphaKey[] glowAlphas = new GradientAlphaKey[TrailPoints];
 
@@ -84,7 +86,8 @@ namespace Qiefei
                 glowAlphas[i] = new GradientAlphaKey(alpha * settings.GlowAlpha, along);
             }
             coreGradient.SetKeys(colors, coreAlphas);
-            glowGradient.SetKeys(colors, glowAlphas);
+            // A cool edge keeps the full-speed white core visible against snow and bright sky.
+            glowGradient.SetKeys(haloColors, glowAlphas);
             core.colorGradient = coreGradient;
             glow.colorGradient = glowGradient;
             core.widthMultiplier = Mathf.Lerp(settings.CoreWidth, 1.5f * settings.CoreWidth, strengths[0]);

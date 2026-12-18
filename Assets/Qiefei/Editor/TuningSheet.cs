@@ -33,6 +33,10 @@ namespace Qiefei
         {
             foreach (var row in Fields("Flight,Default", profile.Flight)) yield return row;
             foreach (var row in Fields("Course,Default", profile.Course)) yield return row;
+            // A pair of numeric rows per knot keeps both coordinates editable in the spreadsheet.
+            foreach (var row in Fields("Camera,Default", profile.Camera)) yield return row;
+            foreach (var row in Points("Speed", profile.Camera.Speed)) yield return row;
+            foreach (var row in Points("Acceleration", profile.Camera.Acceleration)) yield return row;
             for (int i = 0; i < profile.Animals.Length; i++)
             {
                 var kind = (AnimalKind)(i + 1);
@@ -45,6 +49,12 @@ namespace Qiefei
                 yield return new Cell { Key = "Audio," + Layers[i] + ",Gain", Read = () => profile.Gains[slot],
                     Write = v => profile.Gains[slot] = v };
             }
+        }
+
+        static IEnumerable<Cell> Points(string name, ZoomPoint[] points)
+        {
+            for (int i = 0; i < points.Length; i++)
+                foreach (var row in Fields($"Camera,{name}{i + 1:00}", points[i])) yield return row;
         }
 
         public static string Format(RoundTuning profile)
@@ -72,7 +82,8 @@ namespace Qiefei
                     throw new FormatException($"第 {i+1} 行 {key} 的 value 需要有限数字。");
                 locations.Add(key, i + 1);
                 cell.Write(v);
-                bool signed = col[3] == "ViewBottom" || col[3].StartsWith("Pivot") || col[3] == "LaunchDegrees";
+                bool signed = col[3] == "ViewBottom" || col[3].StartsWith("Pivot") || col[3] == "LaunchDegrees" ||
+                    (col[1] == "Camera" && col[2].StartsWith("Acceleration", StringComparison.Ordinal));
                 if (v > 1000 || v < (signed ? -1000 : 0)) throw new FormatException($"第 {i+1} 行 {key} 的 value 超出范围。");
             }
             foreach (string key in cells.Keys)
@@ -85,6 +96,12 @@ namespace Qiefei
             void Flight(bool ok, string key, string message) => Check(ok, "Flight,Default," + key, message);
             Flight(f.ViewHeight >= 3, "ViewHeight", "取景高度至少 3 米。");
             Flight(f.Gravity > 0, "Gravity", "重力必须大于零。");
+            Flight(f.ChargeRiseSeconds >= .05f && f.ChargeRiseSeconds <= 30, "ChargeRiseSeconds", "蓄满时间应在 0.05–30 秒。");
+            Flight(f.ChargeReturnSeconds >= .05f && f.ChargeReturnSeconds <= 30, "ChargeReturnSeconds", "回弹时间应在 0.05–30 秒。");
+            Flight(f.DropToSwingSeconds <= 10, "DropToSwingSeconds", "下落至挥棒的基准延迟不能超过 10 秒。");
+            Flight(f.RiseAdvanceSeconds <= 10, "RiseAdvanceSeconds", "上行最多提前 10 秒。");
+            Flight(f.ReboundDelaySeconds <= 10, "ReboundDelaySeconds", "回弹最多推迟 10 秒。");
+            Flight(f.SwingSeconds >= .05f && f.SwingSeconds <= 5, "SwingSeconds", "挥棒时长应在 0.05–5 秒。");
             Flight(f.MaximumLaunchSpeed >= f.MinimumLaunchSpeed && f.MinimumLaunchSpeed > 0, "MaximumLaunchSpeed", "最高速度须大于等于最低速度，两者均须大于零。");
             Flight(f.ReferenceAirspeed > 0, "ReferenceAirspeed", "参考空速须大于零。");
             Flight(f.MaxAngularSpeed > 0, "MaxAngularSpeed", "角速上限须大于零。");
@@ -97,6 +114,7 @@ namespace Qiefei
             Flight(f.SideDrag >= f.NoseDrag, "SideDrag", "侧向阻力须大于等于正向阻力。");
             Flight(f.StreamlineSpeed >= f.MaintainGlideSpeed && f.MaintainGlideSpeed > 0, "StreamlineSpeed", "进入速度须大于等于维持速度，且两者须为正。");
             Flight(f.EnterGlideDegrees <= f.ExitGlideDegrees && f.ExitGlideDegrees <= 90, "ExitGlideDegrees", "退出角在进入角与 90° 之间。");
+            ValidateCamera(profile.Camera, Check);
             var c = profile.Course;
             Check(c.FirstMin >= 3 && c.FirstMin <= c.FirstMax, "Course,Default,FirstMin", "首只距离至少 3 米，下限须不大于上限。");
             Check(c.GapMin <= c.GapMax, "Course,Default,GapMax", "上限须不小于下限。");
@@ -119,6 +137,30 @@ namespace Qiefei
             Check(c.GapMin >= Math.Max(4f, 2f*reach + 1f), "Course,Default,GapMin", "区间需容纳启用动物的两侧接取区和巡跑范围。");
             for (int i=0; i<Layers.Length; i++) Check(profile.Gains[i] <= 1, "Audio,"+Layers[i]+",Gain", "增益为 0–1。");
             return profile;
+        }
+
+        // Reject ambiguous interpolation before a draft can be auditioned or published.
+        static void ValidateCamera(CameraZoomTuning camera, Action<bool, string, string> check)
+        {
+            foreach (var cell in Fields("Camera,Default", camera))
+                check(cell.Read() >= .01f && cell.Read() <= 3f, cell.Key, "镜头响应时间应在 0.01–3 秒。");
+            void Curve(string name, ZoomPoint[] points, bool signed)
+            {
+                for (int i = 0; i < points.Length; i++)
+                {
+                    var point = points[i];
+                    string key = $"Camera,{name}{i+1:00},";
+                    check(i == 0 || point.Input > points[i-1].Input, key + "Input", "输入点须严格递增。");
+                    check(Math.Abs(point.Response) <= 1, key + "Response", "响应幅度不能超过 1。");
+                    if (!signed && i == 0 || signed && i == points.Length / 2)
+                    {
+                        check(point.Input == 0, key + "Input", "基准点输入须为 0。");
+                        check(point.Response == 0, key + "Response", "基准点响应须为 0。");
+                    }
+                }
+            }
+            Curve("Speed", camera.Speed, false);
+            Curve("Acceleration", camera.Acceleration, true);
         }
 
         public static string Hash(RoundTuning profile)

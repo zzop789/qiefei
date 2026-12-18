@@ -14,18 +14,19 @@ namespace Qiefei.Tests
             return new RunFrame { Time = t, X = 32f, Vx = speed, Phase = phase };
         }
 
-        [TestCase(9f, -.12f, 0f)]
-        [TestCase(16.72f, 0f, .04f)]
-        [TestCase(24.44f, .12f, .08f)]
+        [TestCase(9f, -.12f, .126f)]
+        [TestCase(16.72f, 0f, .32816f)]
+        [TestCase(24.44f, .12f, .531f)]
         public void SpeedControlsHorizontalFramingAndVisibleWidth(float speed, float leadFraction, float zoomFraction)
         {
             var motion = new FlightCameraMotion(flight);
-            motion.Sample(Frame(0, 0, RunPhase.Ready), Aspect, settings, FullSpeed);
+            // A constant scalar speed isolates the five speed points from the acceleration pulse.
+            motion.Sample(Frame(0, speed), Aspect, settings, FullSpeed);
             var f = Frame(5f, 0);
             f.Vy = speed; // A vertical climb contributes its full airspeed.
             var pose = motion.Sample(f, Aspect, settings, FullSpeed);
             float halfWidth = pose.HalfHeight * Aspect;
-            Assert.That(pose.HalfHeight * 2f, Is.EqualTo(flight.ViewHeight * (1f + zoomFraction)).Within(.0001f));
+            Assert.That(pose.HalfHeight * 2f, Is.EqualTo(flight.ViewHeight * (1f + zoomFraction * .38f)).Within(.0001f));
             Assert.That(pose.CenterX - f.X, Is.EqualTo((.465f + 2f * leadFraction) * halfWidth).Within(.0001f));
             Assert.That((flight.HeightLimit - pose.CenterY) / (2f * pose.HalfHeight) + .5f, Is.EqualTo(.7f).Within(.00001f));
             Assert.That(pose.CenterY - pose.HalfHeight, Is.LessThan(0));
@@ -37,14 +38,15 @@ namespace Qiefei.Tests
         {
             var once = new FlightCameraMotion(flight);
             var stepped = new FlightCameraMotion(flight);
-            var start = Frame(0, 0, RunPhase.Ready);
+            var start = Frame(0, FullSpeed);
             once.Sample(start, Aspect, settings, FullSpeed);
             stepped.Sample(start, Aspect, settings, FullSpeed);
             var end = Frame(.3f, FullSpeed);
             var direct = once.Sample(end, Aspect, settings, FullSpeed);
             for (int i = 1; i < 30; i++) stepped.Sample(Frame(i * .01f, FullSpeed), Aspect, settings, FullSpeed);
             var many = stepped.Sample(end, Aspect, settings, FullSpeed);
-            Assert.That(direct.HalfHeight, Is.EqualTo(flight.ViewHeight * .5f * (1f + .08f * (1f - Mathf.Exp(-1f)))).Within(.0001f));
+            Assert.That(direct.HalfHeight, Is.EqualTo(flight.ViewHeight * .5f *
+                (1f + .38f * .531f * (1f - Mathf.Exp(-.3f / .115f)))).Within(.0001f));
             Assert.That(many.CenterX, Is.EqualTo(direct.CenterX).Within(.0001f));
             Assert.That(many.HalfHeight, Is.EqualTo(direct.HalfHeight).Within(.0001f));
             for (int i = 0; i < 75; i++)
@@ -65,7 +67,7 @@ namespace Qiefei.Tests
             var first = motion.Sample(f, Aspect, tuning, float.NaN);
             Assert.That(tuning.EffectiveResponse, Is.EqualTo(3f));
             Assert.That(float.IsPositiveInfinity(tuning.ResponseSeconds), Is.True);
-            Assert.That(first.HalfHeight, Is.InRange(7f, 7.56f));
+            Assert.That(first.HalfHeight, Is.InRange(7f, 7f * 1.38f));
             Assert.That(first.ImpactOffset.sqrMagnitude, Is.GreaterThan(0f));
             tuning.ZoomFraction = 0f;
             tuning.LeadFraction = 0f;

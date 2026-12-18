@@ -26,6 +26,12 @@ namespace Qiefei
             RunFrame f = game.Frame;
             EditorGUILayout.LabelField("阶段", f.Phase.ToString());
             EditorGUILayout.LabelField("旋转中心（米）", $"{f.X:F2}, {f.Y:F2}");
+            var lens = game.CameraPose;
+            EditorGUILayout.LabelField("蓄力 / 方向", $"{f.Charge:P0}  {(f.ChargeReturning ? "回弹" : "上行")}");
+            EditorGUILayout.LabelField("松手至起挥（秒）", f.SwingDelay.ToString("F3"));
+            if (f.LaunchSpeed > 0)
+                EditorGUILayout.LabelField("离棒角度 / 速度", $"{f.LaunchDegrees:F2}°    {f.LaunchSpeed:F2} m/s");
+            EditorGUILayout.LabelField("视野加宽 / 滤波加速度", $"{lens.ZoomFraction:P1}    {lens.SpeedChange:F2} m/s²");
             if (f.Phase != RunPhase.Flight) return;
             var air = new Vector2(f.Vx, f.Vy);
             EditorGUILayout.LabelField("空速（米/秒）", air.magnitude.ToString("F2"));

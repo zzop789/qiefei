@@ -17,6 +17,7 @@ namespace Qiefei
         public int Seed { get; private set; }
         public string Revision { get; private set; }
         RoundTuning practiceDraft;
+        CameraZoomTuning activeZoom;
         string draftHash;
 
         // The editor can audition a validated candidate in the same seeded layout without writing the CSV.
@@ -39,6 +40,7 @@ namespace Qiefei
 
         public bool HasFrame => round != null;
         public RunFrame Frame => round.Frame;
+        public FlightCameraPose CameraPose => stage.CameraPose;
         public bool Paused => round.Paused;
         public event Action<RunFrame, RunEvent> Fact;
 
@@ -50,20 +52,25 @@ namespace Qiefei
             course = new SceneCourse(gameObject.scene);
             if (!TryGetComponent(out sound)) sound = gameObject.AddComponent<WindSound>();
             string[] args = Environment.GetCommandLineArgs();
+            string proofPath = PlayerProof.OutputDirectory();
+            bool proofMode = !string.IsNullOrWhiteSpace(proofPath);
             int flag = Array.IndexOf(args, "-qiefei-seed");
             if (flag >= 0 && flag + 1 < args.Length && int.TryParse(args[flag + 1], out int supplied))
             { practiceSeed = supplied; lockSeed = true; }
+            else if (proofMode)
+            {
+                practiceSeed = Array.IndexOf(args, "-qiefei-all-relays") >= 0 ? 51 : 13;
+                lockSeed = true;
+            }
             BeginLayout();
             round = new RunFlow(course, activeFlight);
             round.StartingRound += BeginLayout;
-            string proofPath = PlayerProof.OutputDirectory();
-            bool proofMode = !string.IsNullOrWhiteSpace(proofPath);
             record = new BestDistanceStore(!proofMode);
 
             stage = gameObject.AddComponent<ArcticStage>();
             stage.Initialize(course, activeFlight);
+            stage.BeginCameraRound(activeZoom);
             Fact += stage.OnRunFact;
-            round.StartingRound += stage.ResetCamera;
             hud = gameObject.AddComponent<FlightHud>();
             hud.SeedModeChanged += ToggleSeed;
             hud.SetCourse(Seed, lockSeed);
@@ -94,6 +101,8 @@ namespace Qiefei
             Revision = practiceDraft != null ? draftHash : catalog.Revision;
             Seed = lockSeed ? practiceSeed : unchecked(++nextSeed);
             course.BeginRound(new ArcticCourse(Seed, profile));
+            activeZoom = profile.Camera;
+            if (stage != null) stage.BeginCameraRound(activeZoom);
             sound.ApplyTuning(profile.Gains);
             if (hud != null) hud.SetCourse(Seed, lockSeed);
         }
@@ -121,6 +130,7 @@ namespace Qiefei
             float dt = Time.fixedDeltaTime;
             if (!round.Step(dt, keyboard.Tilt + hud.TouchTilt, out var input)) return;
             var frame = round.Frame;
+            stage.ObserveCamera(frame);
             if (proof != null) proof.RecordStep(round.Previous, input, frame, dt);
             sound.Present(frame, round.Events, dt, false);
             foreach (var fact in round.Events) Fact?.Invoke(frame, fact);
@@ -130,8 +140,12 @@ namespace Qiefei
         private void LateUpdate()
         {
             float fraction = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
-            stage.Present(RunFrameInterpolation.Sample(round.Previous, round.Frame, round.Paused, fraction));
+            var display = RunFrameInterpolation.Sample(round.Previous, round.Frame, round.Paused, fraction);
+            stage.Present(display);
+            if (proof != null) proof.RecordView(display, stage.CameraPose);
             hud.ScoreOffsetPixels = stage.ScoreOffsetPixels;
+            hud.BatterScreenPoint = stage.BatterScreenPoint;
+            hud.PenguinScreenX = stage.PenguinScreenX;
         }
 
         private void ResetPresentation()
@@ -144,11 +158,7 @@ namespace Qiefei
             if (round == null) return;
             round.StartingRound -= BeginLayout;
             round.PresentationReset -= ResetPresentation;
-            if (stage != null)
-            {
-                Fact -= stage.OnRunFact;
-                round.StartingRound -= stage.ResetCamera;
-            }
+            if (stage != null) Fact -= stage.OnRunFact;
             if (hud == null) return;
             hud.SeedModeChanged -= ToggleSeed;
             hud.PrimaryPressed -= round.Press;

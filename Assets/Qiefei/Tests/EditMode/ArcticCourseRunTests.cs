@@ -27,7 +27,8 @@ namespace Qiefei.Tests
                 while (remainder >= 12 && run.Frame.Phase != RunPhase.Finished)
                 {
                     remainder -= 12;
-                    run.Step(0.02f, new RunInput { Pressed = step == 0, Released = step == 35 });
+                    // At 0.98 s the new release-first strike reaches all four types on seed 51.
+                    run.Step(0.02f, new RunInput { Pressed = step == 0, Released = step == 49 });
                     foreach (var fact in run.Events)
                     {
                         result.Facts.Add(step + "/" + fact.Kind + "/" + fact.Animal);

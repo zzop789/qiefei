@@ -14,6 +14,8 @@ namespace Qiefei
         public void SetCourse(int current, bool locked) { seed = current; lockedSeed = locked; }
         public float TouchTilt { get; private set; }
         public Vector2 ScoreOffsetPixels { private get; set; }
+        public Vector2 BatterScreenPoint { private get; set; }
+        public float PenguinScreenX { private get; set; }
         public float Volume { get; private set; } = 0.8f;
 
         static readonly Color Ink = new Color32(15, 42, 52, 243);
@@ -23,16 +25,35 @@ namespace Qiefei
         static readonly Color Orange = new Color32(255, 186, 107, 255);
         static readonly Color Line = new Color32(70, 102, 109, 255);
 
+        readonly BatterChargeMeter meter = new BatterChargeMeter();
         RunFrame frame;
+        float lastSpeed, lastDegrees, showStrikeUntil, lastPower = -1;
+        bool lastReturning;
         float best, scale, width, height;
         bool paused, soundOpen, primaryHeld;
-        int heldControl;
+        int heldControl, cancelledControl;
         Font interfaceFont;
         GUIStyle type;
 
         // App owns the round and records. A phase change also dismisses stale touch input.
         public void Present(RunFrame next, float record, bool isPaused)
         {
+            // Keep the preceding attempt local to this session. A relay never overwrites the exit numbers.
+            if (next.LaunchSpeed > 0 && frame.LaunchSpeed <= 0)
+            {
+                showStrikeUntil = next.Time + 1.65f;
+                lastSpeed = next.LaunchSpeed;
+                lastDegrees = next.LaunchDegrees;
+                lastPower = next.Charge;
+                lastReturning = next.ChargeReturning;
+            }
+            if (next.Phase == RunPhase.Ready && frame.Phase != RunPhase.Ready && heldControl != 0)
+            {
+                primaryHeld = false;
+                TouchTilt = 0;
+                cancelledControl = heldControl;
+                heldControl = 0;
+            }
             frame = next;
             best = record;
             paused = isPaused;
@@ -49,8 +70,13 @@ namespace Qiefei
         {
             if (type == null)
                 type = new GUIStyle(GUI.skin.label) { font = interfaceFont, padding = new RectOffset(), clipping = TextClipping.Clip };
+            if (cancelledControl != 0)
+            {
+                if (GUIUtility.hotControl == cancelledControl) GUIUtility.hotControl = 0;
+                cancelledControl = 0;
+            }
             float aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
-            scale = aspect < 1.16f ? Screen.width / 680f : Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            scale = Mathf.Min(Screen.width / (aspect < 1.16f ? 800f : 1280f), Screen.height / 720f);
             scale = Mathf.Max(0.2f, scale);
             width = Screen.width / scale;
             height = Screen.height / scale;
@@ -79,9 +105,12 @@ namespace Qiefei
             DrawTools(end);
             if (paused || end || frame.Phase == RunPhase.Ready)
             {
-                var bounds = Box(26, height - 156, 345, 34);
+                // Keep the practice toggle off the batter, the gauge and the launch button.
+                float seedX = width < 1190 ? width - 364 : 26;
+                float seedY = width < 1190 ? (soundOpen ? 139 : 80) : height - 60;
+                var bounds = Box(seedX, seedY, 338, 36);
                 Fill(bounds, Ink);
-                Label(Box(37, height - 154, 325, 29), (lockedSeed ? "练习种子  " : "随机种子  ") + seed +
+                Label(Box(seedX + 10, seedY + 3, 320, 29), (lockedSeed ? "练习种子  " : "随机种子  ") + seed +
                     (lockedSeed ? "   · 点此解锁" : "   · 点此锁定"), 16, Mint);
                 if (GUI.Button(bounds, GUIContent.none, GUIStyle.none)) SeedModeChanged?.Invoke();
             }
@@ -94,7 +123,9 @@ namespace Qiefei
             Fill(panel, Ink);
             Fill(Box(26, 24, 6, 150), Mint);
             Label(Box(51, 35, 340, 55), "大飞企鹅", 39, Paper, true);
-            Label(Box(53, 91, 345, 31), "接力飞行，挑战最远距离。", 18, Quiet);
+            Label(Box(53, 91, 358, 31), lastPower >= 0
+                ? $"上次  {(lastReturning ? "回弹" : "上行")}{lastPower * 100:F0}%   ·   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
+                : "接力飞行，挑战最远距离。", 18, Quiet);
             Label(Box(53, 127, 320, 26), "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
         }
 
@@ -107,13 +138,20 @@ namespace Qiefei
             string status = PhaseLabel();
             Fill(Box(26, 122, 225, 33), Ink);
             Label(Box(38, 125, 202, 26), status, 16, Mint);
+            if (frame.LaunchSpeed > 0 && frame.Phase == RunPhase.Flight && frame.Swing > 0 &&
+                frame.Time < showStrikeUntil)
+            {
+                Fill(Box(256, 23, 225, 36), Ink);
+                Label(Box(268, 26, 202, 29), $"离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s", 16, Orange, true);
+            }
         }
 
         string PhaseLabel()
         {
             switch (frame.Phase)
             {
-                case RunPhase.Drop: return "开局  /  企鹅下落";
+                case RunPhase.Charging: return frame.ChargeReturning ? "开局  /  力度回弹" : "开局  /  蓄力";
+                case RunPhase.Drop: return frame.Swing > 0 ? "开局  /  挥棒" : "开局  /  企鹅下落";
                 case RunPhase.Flight:
                     if (frame.LockRemaining > 0f) return "离棒  /  暂时失控";
                     return frame.GravityFree ? "空中  /  高速滑翔" : "空中  /  自由调姿";
@@ -133,21 +171,24 @@ namespace Qiefei
 
         void DrawPlayControls()
         {
-            bool launch = frame.Phase == RunPhase.Ready || frame.Phase == RunPhase.Drop;
-            if (launch)
+            bool ready = frame.Phase == RunPhase.Ready;
+            bool charging = frame.Phase == RunPhase.Charging;
+            if (ready || charging || frame.Phase == RunPhase.Drop)
             {
-                float w = Mathf.Min(500, width - 52), x = (width - w) * 0.5f, y = height - 111;
-                Fill(Box(x, y, w, 87), Ink);
-                bool dropping = frame.Phase == RunPhase.Drop;
-                bool inWindow = frame.Charge >= 0.87f && frame.Charge <= 0.94f;
-                string title = dropping ? (frame.Swing > 0 ? "正在挥棒" : inWindow ? "现在松手！" : "松开挥棒") : "按住蓄力";
-                string hint = dropping ? "蓄力约一秒，在绿色区间松开" : "空格 或 按住此处，让企鹅开始下落";
-                Label(Box(x + 12, y + 3, w - 24, 42), title, 27, dropping ? Orange : Paper, true, true);
-                Label(Box(x + 10, y + 45, w - 20, 27), hint, 16, Quiet, false, true);
-                Fill(Box(x + 14, y + 76, w - 28, 4), Line);
-                Fill(Box(x + 14, y + 76, (w - 28) * Mathf.Clamp01(frame.Charge), 4), Orange);
-                Fill(Box(x + 14 + (w - 28) * 0.87f, y + 74, (w - 28) * 0.07f, 8), Mint);
-                if (PointerDown(Box(x, y, w, 87), 104701) && !dropping)
+                meter.Draw(frame, BatterScreenPoint, PenguinScreenX, scale, interfaceFont, lastPower);
+                float w = Mathf.Min(438, width - 52), x = (width - w) * .5f, y = height - 88;
+                Rect area = Box(x, y, w, 68);
+                Fill(area, Ink);
+                Fill(Box(x, y, 5, 68), charging ? Orange : Mint);
+                string title = ready ? "按住空格或此处蓄力"
+                    : charging ? "松手让企鹅下落" : frame.Swing > 0 ? "挥棒！" : "力度锁定";
+                string hint = ready ? "松手开始下落，雪人随后挥棒"
+                    : charging ? (lastPower >= 0 ? "金色刻度标记上一棒。上行更高，回弹更平"
+                        : "越靠近绿区越有力，上行与回弹的角度不同")
+                    : frame.Swing > 0 ? "离棒后用 A / D 调整姿态" : "等待雪人起挥";
+                Label(Box(x + 8, y + 2, w - 16, 35), title, 23, charging ? Orange : Paper, true, true);
+                Label(Box(x + 8, y + 36, w - 16, 25), hint, 16, Quiet, false, true);
+                if (ready && PointerDown(area, 104701))
                 {
                     primaryHeld = true;
                     PrimaryPressed?.Invoke();
@@ -197,6 +238,7 @@ namespace Qiefei
         {
             // The OS can swallow a pointer-up while tabbing away. Clear gameplay intent on focus loss.
             if (focused || heldControl == 0) return;
+            cancelledControl = heldControl;
             heldControl = 0;
             TouchTilt = 0;
             if (primaryHeld) PrimaryReleased?.Invoke();
@@ -212,9 +254,13 @@ namespace Qiefei
             bool missed = frame.Phase == RunPhase.Miss;
             string heading = isPause ? "已暂停" : missed ? "这次挥空了" : "本次飞行结束";
             Label(Box(x + 30, y + 20, w - 60, 58), heading, 33, Paper, true);
-            string info = isPause ? "继续后回到当前飞行位置。" : missed ? "蓄力约一秒，在绿色区间松开。" : "本次最远   " + frame.Distance.ToString("0.0") + " 米";
+            string info = isPause ? "继续后回到当前飞行位置。" : missed
+                ? frame.ChargeReturning ? "松晚了，试试在回弹前松手。" : "松早了，等指针更靠近绿区。"
+                : "本次最远   " + frame.Distance.ToString("0.0") + " 米";
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
-            Label(Box(x + 32, y + 140, w - 64, 31), "最远纪录   " + best.ToString("0.0") + " 米", 17, Quiet);
+            string result = $"最远纪录   {best:F1} 米";
+            if (!isPause && !missed) result += $"     离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s";
+            Label(Box(x + 32, y + 140, w - 64, 31), result, 16, Quiet);
             if (isPause)
             {
                 if (Button(Box(x + 32, y + 195, 210, 48), "继续   Esc", Mint, Ink)) PauseRequested?.Invoke();

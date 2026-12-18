@@ -27,6 +27,9 @@ namespace Qiefei
         ContentCatalog presentation;
         FlightCameraMotion cameraMotion;
         public Vector2 ScoreOffsetPixels { get; private set; }
+        public FlightCameraPose CameraPose { get; private set; }
+        public Vector2 BatterScreenPoint { get; private set; }
+        public float PenguinScreenX { get; private set; }
 
         // The composition root supplies the course and the rule ceiling used for framing.
         public void Initialize(ICourse course, FlightSettings settings, ContentCatalog presentation = null,
@@ -70,7 +73,9 @@ namespace Qiefei
         }
 
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
-        public void ResetCamera() => cameraMotion.Reset();
+        public void BeginCameraRound(CameraZoomTuning profile) => cameraMotion.BeginRound(profile);
+        public void ObserveCamera(RunFrame committed) =>
+            cameraMotion.Observe(committed, presentation.FlightCamera, presentation.FlightWake.EffectiveFullSpeed);
 
         // Camera framing, landscape coverage and projected HUD displacement use the same pose.
         public void Present(RunFrame f)
@@ -78,9 +83,14 @@ namespace Qiefei
             if (palette==null) return;
             var wakeSettings = presentation.FlightWake;
             var pose = cameraMotion.Sample(f, film.aspect, presentation.FlightCamera, wakeSettings.EffectiveFullSpeed);
+            CameraPose = pose;
             film.orthographicSize = pose.HalfHeight;
             float halfWidth = pose.HalfHeight * film.aspect;
             film.transform.SetPositionAndRotation(V(pose.CenterX,pose.CenterY,-25),Quaternion.identity);
+            // Jump: FlightHud anchors the meter above the batter regardless of zoom or screen aspect.
+            Vector3 anchor = film.WorldToScreenPoint(batter.MeterAnchor);
+            BatterScreenPoint = new Vector2(anchor.x, Screen.height - anchor.y);
+            PenguinScreenX = film.WorldToScreenPoint(V(f.X, f.Y)).x;
             PositionLandscape(pose.CenterX,halfWidth,pose.CenterY,pose.HalfHeight);
             hero.Present(f, pose.ImpactOffset, wakeSettings);
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);

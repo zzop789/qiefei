@@ -88,7 +88,8 @@ namespace Qiefei
                 Vector3 a=V(x,.025f,3.8f), b=V(xn,.025f,3.8f);
                 Vector3 c=V(xn,.002f,-.62f), d=V(x,.002f,-.62f);
                 Vector3 e=V(x,lip0,-2.15f),f=V(xn,lip1,-2.15f);
-                Vector3 g=V(x,-2.9f,-2.4f),h=V(xn,-2.9f,-2.4f);
+                // The camera keeps the same rule ceiling as it widens. Extend the shelf below the lowest view.
+                Vector3 g=V(x,-9f,-2.4f),h=V(xn,-9f,-2.4f);
                 Surface(m,a,b,c,d,top);
                 Surface(m,d,c,f,e,edge);
                 m.Quad(e,f,h,g,wall,Front);
@@ -106,6 +107,22 @@ namespace Qiefei
                     m.Stone(V(pos,-.03f,-.74f),V(breadth,.075f,.24f),top,0,7,3);
                     m.Stone(V(pos+.40f,-.16f,-1.65f),V(.22f,.045f,.11f),top,0,7,3);
                 }
+            }
+            // When the lens opens the lower shelf enters view. Irregular, world-locked seams
+            // reveal the ground speed even on a long stretch without a visible relay.
+            int depth = ice ? 0x437e98 : soft ? 0xa49ca6 : 0x729eb2;
+            int seam = ice ? 0x609fb1 : soft ? 0xbcb0b3 : 0x90bccb;
+            for (int k = 0; k < 3; k++)
+            {
+                float x = 4f * k;
+                float a = k == 0 ? -2.84f : k == 1 ? -2.08f - pattern * .61f : -3.15f + pattern * .84f;
+                float b = k == 2 ? -2.84f : k == 0 ? -2.08f - pattern * .61f : -3.15f + pattern * .84f;
+                Vector3 left = V(x, a, -2.48f), right = V(x + 4, b, -2.48f);
+                m.Quad(left, right, V(x + 4, -9, -2.48f), V(x, -9, -2.48f), depth, Front);
+                m.Face(left, right, V(x + .8f + pattern * 1.3f, -4.25f - k * .43f, -2.52f), wall, Front);
+                float middle = x + .46f * (k + pattern);
+                m.Face(V(middle, -1.71f, -2.55f), V(middle + 1.38f, -1.90f, -2.55f),
+                    V(middle + 1.92f, -1.88f, -2.55f), seam, Front);
             }
             // Low crystals and clumps stop behind the collision plane or below the near lip.
             if(ice)

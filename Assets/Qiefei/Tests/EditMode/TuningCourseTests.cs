@@ -19,7 +19,8 @@ namespace Qiefei.Tests
             for (int i=0; i<10000; i++)
             {
                 var a=course.SpawnAt(i);
-                Assert.That(a.X-last, Is.InRange(i==0 ? 9.98f : 11.98f, i==0 ? 14.02f : 20.02f));
+                // At 250 km the float spacing is 1/64 metre. Test the authored bounds with rounding room.
+                Assert.That(a.X-last, Is.InRange(i==0 ? 15.98f : 18.98f, i==0 ? 21.02f : 31.02f));
                 last=a.X;
                 Assert.AreEqual(a,other.SpawnAt(i));
                 counts[(int)a.Kind-1]++;
@@ -70,7 +71,7 @@ namespace Qiefei.Tests
             var parsed=TuningSheet.Parse(edited);
             Assert.AreEqual(35,new ArcticCourse(5,parsed).Profile(AnimalKind.Elephant).LaunchDegrees);
             Assert.AreNotEqual(TuningSheet.Hash(new RoundTuning()),TuningSheet.Hash(parsed));
-            Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,GapMin,12","Default,GapMin,60")));
+            Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,GapMin,19","Default,GapMin,60")));
             Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited.Replace("Default,Gravity,9.81","Default,Gravity,NaN")));
             var rows=edited.Split('\n');
             Assert.Throws<FormatException>(()=>TuningSheet.Parse(edited+rows[1]+"\n"));
