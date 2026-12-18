@@ -31,6 +31,7 @@ namespace Qiefei
             round.Restart();
         }
         readonly KeyboardRunInput keyboard = new KeyboardRunInput();
+        readonly RunFrameInterpolation displayClock = new RunFrameInterpolation();
         RunFlow round;
         BestDistanceStore record;
         RecentRounds recent;
@@ -155,7 +156,7 @@ namespace Qiefei
         private void LateUpdate()
         {
             float fraction = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
-            var display = RunFrameInterpolation.Sample(round.Previous, round.Frame, round.Paused, fraction);
+            var display = displayClock.Sample(round.Previous, round.Frame, round.Paused, fraction);
             stage.Present(display);
             if (proof != null) proof.RecordView(display, stage.CameraPose);
             hud.ScoreOffsetPixels = stage.ScoreOffsetPixels;
