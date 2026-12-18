@@ -25,3 +25,4 @@ docs/design/stage-2-evidence/*.csv -text
 docs/design/stage-2-evidence/*.txt -text
 *.flac binary
 docs/design/audio-v2/evidence/*.csv -text
+docs/design/strike-speed/*.csv -text whitespace=cr-at-eol
