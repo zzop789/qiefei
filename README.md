@@ -12,14 +12,14 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 第二阶段
+## 当前试玩 · 蓄力与变速镜头
 
-打开[第二阶段试玩审阅（离线 HTML）](docs/design/大飞企鹅-第二阶段试玩审阅.html)或[同版 Markdown](docs/design/phase-2-review.md)，可复核种子 13 下主动调姿的两种落点、角色动作、数值导入与风声记录。
+打开[蓄力与变速镜头审阅（离线 HTML）](docs/design/大飞企鹅-蓄力与变速镜头审阅.html)或[同版 Markdown](docs/design/strike-speed.md)，可看两段实机录像，试算一轮蓄力的松手时机，核对改前改后的速度与接力。历史版本见[第二阶段试玩记录](docs/design/phase-2-review.md)。
 
 - 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
-- Unity 菜单 **Qiefei → 数值工作台** 读写 Balance.csv。**飞行遥测** 查看实际受力，**角色动画 → 动作预览** 可单独播放角色片段。
+- Unity 菜单 **Qiefei → 数值工作台** 提供 **蓄力与击球**、**镜头点位** 和 **动物间距**。改错位后可用草稿试算三次离棒。**飞行遥测** 查看离棒和变速数据，**角色动画 → 动作预览** 可单独播放角色片段。
 - 在准备、暂停或结算界面点击种子条可以锁住当前赛道。搞笑版用 F8 独立切换漫画音效。
-- 在 **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 调整游戏表现。[企鹅飞得有多快？](docs/design/flight-wake.html) 给出种子 13 的可拖动尾迹回放、镜头前瞻和撞击反馈的调参对照。[文字版及验收记录](docs/design/flight-wake.md)
+- 在 **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 调整视野最大加宽比例和尾迹。旧版的[拖尾回放](docs/design/flight-wake.html)和[验收记录](docs/design/flight-wake.md)保留作历史对照。
 
 ## 第一阶段工程结构（已通过）
 
@@ -29,9 +29,9 @@
 
 ## Windows Demo
 
-- [离线试玩说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md) 提供操作、版本差异、调参、构建与复测方法。
-- 解压完整 Windows x64 试玩包后运行 `Qiefei.exe`。纯净版包名为 `大飞企鹅-Demo-Windows-x64.zip`，搞笑版为 `大飞企鹅-搞笑版-Windows-x64.zip`。两份本地交付包放在 `Builds/`。
-- 按住空格蓄力，进度到绿色区间时松手挥棒。离棒后用 A/D 调姿，Esc 暂停，R 重来。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-蓄力与变速镜头-纯净版-Windows-x64.zip` 和 `大飞企鹅-蓄力与变速镜头-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
+- 按住空格或蓄力按钮，松手锁定力度并让企鹅下落。雪人随后自动挥棒。上行和回弹在高力度区能打出不同角度。解锁后用 A/D 调姿，Esc 暂停，R 重来。
+- [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
 ## 分步开发计划
 
