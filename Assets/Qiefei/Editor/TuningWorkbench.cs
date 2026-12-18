@@ -95,13 +95,34 @@ namespace Qiefei
             filter = EditorGUILayout.TextField("筛选分组 / 物种 / 字段", filter);
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("蓄力与击球")) { filter = "击球"; scroll = Vector2.zero; }
-                if (GUILayout.Button("镜头点位")) { filter = "Camera"; scroll = Vector2.zero; }
-                if (GUILayout.Button("动物间距")) { filter = "Course"; scroll = Vector2.zero; }
+                if (GUILayout.Button("蓄力与击球")) { filter = "击球"; preview = ""; scroll = Vector2.zero; }
+                if (GUILayout.Button("镜头点位")) { filter = "Camera"; preview = ""; scroll = Vector2.zero; }
+                if (GUILayout.Button("动物间距")) { filter = "Course"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("全部")) filter = "";
             }
             if (filter == "Camera") EditorGUILayout.HelpBox(
-                "同一编号的输入和响应组成一个点。速度决定基础视野，加速度决定短时变化。两项相加后限制在 0–1，再乘以镜头的最大加宽比例。", MessageType.Info);
+                "速度决定持续推镜，加减速叠加短时响应。总响应限制在 0–1，再乘以最大焦距缩短比例。地面和企鹅比例始终固定。", MessageType.Info);
+            // Show actual sampling ranges from the production course rather than a second formula.
+            if (filter == "Course")
+            {
+                EditorGUILayout.HelpBox("每个锚点按里程取随机间距。偏移比例为 0 时全程均匀抽取，为 0.9 时使用总区间的 10%，由近端过渡到远端。", MessageType.Info);
+                if (GUILayout.Button("用草稿查看前段、中点和后段间距"))
+                {
+                    try
+                    {
+                        var course = TuningSheet.Parse(string.Join("\n", lines)).Course;
+                        string Range(float km)
+                        {
+                            course.GapAt(km * 1000f, out var low, out var high);
+                            return $"{km:0.##} 公里   {low:0.##}–{high:0.##} 米";
+                        }
+                        preview = string.Join("\n", Range(course.GapStartKm),
+                            Range((course.GapStartKm + course.GapEndKm) * .5f), Range(course.GapEndKm));
+                    }
+                    catch (Exception e) { preview = e.Message; }
+                }
+                if (preview.Length > 0) EditorGUILayout.HelpBox(preview, MessageType.Info);
+            }
             if (filter == "击球")
             {
                 EditorGUILayout.HelpBox("松手让企鹅下落。蓄满时按基准延迟起挥，上行提前、回弹推迟。把提前和推迟都设为 0 可单独校准起挥。修改重力或挥棒时长后请复测命中。", MessageType.Info);
@@ -118,6 +139,11 @@ namespace Qiefei
                 if (GUILayout.Button("定位 CSV")) Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(Sheet);
                 if (GUILayout.Button("预览差异")) Check(false);
                 if (GUILayout.Button("保存并发布")) Check(true);
+            }
+            if (GUILayout.Button("用当前草稿批量试跑航程"))
+            {
+                try { RangeStudyWindow.ShowSnapshot(TuningSheet.Parse(string.Join("\n", lines)), "工作台草稿"); }
+                catch (Exception e) { message = e.Message; }
             }
             if (message.Length > 0) EditorGUILayout.HelpBox(message, MessageType.Info);
             if (Application.isPlaying)
@@ -171,7 +197,8 @@ namespace Qiefei
                 "SwingSeconds"=>"击球 · 挥棒时长 (s)", "MaximumLaunchSpeed"=>"击球 · 最高初速 (m/s)",
                 "MinimumLaunchSpeed"=>"击球 · 最低初速 (m/s)", "ControlLock"=>"击球 · 失控时间 (s)",
                 "FirstMin"=>"首只最近 (m)", "FirstMax"=>"首只最远 (m)", "GapMin"=>"最小间距 (m)", "GapMax"=>"最大间距 (m)",
-                "AccelerationSeconds"=>"加速度滤波 (s)", "ExpandSeconds"=>"拉远时间常数 (s)", "ContractSeconds"=>"拉近时间常数 (s)",
+                "GapBias"=>"间距偏移比例 (0–0.95)", "GapStartKm"=>"过渡开始 (km)", "GapEndKm"=>"过渡结束 (km)",
+                "AccelerationSeconds"=>"加速度滤波 (s)", "ExpandSeconds"=>"开阔视野半程 (s)", "ContractSeconds"=>"收窄视野半程 (s)",
                 "LaunchDegrees"=>"释放角 (°)", "LaunchSpeed"=>"释放速度 (m/s)", "Gain"=>"增益 (0–1)", _=>parts[3] };
             return name + "  /  " + field;
         }
@@ -217,4 +244,3 @@ namespace Qiefei
         public void OnPreprocessBuild(BuildReport report) => TuningWorkbench.ValidatePublished();
     }
 }
-

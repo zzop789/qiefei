@@ -32,9 +32,10 @@ namespace Qiefei.Tests
         [TestCase(-1)]
         public void FasterAirTurnsBothSidesBackAndExplainsAngularChange(int side)
         {
+            // Exercise the production gains at their reference velocity rather than the former slow cruise.
             var settings = new FlightSettings { Gravity = 0 };
             var motion = new PenguinMotion(settings);
-            var fast = motion.Fly(Start(20, 0, side * 45 * Degrees), Dt, 0);
+            var fast = motion.Fly(Start(settings.ReferenceAirspeed, 0, side * 45 * Degrees), Dt, 0);
             var slow = motion.Fly(Start(5, 0, side * 45 * Degrees), Dt, 0);
             Assert.That(side * fast.AlignmentAcceleration, Is.LessThan(side * slow.AlignmentAcceleration));
             Assert.That(side * slow.AlignmentAcceleration, Is.LessThan(0));
@@ -52,7 +53,7 @@ namespace Qiefei.Tests
         public void BroadsideLosesAtLeastThreeMetresInOneSecond()
         {
             // Keep the historical coefficient as an independent integrator regression.
-            var settings = new FlightSettings { Gravity = 0, AlignmentTorque = 0, AirAngularDamping = 0, SideDrag = .045f };
+            var settings = new FlightSettings { Gravity = 0, AlignmentTorque = 0, AirAngularDamping = 0, NoseDrag = .008f, SideDrag = .045f };
             var motion = new PenguinMotion(settings);
             var nose = Start(20, 0, 0);
             var side = Start(20, 0, 90 * Degrees);
@@ -73,7 +74,7 @@ namespace Qiefei.Tests
         {
             var motion = new PenguinMotion(new FlightSettings());
             float angle = pathDegrees * Degrees;
-            var f = Start(20 * (float)Math.Cos(angle), 20 * (float)Math.Sin(angle), angle);
+            var f = Start(100 * (float)Math.Cos(angle), 100 * (float)Math.Sin(angle), angle);
             var next = motion.Fly(f, Dt, 0);
             Assert.IsTrue(next.GravityFree);
             Assert.That(next.Vy, Is.EqualTo(f.Vy * next.Vx / f.Vx).Within(0.00001));
@@ -88,7 +89,7 @@ namespace Qiefei.Tests
         public void EntryAndExitThresholdsRemainSeparate()
         {
             var motion = new PenguinMotion(new FlightSettings());
-            var f = Start(16, 0, 27 * Degrees);
+            var f = Start(77, 0, 27 * Degrees);
             Assert.IsFalse(motion.Fly(f, Dt, 0).GravityFree);
             f.GravityFree = true;
             Assert.IsTrue(motion.Fly(f, Dt, 0).GravityFree);
@@ -101,9 +102,12 @@ namespace Qiefei.Tests
         {
             RunFrame earlyRelease = FirstCatch(4);
             RunFrame sustained = FirstCatch(int.MaxValue);
-            Assert.That(earlyRelease.HolderKind, Is.EqualTo(AnimalKind.Runner));
-            Assert.That(sustained.HolderKind, Is.EqualTo(AnimalKind.Elephant));
-            Assert.That(earlyRelease.X, Is.GreaterThan(sustained.X + 15f));
+            // Same seed and inputs as before. The long-range profile reaches different spawn indices.
+            Assert.That(earlyRelease.HolderKind, Is.EqualTo(AnimalKind.Elephant));
+            Assert.That(earlyRelease.HolderIndex, Is.EqualTo(7));
+            Assert.That(sustained.HolderKind, Is.EqualTo(AnimalKind.Runner));
+            Assert.That(sustained.HolderIndex, Is.EqualTo(3));
+            Assert.That(earlyRelease.X, Is.GreaterThan(sustained.X + 150f));
         }
 
         // Identical release step and layout. Only D key duration changes after the initial lock.

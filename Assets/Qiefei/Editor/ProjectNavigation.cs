@@ -19,6 +19,10 @@ namespace Qiefei
             { "角色模板脚本", "Runtime/Content/ActorArtTemplate.cs" },
             { "动作采样脚本", "View/ActorAnimator.cs" },
             { "滑翔运动", "Runtime/Flight/PenguinMotion.cs" },
+            { "变焦响应", "View/FlightCameraMotion.cs" },
+            { "透视与地平线", "View/DollyLens.cs" },
+            { "前方接力提示", "View/RelayForecast.cs" },
+            { "最近十局统计", "Runtime/Flow/RecentRounds.cs" },
             { "音效设置", "Runtime/Audio/WindSound.cs" },
             { "场地与地表", "Runtime/Course/SceneCourse.cs" },
             { "接力规则", "Runtime/Relay/AnimalRelay.cs" },
@@ -50,6 +54,8 @@ namespace Qiefei
             if (GUILayout.Button("定位场景中的飞行与声音参数")) SelectSceneEntry();
             if (GUILayout.Button("调节拖尾、尾流环与镜头")) SelectAsset(CatalogPath);
             if (GUILayout.Button("打开数值工作台")) TuningWorkbench.Open();
+            if (GUILayout.Button("批量试跑已发布航程")) RangeStudyWindow.Open();
+            if (GUILayout.Button("查看飞行与变焦遥测")) FlightTelemetryWindow.Open();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("运行模块", EditorStyles.boldLabel);
             for (int i = 0; i < Modules.GetLength(0); i++)

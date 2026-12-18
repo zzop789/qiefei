@@ -15,8 +15,10 @@ namespace Qiefei
         [SerializeField, Range(0f, 1f)] float acceleration = 0.30f, braking = 0.37f, ground = 0.32f;
         [SerializeField, Range(0f, 1f)] float actions = 0.75f;
 
+        float speedScale = 1f;
+
         [Header("响应曲线与时间（秒）")]
-        [SerializeField, Tooltip("横轴为空速（米/秒），纵轴为相对强度（0–1）。")]
+        [SerializeField, Tooltip("横轴为参考空速（28 对应本局最大离棒速度），纵轴为相对强度（0–1）。")]
         AnimationCurve speedToIntensity = AnimationCurve.Linear(0.4f, 0f, 28f, 1f);
         [SerializeField, Tooltip("横轴为动作强度（0–1），纵轴为该动作的音量倍率（0–1）。")]
         AnimationCurve impactToGain = AnimationCurve.Linear(0f, 0.45f, 1f, 1f);
@@ -94,9 +96,11 @@ namespace Qiefei
         }
 
         // Called by the round composition root after a complete tuning-table snapshot is loaded.
-        public void ApplyTuning(float[] levels)
+        public void ApplyTuning(float[] levels, float launchReference = 28f)
         {
             if (levels == null || levels.Length != 7) throw new System.ArgumentException("Expected seven audio gains.");
+            // Retain the designer's speed curve while giving high-speed rounds the same dynamic range.
+            speedScale = 28f / Mathf.Max(1f, launchReference);
             air = Mathf.Clamp01(levels[0]);
             steady = Mathf.Clamp01(levels[1]);
             roll = Mathf.Clamp01(levels[2]);
@@ -202,7 +206,7 @@ namespace Qiefei
             }
 
             // Flow: sample the committed frame once, then apply the six Inspector levels to its targets.
-            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds);
+            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale);
             float mixTime = Mathf.Clamp(dt, 0f, 0.12f);
             Apply(WindLayer.Air, air, mixTime);
             Apply(WindLayer.Steady, steady, mixTime);

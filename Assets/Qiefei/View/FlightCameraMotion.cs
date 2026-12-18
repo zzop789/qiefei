@@ -4,19 +4,20 @@ namespace Qiefei
 {
     public readonly struct FlightCameraPose
     {
-        public readonly float CenterX, CenterY, HalfHeight;
+        // Centre and extent are the footprint on the flight plane, independent of lens travel.
+        public readonly DollyLens Lens;
+        public float CenterX => Lens.FocusX + Lens.ShiftX;
+        public float CenterY => Lens.ShiftY;
+        public float HalfHeight => Lens.HalfHeight;
         public readonly float Trauma, ZoomFraction, SpeedChange;
         public readonly Vector2 ImpactOffset;
 
-        internal FlightCameraPose(float x, float y, float halfHeight, float trauma, Vector2 offset,
-            float zoomFraction, float speedChange)
+        internal FlightCameraPose(DollyLens lens, float trauma, Vector2 offset, float speedChange)
         {
-            CenterX = x;
-            CenterY = y;
-            HalfHeight = halfHeight;
+            Lens = lens;
             Trauma = trauma;
             ImpactOffset = offset;
-            ZoomFraction = zoomFraction;
+            ZoomFraction = lens.Shortening;
             SpeedChange = speedChange;
         }
     }
@@ -26,11 +27,10 @@ namespace Qiefei
     public sealed class FlightCameraMotion
     {
         const float ImpactSeconds = .3f;
-        const float LowSpeedFraction = 9f / 24.44f;
         readonly FlightSettings flight;
         CameraZoomTuning tuning;
         float lastTime, previousTime, impactTime;
-        float lead, previousLead, zoom, previousZoom, speed, acceleration, previousAcceleration;
+        float follower, zoom, previousZoom, speed, acceleration, previousAcceleration;
 
         public FlightCameraMotion(FlightSettings flight, CameraZoomTuning tuning = null)
         {
@@ -49,7 +49,7 @@ namespace Qiefei
         {
             lastTime = previousTime = float.NaN;
             impactTime = float.NegativeInfinity;
-            lead = previousLead = zoom = previousZoom = speed = acceleration = previousAcceleration = 0;
+            follower = zoom = previousZoom = speed = acceleration = previousAcceleration = 0;
         }
 
         public void OnFact(RunFrame committed, RunEvent fact)
@@ -61,14 +61,13 @@ namespace Qiefei
 
         // Calls: DemoGame.FixedUpdate via ArcticStage. Integrate once per simulation step, even when
         // several steps fall in one rendered frame. Holding or pausing the same sample adds no impulse.
-        public void Observe(RunFrame frame, FlightCameraSettings settings, float fullSpeed)
+        public void Observe(RunFrame frame)
         {
             float now = frame.Time;
             if (now < lastTime - .05f || frame.Phase == RunPhase.Ready || frame.Phase == RunPhase.Miss)
                 Reset();
             if (now <= lastTime) return;
             previousTime = lastTime;
-            previousLead = lead;
             previousZoom = zoom;
             previousAcceleration = acceleration;
             float dt = float.IsNaN(lastTime) ? 0f : now - lastTime;
@@ -85,16 +84,13 @@ namespace Qiefei
             speed = nextSpeed;
             acceleration = Mathf.Lerp(acceleration, raw, Blend(dt, tuning.AccelerationSeconds));
             float target = Mathf.Clamp01(Evaluate(tuning.Speed, speed) + Evaluate(tuning.Acceleration, acceleration));
+            // A critically damped two-pole response starts and ends with a smooth velocity. Both
+            // states are integrated analytically, so a longer render frame cannot amplify a kick.
             float seconds = target > zoom ? tuning.ExpandSeconds : tuning.ContractSeconds;
-            zoom = Mathf.Lerp(zoom, target, Blend(dt, seconds));
-
-            float high = float.IsNaN(fullSpeed) ? 34f : Mathf.Clamp(fullSpeed, .1f, 100f);
-            // Ease back to a neutral composition at rest. A slow hop from a stacked slide must
-            // not drag the horizon backwards faster than the actors travel.
-            float low = high * LowSpeedFraction;
-            float targetLead = frame.Phase == RunPhase.Flight
-                ? (2f * Mathf.InverseLerp(low, high, speed) - 1f) * Mathf.Clamp01(speed / low) : 0;
-            lead = Mathf.Lerp(lead, targetLead, Blend(dt, settings.EffectiveResponse));
+            float u = 1.678347f * dt / SafeTime(seconds);
+            float decay = Mathf.Exp(-u);
+            zoom = Mathf.Clamp01(target + ((zoom - target) + (follower - target) * u) * decay);
+            follower = target + (follower - target) * decay;
         }
 
         // Between authored points use linear interpolation, beyond either end keep that endpoint.
@@ -108,36 +104,27 @@ namespace Qiefei
             return points[points.Length - 1].Response;
         }
 
-        static float Blend(float dt, float seconds) =>
-            1f - Mathf.Exp(-dt / (float.IsNaN(seconds) ? .15f : Mathf.Clamp(seconds, .01f, 3f)));
+        static float SafeTime(float seconds) => float.IsNaN(seconds) ? .15f : Mathf.Clamp(seconds, .01f, 3f);
+        static float Blend(float dt, float seconds) => 1f - Mathf.Exp(-dt / SafeTime(seconds));
 
         // Offline stage previews can supply snapshots directly. Normal play only interpolates here.
-        public FlightCameraPose Sample(RunFrame displayed, float aspect, FlightCameraSettings settings, float fullSpeed)
+        public FlightCameraPose Sample(RunFrame displayed, float aspect, FlightCameraSettings settings)
         {
             float now = displayed.Time;
             if (float.IsNaN(lastTime) || now > lastTime || now < lastTime - .05f)
-                Observe(displayed, settings, fullSpeed);
+                Observe(displayed);
             float mix = float.IsNaN(previousTime) ? 1f : Mathf.InverseLerp(previousTime, lastTime, now);
-            float widening = Mathf.Lerp(previousZoom, zoom, mix) * settings.EffectiveZoom;
-            float advance = Mathf.Lerp(previousLead, lead, mix);
-            float halfHeight = .5f * flight.ViewHeight * (1f + widening);
-            float halfWidth = halfHeight * Mathf.Max(.01f, aspect);
-            // Reserve four metres behind the launch point for the batter on narrow displays.
-            float baseLead = Mathf.Min(Mathf.Min(11f, .465f * halfWidth), Mathf.Max(0, halfWidth - 4f));
-            float x = displayed.X + baseLead + 2f * halfWidth * settings.EffectiveLead * advance;
-            // Solve the centre from the rule ceiling at exactly 70% of the new viewport height.
-            float y = flight.HeightLimit - .4f * halfHeight;
-
+            var lens = new DollyLens(displayed.X, aspect, flight, settings, Mathf.Lerp(previousZoom, zoom, mix));
             float age = now - impactTime;
             float trauma = age >= 0f && age < ImpactSeconds - .000001f
                 ? .4f * Mathf.Clamp01(1f - age / ImpactSeconds) : 0f;
             Vector2 offset = Vector2.zero;
-            if (trauma > 0f)
+            if (trauma > 0f && settings.EffectiveImpact > 0f)
             {
                 var noise = new Vector2(GradientNoise(age * 24f + .29f), GradientNoise(age * 31f + 17.61f));
                 offset = Vector2.ClampMagnitude(noise, 1f) * (settings.EffectiveImpact * trauma * trauma);
             }
-            return new FlightCameraPose(x, y, halfHeight, trauma, offset, widening,
+            return new FlightCameraPose(lens, trauma, offset,
                 Mathf.Lerp(previousAcceleration, acceleration, mix));
         }
 

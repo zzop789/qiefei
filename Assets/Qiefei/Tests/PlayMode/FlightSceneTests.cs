@@ -152,7 +152,7 @@ namespace Qiefei.Tests
             draft.Flight.ChargeRiseSeconds = .5f;
             draft.Flight.RiseAdvanceSeconds = draft.Flight.ReboundDelaySeconds = 0;
             draft.Flight.DropToSwingSeconds = 1.02f;
-            draft.Flight.MinimumLaunchSpeed = draft.Flight.MaximumLaunchSpeed = 38;
+            draft.Flight.MinimumLaunchSpeed = draft.Flight.MaximumLaunchSpeed = 120;
             var original = draft.Camera;
             var flat = new CameraZoomTuning();
             foreach (var p in flat.Acceleration) p.Response = 0;
@@ -188,7 +188,7 @@ namespace Qiefei.Tests
                     yield return WaitForState(() => game.Frame.PhaseTime >= .22f, "visible camera response");
                     Assert.AreEqual(pass + 1, swings);
                     Assert.IsTrue(game.Frame.ChargeReturning);
-                    Assert.That(game.Frame.LaunchSpeed, Is.EqualTo(38f));
+                    Assert.That(game.Frame.LaunchSpeed, Is.EqualTo(120f));
                     if (pass == 0)
                     {
                         baseline = game.Frame;
@@ -196,7 +196,18 @@ namespace Qiefei.Tests
                     }
                     else
                     {
-                        Assert.That(game.CameraPose.ZoomFraction, Is.GreaterThan(.2f));
+                        // Measure the actual rendered frustum, not only the values fed to the camera.
+                        var camera = Camera.main;
+                        var pose = game.CameraPose;
+                        Assert.IsFalse(camera.orthographic);
+                        Assert.That(pose.ZoomFraction, Is.GreaterThan(.2f));
+                        Assert.That(camera.fieldOfView, Is.GreaterThan(45f));
+                        var pivot = GameObject.Find("Flight pivot").transform;
+                        float y = camera.WorldToViewportPoint(new Vector3(pivot.position.x, 0, 21)).y;
+                        Assert.That(y, Is.EqualTo(-draft.Flight.ViewBottom / draft.Flight.ViewHeight).Within(.0001f));
+                        float ceiling = camera.WorldToViewportPoint(new Vector3(pivot.position.x, draft.Flight.HeightLimit,
+                            pivot.position.z)).y;
+                        Assert.That(ceiling, Is.EqualTo(.7f).Within(.0001f));
                         Assert.That(game.Frame.LaunchDegrees, Is.EqualTo(baseline.LaunchDegrees));
                         Assert.That(game.Frame.X, Is.EqualTo(baseline.X).Within(.001f));
                         Assert.That(game.Frame.Y, Is.EqualTo(baseline.Y).Within(.001f));

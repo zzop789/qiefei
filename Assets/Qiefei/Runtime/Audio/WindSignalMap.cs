@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("Qiefei.Rules.Tests")]
 
 namespace Qiefei
 {
@@ -21,7 +24,7 @@ namespace Qiefei
     internal sealed class WindSignalMap
     {
         bool flying, sliding, tracking;
-        float previousSpeed, previousTime, filteredAcceleration;
+        float previousSpeed, previousTime, filteredAcceleration, launchSurge;
         float area, strength, spin, aligned, pulse, rise, fall, roughness;
 
         internal bool ClockRestarted(float time) => time < previousTime;
@@ -30,32 +33,42 @@ namespace Qiefei
         internal void ResetTracking()
         {
             tracking = false;
-            filteredAcceleration = 0f;
+            filteredAcceleration = launchSurge = 0f;
         }
 
-        internal void Sample(RunFrame f, bool impulse, AnimationCurve speedToIntensity, float speedFilterSeconds)
+        internal void Sample(RunFrame f, bool impulse, AnimationCurve speedToIntensity, float speedFilterSeconds,
+            float speedScale = 1f)
         {
             flying = f.Phase == RunPhase.Flight;
             sliding = f.Phase == RunPhase.Slide || f.Phase == RunPhase.Stacked;
             float speed = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy);
+            // Existing authored curves end at the earlier reference speed. Scale only the signal
+            // and its derivative. The physical air vector still determines heading and alignment.
+            float signalSpeed = speed * speedScale;
             float elapsed = f.Time - previousTime;
+            // A discrete launch is not a continuous derivative. Give real speed gains a decaying
+            // gust without retriggering on a phase change, pause, or near-constant stack release.
+            if (!flying || elapsed < 0f || elapsed > .25f) launchSurge = 0;
+            else if (impulse)
+                launchSurge = Mathf.InverseLerp(1f, 22f, signalSpeed - previousSpeed);
+            else launchSurge *= 1f - Response(elapsed, speedFilterSeconds);
             if (!flying || !tracking || impulse || elapsed < 0f || elapsed > 0.25f)
                 filteredAcceleration = 0f;
             else if (elapsed > 0.0001f)
             {
-                float derivative = Mathf.Clamp((speed - previousSpeed) / elapsed, -45f, 45f);
+                float derivative = Mathf.Clamp((signalSpeed - previousSpeed) / elapsed, -45f, 45f);
                 filteredAcceleration = Mathf.Lerp(filteredAcceleration, derivative, Response(elapsed, speedFilterSeconds));
             }
-            previousSpeed = speed;
+            previousSpeed = signalSpeed;
             previousTime = f.Time;
             tracking = flying;
 
             area = Mathf.Clamp01(f.Area);
-            strength = Mathf.Clamp01(speedToIntensity.Evaluate(speed));
+            strength = Mathf.Clamp01(speedToIntensity.Evaluate(signalSpeed));
             spin = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 7f, Mathf.Abs(f.Omega)));
             aligned = Mathf.Clamp01((f.Vx * Mathf.Cos(f.Angle) + f.Vy * Mathf.Sin(f.Angle)) / Mathf.Max(speed, 0.1f));
             pulse = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(f.Angle), 4f);
-            rise = Mathf.InverseLerp(0.65f, 10f, filteredAcceleration);
+            rise = Mathf.Max(launchSurge, Mathf.InverseLerp(0.65f, 10f, filteredAcceleration));
             fall = Mathf.InverseLerp(0.8f, 13f, -filteredAcceleration);
             roughness = f.Surface == SurfaceKind.Ice ? 0.48f : f.Surface == SurfaceKind.Powder ? 1.0f : 0.75f;
         }

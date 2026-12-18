@@ -12,7 +12,7 @@ namespace Qiefei.Tests
         static RunFrame Moving(float time, float speed, RunPhase phase = RunPhase.Flight) =>
             new RunFrame { Time = time, Vx = speed, Phase = phase, X = 10, Y = 4 };
         static FlightCameraPose Sample(FlightCameraMotion camera, RunFrame frame) =>
-            camera.Sample(frame, 16f / 9f, Settings, 34f);
+            camera.Sample(frame, 16f / 9f, Settings);
 
         [Test]
         public void SignedSpeedChangeExpandsThenContractsAtEqualSpeed()
@@ -20,16 +20,17 @@ namespace Qiefei.Tests
             var profile = new CameraZoomTuning();
             // Hold the speed contribution constant so the signed acceleration points are the only variable.
             for (int i = 1; i < profile.Speed.Length; i++) profile.Speed[i].Response = .5f;
-            FlightCameraPose AtTwenty(float from)
+            FlightCameraPose AtCruise(float from)
             {
                 var c = new FlightCameraMotion(Flight, profile);
                 Sample(c, Moving(0, from));
                 Sample(c, Moving(2, from));
-                return Sample(c, Moving(2.08f, 20));
+                return Sample(c, Moving(2.16f, 85));
             }
-            var up = AtTwenty(10);
-            var steady = AtTwenty(20);
-            var down = AtTwenty(30);
+            // All three starting speeds lie on the flat part, above the first nonzero point.
+            var up = AtCruise(40);
+            var steady = AtCruise(85);
+            var down = AtCruise(130);
             Assert.That(up.SpeedChange, Is.GreaterThan(0));
             Assert.That(down.SpeedChange, Is.LessThan(0));
             Assert.That(up.ZoomFraction, Is.GreaterThan(steady.ZoomFraction + .035f));
@@ -55,11 +56,11 @@ namespace Qiefei.Tests
         {
             var c = new FlightCameraMotion(Flight);
             Sample(c, Moving(0, 0, RunPhase.Drop));
-            var departure = Sample(c, Moving(.02f, 40));
-            Assert.That(departure.ZoomFraction, Is.InRange(.02f, .10f));
-            var cruise = Sample(c, Moving(.3f, 35));
+            var departure = Sample(c, Moving(.02f, 132));
+            Assert.That(departure.ZoomFraction, Is.InRange(.005f, .02f));
+            var cruise = Sample(c, Moving(.3f, 110));
             var carry = Sample(c, Moving(.55f, 2, RunPhase.Held));
-            var release = Sample(c, Moving(.64f, 33));
+            var release = Sample(c, Moving(.75f, 104));
             Assert.That(cruise.ZoomFraction, Is.GreaterThan(.20f));
             Assert.That(carry.ZoomFraction, Is.LessThan(cruise.ZoomFraction));
             Assert.That(release.ZoomFraction, Is.GreaterThan(carry.ZoomFraction));
@@ -79,8 +80,8 @@ namespace Qiefei.Tests
             for (int i = 0; i <= 120; i++)
             {
                 var f = Moving(i * .02f, i == 0 ? 0 : i < 55 ? 35 - i * .3f : i < 74 ? 3 : 30);
-                a.Observe(f, Settings, 34);
-                b.Observe(f, Settings, 34);
+                a.Observe(f);
+                b.Observe(f);
                 if (i > 0) Sample(a, Moving(f.Time - .008f, f.Vx));
                 var pose = Sample(a, f);
                 Assert.That(Sample(a, f).ZoomFraction, Is.EqualTo(pose.ZoomFraction));
@@ -122,16 +123,16 @@ namespace Qiefei.Tests
             Assert.AreEqual(.6f, decoded.Flight.RiseAdvanceSeconds);
             Assert.AreEqual(-46, decoded.Camera.Acceleration[1].Input);
             var motion = new FlightCameraMotion(decoded.Flight, decoded.Camera);
-            Sample(motion, Moving(0, 20));
-            Assert.That(Sample(motion, Moving(4, 20)).ZoomFraction, Is.EqualTo(.72f * .38f).Within(1e-5));
-            Assert.AreEqual(.42f, new RoundTuning().Camera.Speed[2].Response);
+            Sample(motion, Moving(0, 70));
+            Assert.That(Sample(motion, Moving(4, 70)).ZoomFraction, Is.EqualTo(.72f * Settings.ZoomFraction).Within(1e-5));
+            Assert.AreEqual(.44f, new RoundTuning().Camera.Speed[2].Response);
         }
 
-        [TestCase("Speed02,Input,10", "Speed02,Input,20")]
-        [TestCase("Acceleration01,Input,-200", "Acceleration01,Input,0")]
+        [TestCase("Speed02,Input,35", "Speed02,Input,70")]
+        [TestCase("Acceleration01,Input,-450", "Acceleration01,Input,0")]
         [TestCase("Acceleration04,Response,0", "Acceleration04,Response,0.5")]
-        [TestCase("Speed02,Response,0.14", "Speed02,Response,-1")]
-        [TestCase("ContractSeconds,0.21", "ContractSeconds,0")]
+        [TestCase("Speed02,Response,0.12", "Speed02,Response,-1")]
+        [TestCase("ContractSeconds,0.22", "ContractSeconds,0")]
         [TestCase("ChargeRiseSeconds,1.04", "ChargeRiseSeconds,0")]
         [TestCase("RiseAdvanceSeconds,0.8", "RiseAdvanceSeconds,-0.2")]
         [TestCase("ReboundDelaySeconds,0.11", "ReboundDelaySeconds,11")]

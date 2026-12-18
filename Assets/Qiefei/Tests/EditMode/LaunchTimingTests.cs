@@ -165,7 +165,7 @@ namespace Qiefei.Tests
             var coarse = Launch(settings, 52);
             var fine = Launch(settings, 1040, .001f);
             var earlier = Launch(settings, 49);
-            Assert.That(coarse.LaunchSpeed, Is.EqualTo(40f).Within(.001f));
+            Assert.That(coarse.LaunchSpeed, Is.EqualTo(132f).Within(.001f));
             Assert.That(coarse.LaunchDegrees, Is.InRange(30f, 32f));
             Assert.That(fine.LaunchDegrees, Is.EqualTo(coarse.LaunchDegrees).Within(.03f));
             Assert.That(earlier.LaunchSpeed, Is.LessThan(coarse.LaunchSpeed));
