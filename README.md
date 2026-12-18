@@ -12,14 +12,14 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 蓄力与变速镜头
+## 当前试玩 · 透视变焦与万米飞行
 
-打开[蓄力与变速镜头审阅（离线 HTML）](docs/design/大飞企鹅-蓄力与变速镜头审阅.html)或[同版 Markdown](docs/design/strike-speed.md)，可看两段实机录像，试算一轮蓄力的松手时机，核对改前改后的速度与接力。历史版本见[第二阶段试玩记录](docs/design/phase-2-review.md)。
+打开[离线审阅页](docs/design/大飞企鹅-透视变焦与万米飞行审阅.html)或[同版 Markdown](docs/design/dolly-range.md)。在同一帧比较两档焦距、慢放新旧画面，查看 2,000 局 Unity 输入样本并导出反馈。[验证包](docs/design/dolly-range/evidence.zip)附逐局数据、测试记录与复测脚本。历史对照见[蓄力与变速镜头](docs/design/strike-speed.md)和[第二阶段试玩记录](docs/design/phase-2-review.md)。
 
-- 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。本地 Windows 包放在 `Builds/`，解压整个 ZIP 后运行 Qiefei.exe。
-- Unity 菜单 **Qiefei → 数值工作台** 提供 **蓄力与击球**、**镜头点位** 和 **动物间距**。改错位后可用草稿试算三次离棒。**飞行遥测** 查看离棒和变速数据，**角色动画 → 动作预览** 可单独播放角色片段。
-- 在准备、暂停或结算界面点击种子条可以锁住当前赛道。搞笑版用 F8 独立切换漫画音效。
-- 在 **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 调整视野最大加宽比例和尾迹。旧版的[拖尾回放](docs/design/flight-wake.html)和[验收记录](docs/design/flight-wake.md)保留作历史对照。
+- 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。加速时镜头推进并扩大视场角，减速时平滑收回。地面高度和企鹅所在平面的比例保持不变。
+- **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位** 和 **动物间距**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
+- **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 提供静止视场角、最大焦距缩短比例、接力预览和尾迹设置。**Qiefei → 飞行遥测** 可观察离棒角、空速、视场角与机距。早期[拖尾回放](docs/design/flight-wake.html)和[验收记录](docs/design/flight-wake.md)保留作历史对照。
+- 飞行时左下预览前方 150 米。在准备、暂停或结算界面点击种子条可锁住赛道。结算页显示最近十局随机赛道的距离与时长中位数，挥空计零，练习和中途重开不计。搞笑版用 F8 独立切换漫画音效。
 
 ## 第一阶段工程结构（已通过）
 
@@ -29,7 +29,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-蓄力与变速镜头-纯净版-Windows-x64.zip` 和 `大飞企鹅-蓄力与变速镜头-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-透视变焦与万米飞行-纯净版-Windows-x64.zip` 和 `大飞企鹅-透视变焦与万米飞行-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。同目录的 `大飞企鹅-万米飞行-同事审阅（含全程录像）.html` 可以单文件转交同事，`大飞企鹅-万米飞行-全程实录.mp4` 提供带原声的完整长局。
 - 按住空格或蓄力按钮，松手锁定力度并让企鹅下落。雪人随后自动挥棒。上行和回弹在高力度区能打出不同角度。解锁后用 A/D 调姿，Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
