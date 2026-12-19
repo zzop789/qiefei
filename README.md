@@ -12,9 +12,15 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 挥棒与速度变焦
+## 当前试玩 · 动物间距
 
-打开[独立审阅页](docs/design/大飞企鹅-连续蓄力与触球审阅.html)或[同版 Markdown](docs/design/live-strike.md)。在同一条轨迹上看[开局与接力实录](docs/design/swing-camera/speed-flight.mp4)和[新旧镜头对照](docs/design/swing-camera/comparison.mp4)。离线页也可以自己试一棒、切换同一位置的近远景、标注帧号和导出反馈。[验证包](docs/design/swing-camera/evidence.zip)收录逐步运动、镜头记录、航程样本与复测脚本。历史数据见[透视变焦与万米飞行](docs/design/dolly-range.md)、[蓄力与变速镜头](docs/design/strike-speed.md)和[第二阶段试玩记录](docs/design/phase-2-review.md)。
+[打开离线调参预览与新旧实机对照](docs/design/大飞企鹅-动物间距审阅.html) · [规则和验证记录](docs/design/animal-spacing.md)。生成器 v3 保留首只距起点 52–71 米，后续全程在 33–253 米之间均匀抽取。按里程改变间距的逻辑已移除。大象、奔跑野人、长颈鹿、接力企鹅的当前权重分别为 30、20、25、25。
+
+在 **Qiefei → 数值工作台 → 动物间距** 调节距离与权重，输入种子试排前六只。可用草稿批量试跑，保存并发布后下局读取。当前常规组 1,000 局自动输入中位数为 2,394 米、45.95 秒，供手动调整时对照。修改 [Balance.csv](Assets/Qiefei/Tuning/Balance.csv) 后在工作台重新载入并发布。
+
+## 挥棒与速度变焦
+
+以下影像和航程数据基于旧版动物布局，保留作镜头与击球手感的历史对照。打开[独立审阅页](docs/design/大飞企鹅-连续蓄力与触球审阅.html)或[同版 Markdown](docs/design/live-strike.md)。在同一条轨迹上看[开局与接力实录](docs/design/swing-camera/speed-flight.mp4)和[新旧镜头对照](docs/design/swing-camera/comparison.mp4)。离线页也可以自己试一棒、切换同一位置的近远景、标注帧号和导出反馈。[验证包](docs/design/swing-camera/evidence.zip)收录逐步运动、镜头记录、航程样本与复测脚本。历史数据见[透视变焦与万米飞行](docs/design/dolly-range.md)、[蓄力与变速镜头](docs/design/strike-speed.md)和[第二阶段试玩记录](docs/design/phase-2-review.md)。
 
 - 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。蓄力和起挥前保持待机取景，挥棒拉近，击飞加速时拉远，减速时收近。接力再抛同样响应速度。固定地平线与企鹅横向位置，旋转中心最高到屏幕 70%。
 - **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位** 和 **动物间距**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
@@ -29,7 +35,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-挥棒与速度变焦-纯净版-Windows-x64.zip` 和 `大飞企鹅-挥棒与速度变焦-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-动物间距-纯净版-Windows-x64.zip` 和 `大飞企鹅-动物间距-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
 - 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A/D 调姿，Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
