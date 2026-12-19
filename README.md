@@ -12,18 +12,28 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 动物间距
+## 当前试玩 · 翻转特技
 
-[打开离线调参预览与新旧实机对照](docs/design/大飞企鹅-动物间距审阅.html) · [规则和验证记录](docs/design/animal-spacing.md)。生成器 v3 保留首只距起点 52–71 米，后续全程在 33–253 米之间均匀抽取。按里程改变间距的逻辑已移除。大象、奔跑野人、长颈鹿、接力企鹅的当前权重分别为 30、20、25、25。
+[独立审阅页](docs/design/大飞企鹅-翻转特技审阅.html) · [同版 Markdown](docs/design/stunt-stage-1.md) · [三段同种子对照](docs/design/stunts/comparison.mp4) · [连续一局与原声](docs/design/stunts/flight.mp4) · [验证包](docs/design/stunts/evidence.zip)
 
-在 **Qiefei → 数值工作台 → 动物间距** 调节距离与权重，输入种子试排前六只。可用草稿批量试跑，保存并发布后下局读取。当前常规组 1,000 局自动输入中位数为 2,394 米、45.95 秒，供手动调整时对照。修改 [Balance.csv](Assets/Qiefei/Tuning/Balance.csv) 后在工作台重新载入并发布。
+稳住姿态可以保住速度。主动前翻或后翻满一圈得到 100 分，最多存一次。空中按一下空格扑翼，滑行时按一下空格肚皮跳。也可以先不花，把积分带过接力。两种动作只改变竖直速度，成绩仍按最远实距计算。
+
+打开 **Qiefei → 数值工作台 → 特技**，用草稿对比同一棒的五条路线，查看首位接力者和整局距离。离线审阅页可以拖动实机轨迹，按种子和翻转方向查询试跑，导出真人反馈。
+
+## 动物间距与试玩配置
+
+[动物间距离线预览](docs/design/大飞企鹅-动物间距审阅.html)与[规则和验证记录](docs/design/animal-spacing.md)保留 v3 改版样本。生成器只在第一只使用首只范围，之后全程均匀抽取间距，物种按权重独立抽取。仓库默认首只 52–71 米，后续 33–253 米，大象、奔跑野人、长颈鹿、接力企鹅的权重依次为 30、20、25、25。
+
+本次两版 Windows 包沿用本地调参，首只 20–53 米，后续 53–153 米，权重依次为 30、10、15、45。验证包内的 Tuning/local.csv 可复现实机配置。常规组 1,000 局自动输入的中位数为 1,898.03 米、38.09 秒，低于 120–180 秒的时长对照目标。
+
+在 **Qiefei → 数值工作台 → 动物间距** 调节距离与权重，输入种子试排前六只。可用草稿批量试跑，保存并发布后下局读取。修改 [Balance.csv](Assets/Qiefei/Tuning/Balance.csv) 后在工作台重新载入并发布。
 
 ## 挥棒与速度变焦
 
 以下影像和航程数据基于旧版动物布局，保留作镜头与击球手感的历史对照。打开[独立审阅页](docs/design/大飞企鹅-连续蓄力与触球审阅.html)或[同版 Markdown](docs/design/live-strike.md)。在同一条轨迹上看[开局与接力实录](docs/design/swing-camera/speed-flight.mp4)和[新旧镜头对照](docs/design/swing-camera/comparison.mp4)。离线页也可以自己试一棒、切换同一位置的近远景、标注帧号和导出反馈。[验证包](docs/design/swing-camera/evidence.zip)收录逐步运动、镜头记录、航程样本与复测脚本。历史数据见[透视变焦与万米飞行](docs/design/dolly-range.md)、[蓄力与变速镜头](docs/design/strike-speed.md)和[第二阶段试玩记录](docs/design/phase-2-review.md)。
 
 - 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。蓄力和起挥前保持待机取景，挥棒拉近，击飞加速时拉远，减速时收近。接力再抛同样响应速度。固定地平线与企鹅横向位置，旋转中心最高到屏幕 70%。
-- **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位** 和 **动物间距**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
+- **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位**、**特技** 和 **动物间距**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
 - **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 可调挥棒特写、退出时长、低速放大和前后景透视强度。**Qiefei → 飞行遥测** 可观察开局计时、连线角、离棒角、空速、镜头倍率、可见宽度、视场角与机距。早期[拖尾回放](docs/design/flight-wake.html)和[验收记录](docs/design/flight-wake.md)保留作历史对照。
 - 飞行时左下预览前方 150 米。在准备、暂停或结算界面点击种子条可锁住赛道。结算页显示最近十局随机赛道的距离与时长中位数，挥空计零，练习和中途重开不计。搞笑版用 F8 独立切换漫画音效。
 
@@ -35,8 +45,8 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-动物间距-纯净版-Windows-x64.zip` 和 `大飞企鹅-动物间距-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
-- 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A/D 调姿，Esc 暂停，R 重来。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-翻转特技-纯净版-Windows-x64.zip` 和 `大飞企鹅-翻转特技-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
+- 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A / D 调姿或翻转，满分时按空格或点橙色按钮发动特技。Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
 ## 分步开发计划
