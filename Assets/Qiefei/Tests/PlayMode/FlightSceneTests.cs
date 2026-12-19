@@ -96,7 +96,15 @@ namespace Qiefei.Tests
             yield return WaitForPhase(RunPhase.Drop);
             Assert.That(game.Frame.Y, Is.LessThan(originalY));
             Assert.AreEqual(0, game.Frame.Swing);
+            var earlyDrop = game.Frame;
+            yield return WaitForState(() => game.Frame.FallTime > .7f, "live power during vertical fall");
+            Assert.AreEqual(RunPhase.Drop, game.Frame.Phase);
+            Assert.That(game.Frame.Charge, Is.GreaterThan(earlyDrop.Charge + .2f));
+            Assert.That(game.Frame.LineDegrees, Is.Not.EqualTo(earlyDrop.LineDegrees));
+            Assert.Zero(game.Frame.LaunchSpeed);
             yield return WaitForPhase(RunPhase.Flight);
+            Assert.That(game.Frame.Charge, Is.GreaterThan(.93f));
+            Assert.AreEqual(game.Frame.LineDegrees, game.Frame.LaunchDegrees);
             yield return WaitForState(() => game.Frame.Phase == RunPhase.Flight && game.Frame.LockRemaining == 0,
                 "initial launch lock to finish");
             // Input and aerodynamic torques are independently observable on the committed simulation step.
@@ -181,13 +189,19 @@ namespace Qiefei.Tests
                     for (int i = 0; i < 5; i++) yield return null;
                     Assert.AreEqual(pending.PhaseTime, game.Frame.PhaseTime);
                     Assert.AreEqual(pending.Y, game.Frame.Y);
+                    Assert.AreEqual(pending.ShotTime, game.Frame.ShotTime);
+                    Assert.AreEqual(pending.Charge, game.Frame.Charge);
+                    Assert.AreEqual(pending.LineDegrees, game.Frame.LineDegrees);
                     Assert.AreEqual(pass, swings);
                     Assert.That(game.CameraPose.ZoomFraction, Is.Zero);
                     hud.PauseRequested.Invoke();
                     yield return WaitForPhase(RunPhase.Flight);
                     yield return WaitForState(() => game.Frame.PhaseTime >= .22f, "visible camera response");
                     Assert.AreEqual(pass + 1, swings);
-                    Assert.IsTrue(game.Frame.ChargeReturning);
+                    // The short draft crossed its trough during the fall and reached the next rise.
+                    Assert.IsFalse(game.Frame.ChargeReturning);
+                    LaunchTiming.ChargeAt(draft.Flight, game.Frame.ShotTime, out float live, out _, out _);
+                    Assert.That(game.Frame.Charge, Is.EqualTo(live).Within(.0001f));
                     Assert.That(game.Frame.LaunchSpeed, Is.EqualTo(120f));
                     if (pass == 0)
                     {

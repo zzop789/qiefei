@@ -36,21 +36,24 @@ namespace Qiefei.Tests
         }
 
         [Test]
-        public void LaterCrestsUseExactlyTheSamePowerAndTheAlignedSwingIsOnTime()
+        public void LaterCuesRepeatWithoutForcingAHitAtTheTopOfTheBar()
         {
             const float unityStep = .0199999921f;
             var settings = new FlightSettings();
-            foreach (int ticks in new[] { 52, 148, 244, 1012 })
+            var guide = new LaunchTiming.ReleaseGuide(settings);
+            var first = Launch(settings, 52, unityStep);
+            Assert.That(LaunchTiming.SuggestedRelease(settings), Is.EqualTo(1.04f).Within(.002));
+            for (int i = 0; i < 7; i++)
             {
+                int ticks = 52 + i * 156;
                 var run = Charge(settings, ticks, unityStep);
-                Assert.That(run.Frame.Charge, Is.EqualTo(1f));
-                Assert.That(run.Frame.ChargeReturning, Is.False);
-                for (int tick = 1; tick <= 52; tick++)
-                {
-                    run.Step(unityStep, new RunInput { Released = tick == 1 });
-                    Assert.That(run.Events.Any(e => e.Kind == EventKind.Swing), Is.EqualTo(tick == 52));
-                }
+                Assert.That(run.Frame.Charge, Is.InRange(.46f, .47f));
+                Assert.IsTrue(guide.Contains(run.Frame));
+                var shot = Launch(settings, ticks, unityStep);
+                Assert.That(shot.LaunchSpeed, Is.EqualTo(first.LaunchSpeed).Within(.003f));
+                Assert.That(shot.LaunchDegrees, Is.EqualTo(first.LaunchDegrees).Within(.01f));
             }
+            Assert.IsFalse(guide.Contains(Charge(settings, 136).Frame), "Same power on the wrong branch.");
         }
 
         [Test]
@@ -91,7 +94,7 @@ namespace Qiefei.Tests
                 // Malicious extra edges during the fall must not take the shot again.
                 run.Step(.02f, new RunInput { Released = i == 0 || i == 4, Pressed = i == 3 });
                 var frame = run.Frame;
-                Assert.That(frame.Charge, Is.EqualTo(start.Charge));
+                Assert.That(frame.Charge, Is.GreaterThan(start.Charge));
                 Assert.That(frame.SwingDelay, Is.EqualTo(delay).Within(.0001));
                 if (i == 0)
                 {
@@ -115,19 +118,92 @@ namespace Qiefei.Tests
         }
 
         [Test]
-        public void EqualPowerOnOppositeSidesOfCrestTradesAngleAtSameSpeed()
+        public void PowerAndLineKeepMovingUntilContactEvenWhenTheWaveReverses()
         {
-            var settings = new FlightSettings { ChargeRiseSeconds = 1, ChargeReturnSeconds = 1 };
-            var up = Launch(settings, 48);
-            var down = Launch(settings, 52);
-            Assert.That(up.Phase, Is.EqualTo(RunPhase.Flight));
-            Assert.That(down.Phase, Is.EqualTo(RunPhase.Flight));
-            Assert.That(up.ChargeReturning, Is.False);
-            Assert.That(down.ChargeReturning, Is.True);
-            Assert.That(up.LaunchSpeed, Is.EqualTo(down.LaunchSpeed).Within(.001f));
-            Assert.That(up.LaunchDegrees, Is.GreaterThan(down.LaunchDegrees + 8));
-            Assert.That(up.SwingDelay, Is.LessThan(settings.DropToSwingSeconds));
-            Assert.That(down.SwingDelay, Is.GreaterThan(settings.DropToSwingSeconds));
+            var settings = new FlightSettings();
+            var run = Charge(settings, 56);
+            RunFrame release = run.Frame;
+            Assert.That(release.Charge, Is.EqualTo(.5f).Within(.0001));
+            float peak = 0;
+            bool reversed = false;
+            int swingSamples = 0;
+            var prior = release;
+            for (int i = 0; i < 70; i++)
+            {
+                run.Step(.02f, new RunInput { Released = i == 0 });
+                var f = run.Frame;
+                Assert.That(f.ShotTime, Is.EqualTo(release.Time + f.FallTime).Within(.00001f));
+                LaunchTiming.ChargeAt(settings, f.ShotTime, out float power, out bool down, out float delay);
+                Assert.That(f.Charge, Is.EqualTo(power).Within(.00001f));
+                Assert.That(f.ChargeReturning, Is.EqualTo(down));
+                Assert.That(f.SwingDelay, Is.EqualTo(delay).Within(.00001f));
+                if (f.Phase != RunPhase.Drop) break;
+                Assert.Zero(f.LaunchDegrees);
+                Assert.Zero(f.LaunchSpeed);
+                Assert.That(f.Angle, Is.EqualTo(release.Angle));
+                Assert.That(f.Y, Is.LessThan(prior.Y));
+                peak = Math.Max(peak, f.Charge);
+                reversed |= down && f.Charge < prior.Charge;
+                if (f.Swing > 0)
+                {
+                    Assert.That(f.Swing, Is.GreaterThan(prior.Swing));
+                    Assert.That(f.LineDegrees, Is.Not.EqualTo(prior.LineDegrees));
+                    Assert.That(f.Charge, Is.Not.EqualTo(prior.Charge));
+                    swingSamples++;
+                }
+                prior = f;
+            }
+            Assert.IsTrue(reversed);
+            Assert.Greater(swingSamples, 4);
+            Assert.That(peak, Is.EqualTo(1f).Within(.00001));
+            var shot = run.Frame;
+            Assert.That(shot.Phase, Is.EqualTo(RunPhase.Flight));
+            Assert.That(shot.Charge, Is.InRange(.9f, .91f));
+            Assert.That(shot.LineDegrees, Is.EqualTo(shot.LaunchDegrees));
+            Assert.That(shot.LaunchDegrees, Is.LessThan(release.LineDegrees - 20));
+            Assert.That(shot.LaunchSpeed, Is.EqualTo(40 + 92 * shot.Charge).Within(.0001f));
+            run.Step(.36f, default);
+            Assert.AreEqual(shot.ShotTime, run.Frame.ShotTime);
+            Assert.AreEqual(shot.Charge, run.Frame.Charge);
+            Assert.AreEqual(shot.LaunchDegrees, run.Frame.LaunchDegrees);
+        }
+
+        [Test]
+        public void SameKeyUpDifferentFallChangesBothExitMeasurements()
+        {
+            var normal = Launch(new FlightSettings(), 52);
+            var slower = Launch(new FlightSettings { Gravity = 9.55f }, 52);
+            Assert.That(normal.Phase, Is.EqualTo(RunPhase.Flight));
+            Assert.That(slower.Phase, Is.EqualTo(RunPhase.Flight));
+            Assert.That(slower.FallTime, Is.GreaterThan(normal.FallTime));
+            Assert.That(slower.LaunchSpeed, Is.LessThan(normal.LaunchSpeed - .3f));
+            Assert.That(slower.LaunchDegrees, Is.GreaterThan(normal.LaunchDegrees + 6));
+            Assert.IsTrue(slower.ChargeReturning);
+            Assert.IsFalse(normal.ChargeReturning);
+        }
+
+        [Test]
+        public void SamePowerAtContactStillAllowsTwoDifferentLaunchDirections()
+        {
+            var settings = new FlightSettings();
+            var rising = Launch(settings, 49);
+            float low = 1.04f, high = 1.12f;
+            RunFrame falling = default;
+            // Match actual contact power on opposite branches, using only the player's hold time.
+            for (int i = 0; i < 16; i++)
+            {
+                float hold = .5f * (low + high);
+                var run = Charge(settings, 1, hold);
+                run.Step(1.21f, new RunInput { Released = true });
+                falling = run.Frame;
+                if (falling.Charge > rising.Charge) low = hold;
+                else high = hold;
+            }
+            Assert.IsFalse(rising.ChargeReturning);
+            Assert.IsTrue(falling.ChargeReturning);
+            Assert.That(rising.LaunchSpeed, Is.GreaterThan(125));
+            Assert.That(falling.LaunchSpeed, Is.EqualTo(rising.LaunchSpeed).Within(.001));
+            Assert.That(rising.LaunchDegrees, Is.GreaterThan(falling.LaunchDegrees + 10));
         }
 
         [Test]
@@ -152,7 +228,7 @@ namespace Qiefei.Tests
             float falling = settings.ChargeRiseSeconds + settings.ChargeReturnSeconds * .5f;
             LaunchTiming.ChargeAt(settings, falling, out _, out _, out float late);
             Assert.That(up, Is.EqualTo(settings.DropToSwingSeconds));
-            Assert.That(late, Is.EqualTo(up + .1f).Within(1e-5));
+            Assert.That(late, Is.EqualTo(up + .2f).Within(1e-5));
             settings.ReboundDelaySeconds = 0;
             LaunchTiming.ChargeAt(settings, falling, out _, out _, out float neutral);
             Assert.That(neutral, Is.EqualTo(up));
@@ -165,11 +241,51 @@ namespace Qiefei.Tests
             var coarse = Launch(settings, 52);
             var fine = Launch(settings, 1040, .001f);
             var earlier = Launch(settings, 49);
-            Assert.That(coarse.LaunchSpeed, Is.EqualTo(132f).Within(.001f));
+            Assert.That(coarse.LaunchSpeed, Is.InRange(131.9f, 132f));
             Assert.That(coarse.LaunchDegrees, Is.InRange(30f, 32f));
             Assert.That(fine.LaunchDegrees, Is.EqualTo(coarse.LaunchDegrees).Within(.03f));
             Assert.That(earlier.LaunchSpeed, Is.LessThan(coarse.LaunchSpeed));
             Assert.That(earlier.LaunchDegrees, Is.GreaterThan(coarse.LaunchDegrees + 6));
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        [TestCase(1000)]
+        public void SplittingTheSameFallDoesNotChangeTheFirstContact(int hz)
+        {
+            var expected = Launch(new FlightSettings(), 56);
+            var run = Charge(new FlightSettings(), 1, 1.12f);
+            for (int i = 0; i < 2 * hz && run.Frame.LaunchSpeed == 0; i++)
+                run.Step(1f / hz, new RunInput { Released = i == 0 });
+            var actual = run.Frame;
+            Assert.That(actual.FallTime, Is.EqualTo(expected.FallTime).Within(.000002));
+            Assert.That(actual.LaunchSpeed, Is.EqualTo(expected.LaunchSpeed).Within(.001));
+            Assert.That(actual.LaunchDegrees, Is.EqualTo(expected.LaunchDegrees).Within(.005));
+        }
+
+        [Test]
+        public void AShortCycleCanWrapMidSwingWithoutRewindingTheBatOrRepeatingTheSound()
+        {
+            var settings = new FlightSettings {
+                ChargeRiseSeconds = .1f, ChargeReturnSeconds = .1f,
+                RiseAdvanceSeconds = .03f, ReboundDelaySeconds = .03f, DropToSwingSeconds = 1.02f
+            };
+            var run = Charge(settings, 5, .01f);
+            int swings = 0, wraps = 0;
+            for (int i = 0; i < 1500; i++)
+            {
+                var last = run.Frame;
+                run.Step(.001f, new RunInput { Released = i == 0 });
+                swings += run.Events.Count(e => e.Kind == EventKind.Swing);
+                var f = run.Frame;
+                Assert.That(f.Swing, Is.GreaterThanOrEqualTo(last.Swing));
+                if (f.Swing > 0 && !f.ChargeReturning && last.ChargeReturning) wraps++;
+                if (f.Phase != RunPhase.Drop) break;
+            }
+            Assert.That(swings, Is.EqualTo(1));
+            Assert.That(wraps, Is.GreaterThanOrEqualTo(1));
+            Assert.That(run.Frame.Phase, Is.EqualTo(RunPhase.Flight));
         }
 
         [Test]
@@ -193,6 +309,8 @@ namespace Qiefei.Tests
             run.Reset();
             run.Step(2f, default);
             Assert.That(run.Frame.Phase, Is.EqualTo(RunPhase.Ready));
+            Assert.That(run.Frame.ShotTime, Is.Zero);
+            Assert.That(run.Frame.FallTime, Is.Zero);
             Assert.That(run.Frame.SwingDelay, Is.Zero);
             Assert.That(run.Frame.LaunchSpeed, Is.Zero);
             Assert.That(run.Events, Is.Empty);

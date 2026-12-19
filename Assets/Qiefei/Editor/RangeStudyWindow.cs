@@ -69,7 +69,7 @@ namespace Qiefei
                 selected = EditorGUILayout.Popup("调姿操作", selected, Choices);
                 broad = EditorGUILayout.Toggle("扩大松手范围", broad);
                 if (EditorGUI.EndChangeCheck()) batch = null;
-                EditorGUILayout.LabelField(broad ? "蓄满前 9 步至后 8 步，计入挥空" : "蓄满前 5 步至后 4 步，计入挥空");
+                EditorGUILayout.LabelField(broad ? "建议松手时刻前 9 步至后 8 步，计入挥空" : "建议松手时刻前 5 步至后 4 步，计入挥空");
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     if (GUILayout.Button("开始试跑"))

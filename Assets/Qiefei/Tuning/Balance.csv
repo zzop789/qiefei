@@ -3,7 +3,7 @@ schema,group,id,field,value
 1,Flight,Default,AlignmentSpeedPower,2
 1,Flight,Default,AlignmentTorque,24
 1,Flight,Default,ChargeReturnSeconds,0.88
-1,Flight,Default,ChargeRiseSeconds,1.04
+1,Flight,Default,ChargeRiseSeconds,2.24
 1,Flight,Default,ControlLock,0.42
 1,Flight,Default,DampingSpeedPower,2
 1,Flight,Default,DragAreaPower,1
@@ -20,9 +20,9 @@ schema,group,id,field,value
 1,Flight,Default,PivotForward,0.18
 1,Flight,Default,PivotUp,0.02
 1,Flight,Default,PowderDeceleration,7.9
-1,Flight,Default,ReboundDelaySeconds,0.11
+1,Flight,Default,ReboundDelaySeconds,0.038
 1,Flight,Default,ReferenceAirspeed,92
-1,Flight,Default,RiseAdvanceSeconds,0.8
+1,Flight,Default,RiseAdvanceSeconds,0.4
 1,Flight,Default,SideDrag,0.0039
 1,Flight,Default,SnowDeceleration,4.6
 1,Flight,Default,StreamlineSpeed,82

@@ -28,7 +28,10 @@ namespace Qiefei
             EditorGUILayout.LabelField("旋转中心（米）", $"{f.X:F2}, {f.Y:F2}");
             var lens = game.CameraPose;
             EditorGUILayout.LabelField("蓄力 / 方向", $"{f.Charge:P0}  {(f.ChargeReturning ? "回弹" : "上行")}");
-            EditorGUILayout.LabelField("松手至起挥（秒）", f.SwingDelay.ToString("F3"));
+            EditorGUILayout.LabelField("击球计时 / 下落（秒）", $"{f.ShotTime:F3}    {f.FallTime:F3}");
+            EditorGUILayout.LabelField("实时挥棒偏移（秒）", f.SwingDelay.ToString("F3"));
+            if (f.Phase == RunPhase.Charging || f.Phase == RunPhase.Drop)
+                EditorGUILayout.LabelField("棒头至旋转中心", $"{f.LineDegrees:F2}°");
             if (f.LaunchSpeed > 0)
                 EditorGUILayout.LabelField("离棒角度 / 速度", $"{f.LaunchDegrees:F2}°    {f.LaunchSpeed:F2} m/s");
             // The projection locks both physical anchors. Report optical travel separately from speed.

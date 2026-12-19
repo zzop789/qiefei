@@ -17,8 +17,8 @@ namespace Qiefei
         readonly RunDistance distance = new RunDistance();
         RunFrame f;
         bool swinging;
-        double heldSeconds;
-        float restTime, dropStartY, contactTime;
+        double heldSeconds, fallSeconds;
+        float restTime, dropStartY;
         float SwingDuration => Math.Max(.05f, settings.SwingSeconds);
 
         // Snapshots are copies. The host consumes the per-step facts before the next call to Step.
@@ -42,9 +42,8 @@ namespace Qiefei
             f.Y = 7.8f - settings.PivotForward;
             f.Surface = course.SurfaceAt(f.X);
             swinging = false;
-            heldSeconds = 0;
+            heldSeconds = fallSeconds = 0;
             dropStartY = f.Y;
-            contactTime = float.PositiveInfinity;
             relay.Reset();
             distance.Reset(f.X);
             restTime = 0;
@@ -53,8 +52,13 @@ namespace Qiefei
 
         // Jump: rendered club and launch contact both use this arc, measured from the same world pivot.
         public static void BatTip(float swing, out float x, out float y)
+            => BatTip(swing, 0, out x, out y);
+
+        public static void BatTip(float swing, float power, out float x, out float y)
         {
-            float angle = (-105f + Clamp(swing, 0, 1) * 143f) * Pi / 180f;
+            float blend = Clamp(swing / .28f, 0, 1);
+            float windup = power * (1 - blend * blend * (3 - 2 * blend));
+            float angle = (-105f + Clamp(swing, 0, 1) * 143f - 107f * windup) * Pi / 180f;
             x = BatPivotX + BatLength * (float)Math.Cos(angle);
             y = BatPivotY + BatLength * (float)Math.Sin(angle);
         }
@@ -67,19 +71,15 @@ namespace Qiefei
             if (f.Phase == RunPhase.Ready && input.Pressed) Enter(RunPhase.Charging);
             if (f.Phase == RunPhase.Charging)
             {
-                // There is nothing moving in Rules while the bird waits. Accumulating the held
-                // duration once in double keeps later peaks aligned with the first cycle.
                 if (!input.Released)
                 {
                     heldSeconds += dt;
-                    f.Time = f.PhaseTime = (float)heldSeconds;
-                    SampleCharge();
+                    f.PhaseTime = (float)heldSeconds;
+                    new LaunchTiming.Stroke(settings, heldSeconds, 0).Publish(ref f, 0);
                     return;
                 }
-                // Letting go starts the fall. Later button edges cannot retime this attempt.
-                SampleCharge();
+                // Only the start of the fall is known. Ignore later button edges during this attempt.
                 Enter(RunPhase.Drop);
-                contactTime = LaunchTiming.FirstContact(f, settings, motion);
             }
             if (f.Phase == RunPhase.Ready || f.Phase == RunPhase.Finished || f.Phase == RunPhase.Miss) return;
             int count = Math.Max(1, (int)Math.Ceiling(dt * 180f));
@@ -93,6 +93,11 @@ namespace Qiefei
 
         void Advance(float h, float tilt)
         {
+            if (f.Phase == RunPhase.Drop)
+            {
+                AdvanceDrop(h, tilt);
+                return;
+            }
             // A release between two sample times splits the interval so input reaches the very first
             // unheld fraction of the step. Never run carry physics on time owned by free flight.
             if (f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked)
@@ -107,22 +112,15 @@ namespace Qiefei
                     return;
                 }
             }
-            // Consume the exact part of this step owned by the fall, then integrate any free-flight tail.
-            bool hit = f.Phase == RunPhase.Drop && f.PhaseTime + h >= contactTime;
-            float tail = hit ? Clamp(f.PhaseTime + h - contactTime, 0, h) : 0;
-            h -= tail;
             float t0 = f.Time, x0 = f.X, y0 = f.Y, a0 = f.Angle;
             relay.CheckSeparation(f);
             f.Time += h;
             f.PhaseTime += h;
             f.Impact = Math.Max(0, f.Impact - h * 4.2f);
-            if (swinging && f.Phase != RunPhase.Drop) f.Swing = Math.Min(1, f.Swing + h / SwingDuration);
+            if (swinging) f.Swing = Math.Min(1, f.Swing + h / SwingDuration);
 
             switch (f.Phase)
             {
-                case RunPhase.Drop:
-                    Drop(hit);
-                    break;
                 case RunPhase.Flight:
                 case RunPhase.Slide:
                     bool wasFlying = f.Phase == RunPhase.Flight;
@@ -139,52 +137,70 @@ namespace Qiefei
             f.Surface = course.SurfaceAt(f.X);
             if (f.Phase != RunPhase.Charging && f.Phase != RunPhase.Drop && f.Phase != RunPhase.Miss)
                 f.Distance = distance.Record(f.X);
-            if (tail > 0) Advance(tail, tilt);
         }
 
-        void SampleCharge() => LaunchTiming.ChargeAt(settings, f.PhaseTime,
-            out f.Charge, out f.ChargeReturning, out f.SwingDelay);
-
-        // The scheduled fall is independent of charge duration. Swing sound and animation start together.
-        void Drop(bool hit)
+        // The falling penguin stays head down. Find the earliest event within this substep,
+        // then give any time after a hit to free flight without advancing the charge again.
+        void AdvanceDrop(float h, float tilt)
         {
-            float elapsed = hit ? contactTime : f.PhaseTime;
+            float from = (float)fallSeconds;
+            fallSeconds += h;
+            float floor = motion.FloorY(f.Angle);
+            float ground = settings.Gravity > 0
+                ? (float)Math.Sqrt(2 * Math.Max(0, dropStartY - floor) / settings.Gravity)
+                : float.PositiveInfinity;
+            float end = Math.Min((float)fallSeconds, ground);
+            var stroke = new LaunchTiming.Stroke(settings, heldSeconds, end);
+            float contact = float.PositiveInfinity;
+            if (stroke.Swing > 0 && f.Swing < 1)
+            {
+                motion.BodyCenter(f.X, dropStartY, f.Angle, out float cx, out float cy);
+                contact = LaunchTiming.FirstContact(settings, heldSeconds, from, end, cx, cy);
+            }
+            bool hit = contact <= end;
+            if (hit) stroke = new LaunchTiming.Stroke(settings, heldSeconds, contact);
+            float elapsed = hit ? contact : end;
+            f.PhaseTime = elapsed;
             f.Y = dropStartY - .5f * settings.Gravity * elapsed * elapsed;
             f.Vy = -settings.Gravity * elapsed;
-            // An exactly aligned delay can otherwise slip an entire input tick on float roundoff.
+            stroke.Publish(ref f, elapsed);
             if (!swinging && elapsed + .00001f >= f.SwingDelay)
             {
                 swinging = true;
                 Emit(EventKind.Swing, f.Charge);
             }
-            f.Swing = Clamp((elapsed - f.SwingDelay) / SwingDuration, 0, 1);
             if (hit)
             {
-                BatTip(f.Swing, out float bx, out float by);
-                motion.BodyCenter(f.X, f.Y, f.Angle, out _, out float cy);
-                float ex = f.X - bx, ey = f.Y - by;
-                float len = Length(ex, ey);
-                if (len < .001f) { ex = 1; ey = 0; len = 1; }
-                f.LaunchSpeed = settings.MinimumLaunchSpeed +
-                    (settings.MaximumLaunchSpeed - settings.MinimumLaunchSpeed) * f.Charge;
-                f.LaunchDegrees = (float)Math.Atan2(ey, ex) * 180f / Pi;
-                f.Vx = f.LaunchSpeed * ex / len;
-                f.Vy = f.LaunchSpeed * ey / len;
-                f.Omega = 4.6f + 4f * f.Charge + 1.5f * (cy - by);
-                f.LockRemaining = Math.Max(0, settings.ControlLock);
-                f.Impact = 0.55f + f.Charge * 0.45f;
-                distance.Reset(f.X);
-                Enter(RunPhase.Flight);
-                Emit(EventKind.Hit, f.Impact);
-                return;
+                Launch(stroke.TipX, stroke.TipY);
+                float tail = Clamp((float)(fallSeconds - contact), 0, h);
+                if (tail > 0) Advance(tail, tilt);
             }
-            if (f.Y <= motion.FloorY(f.Angle))
+            else if (end >= ground)
             {
-                f.Y = motion.FloorY(f.Angle);
+                f.Y = floor;
                 f.Vy = 0;
                 Enter(RunPhase.Miss);
                 Emit(EventKind.Miss);
             }
+        }
+
+        void Launch(float bx, float by)
+        {
+            motion.BodyCenter(f.X, f.Y, f.Angle, out _, out float cy);
+            float ex = f.X - bx, ey = f.Y - by;
+            float len = Length(ex, ey);
+            if (len < .001f) { ex = 1; ey = 0; len = 1; f.LineDegrees = 0; }
+            f.LaunchSpeed = settings.MinimumLaunchSpeed +
+                (settings.MaximumLaunchSpeed - settings.MinimumLaunchSpeed) * f.Charge;
+            f.LaunchDegrees = f.LineDegrees;
+            f.Vx = f.LaunchSpeed * ex / len;
+            f.Vy = f.LaunchSpeed * ey / len;
+            f.Omega = 4.6f + 4f * f.Charge + 1.5f * (cy - by);
+            f.LockRemaining = Math.Max(0, settings.ControlLock);
+            f.Impact = 0.55f + f.Charge * 0.45f;
+            distance.Reset(f.X);
+            Enter(RunPhase.Flight);
+            Emit(EventKind.Hit, f.Impact);
         }
 
         void Slide(float h)

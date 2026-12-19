@@ -36,9 +36,10 @@ namespace Qiefei
         public RunPhase Phase;
         public float Time, PhaseTime, X, Y, Vx, Vy, Angle, Omega;
         public float Distance, Charge, Swing, Area, LockRemaining, Impact;
-        // Released power and delay stay latched during the fall. Exit measurements survive every relay.
+        // ShotTime runs from press through contact (or ground). FallTime starts at release.
+        // LineDegrees points from the moving bat tip to the pivot. Only Launch* describe a hit.
         public bool ChargeReturning;
-        public float SwingDelay, LaunchSpeed, LaunchDegrees;
+        public float ShotTime, FallTime, SwingDelay, LineDegrees, LaunchSpeed, LaunchDegrees;
         // Most recent free-flight substep. Angular quantities are radians; drag is a positive m/s².
         public float AttackAngle, InputAcceleration, AlignmentAcceleration, DampingAcceleration, DragAcceleration;
         public bool CeilingContact;

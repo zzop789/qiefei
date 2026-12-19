@@ -25,16 +25,8 @@ namespace Qiefei
             else if (frame.Phase == RunPhase.Miss) motion.Sample(ActorAction.Miss, 1);
             else if (frame.Swing < 1) motion.Sample(ActorAction.Swing, frame.Swing);
             else motion.Sample(ActorAction.Recover, frame.PhaseTime * 2);
-            PenguinRun.BatTip(frame.Swing, out float x, out float y);
-            // Wind back the optional prop while aiming. Rejoin the rule arc before the tip can reach the bird.
-            // A template with authored animation and no contact driver is untouched.
-            if (frame.Charge > 0 && frame.Swing < .28f && frame.Phase != RunPhase.Miss)
-            {
-                float windup = frame.Charge * (1f - Mathf.SmoothStep(0, 1, frame.Swing / .28f));
-                Vector3 tip = Quaternion.Euler(0, 0, -107f * windup) * V(x - pivot.x, y - pivot.y);
-                x = pivot.x + tip.x;
-                y = pivot.y + tip.y;
-            }
+            // Use the same wind-up and arc as the collision solver, without assuming a particular rig.
+            PenguinRun.BatTip(frame.Swing, frame.Charge, out float x, out float y);
             motion.Contact(V(x, y, pivot.z), pivot, frame.Swing, false);
         }
 

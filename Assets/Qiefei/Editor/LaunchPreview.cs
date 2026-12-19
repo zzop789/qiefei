@@ -15,8 +15,9 @@ namespace Qiefei
             for (int i = 0; i < ticks; i++)
                 run.Step(step, new RunInput { Pressed = i == 0 });
             run.Step(step, new RunInput { Released = true });
-            float end = run.Frame.SwingDelay + draft.Flight.SwingSeconds + step;
-            while (run.Frame.Phase == RunPhase.Drop && run.Frame.PhaseTime < end)
+            // The instantaneous offset can still change. Once the arc is over there can be no
+            // further hit, even for a draft with extremely weak gravity.
+            while (run.Frame.Phase == RunPhase.Drop && run.Frame.Swing < 1)
                 run.Step(step, default);
             return run.Frame;
         }
@@ -24,22 +25,24 @@ namespace Qiefei
         internal static string Describe(RoundTuning draft)
         {
             float step = Time.fixedDeltaTime;
-            float peak = draft.Flight.ChargeRiseSeconds;
+            float cue = LaunchTiming.SuggestedRelease(draft.Flight);
             var output = new StringBuilder();
             void Row(string label, float held)
             {
                 int ticks = Math.Max(1, (int)Math.Round(held / step, MidpointRounding.AwayFromZero));
+                LaunchTiming.ChargeAt(draft.Flight, ticks * step, out float start, out _, out _);
                 var sample = TryShot(draft, ticks, step);
                 string result = sample.LaunchSpeed > 0
-                    ? string.Format(CultureInfo.InvariantCulture, "{0:F1}°  /  {1:F1} m/s", sample.LaunchDegrees, sample.LaunchSpeed)
+                    ? string.Format(CultureInfo.InvariantCulture, "{0:F0}%  ·  {1:F1}°  /  {2:F1} m/s",
+                        sample.Charge * 100, sample.LaunchDegrees, sample.LaunchSpeed)
                     : "挥空";
-                output.AppendFormat(CultureInfo.InvariantCulture, "{0}  {1:F2}s  ·  {2:F0}%  ·  延迟 {3:F3}s  ·  {4}\n",
-                    label, ticks * step, sample.Charge * 100, sample.SwingDelay, result);
+                output.AppendFormat(CultureInfo.InvariantCulture, "{0}  {1:F2}s  ·  {2:F0}% → {3}\n",
+                    label, ticks * step, start * 100, result);
             }
-            Row("上行", peak * .9f);
-            Row("峰值", peak);
-            Row("回弹", peak + draft.Flight.ChargeReturnSeconds * .1f);
-            return output.Append("按当前物理步取最近松手时刻。试算只读取草稿。").ToString();
+            Row("提前", cue - 5 * step);
+            Row("建议", cue);
+            Row("稍晚", cue + 4 * step);
+            return output.Append("按住时长  ·  松手力度 → 触球力度  ·  离棒角度与初速。只试算当前草稿。").ToString();
         }
     }
 }
