@@ -29,5 +29,8 @@ MonoBehaviour:
     LeadFraction: 0.025
     RestFieldOfView: 38
     ZoomFraction: 0.55
+    DepthTravel: 0.78
+    SwingCloseUp: 0.85
+    SwingReleaseSeconds: 0.22
     ShowForecast: 1
     ImpactScale: 0

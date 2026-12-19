@@ -10,7 +10,6 @@ namespace Qiefei
         public Action<float> VolumeChanged;
         public Action SeedModeChanged;
         int seed;
-        public LaunchTiming.ReleaseGuide ReleaseGuide { private get; set; }
         public RelayForecast Forecast { private get; set; }
         int recentCount;
         float recentDistance, recentTime;
@@ -65,6 +64,7 @@ namespace Qiefei
                 lastPower = next.Charge;
                 lastHeld = next.ShotTime - next.FallTime;
             }
+            if (next.Phase == RunPhase.Miss) lastPower = -1;
             if (next.Phase == RunPhase.Ready && frame.Phase != RunPhase.Ready && heldControl != 0)
             {
                 primaryHeld = false;
@@ -143,7 +143,7 @@ namespace Qiefei
             Fill(Box(26, 24, 6, 150), Mint);
             Label(Box(51, 35, 340, 55), "大飞企鹅", 39, Paper, true);
             Label(Box(53, 91, 358, 31), lastPower >= 0
-                ? $"上棒按住 {lastHeld:F2} 秒   ·   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
+                ? $"上棒   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
                 : "接力飞行，挑战最远距离。", 18, Quiet);
             Label(Box(53, 127, 320, 26), "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
         }
@@ -202,7 +202,7 @@ namespace Qiefei
         {
             switch (frame.Phase)
             {
-                case RunPhase.Charging: return frame.ChargeReturning ? "开局  /  力度回弹" : "开局  /  蓄力";
+                case RunPhase.Charging: return "开局  /  蓄力";
                 case RunPhase.Drop: return frame.Swing > 0 ? "开局  /  挥棒" : "开局  /  企鹅下落";
                 case RunPhase.Flight:
                     if (frame.LockRemaining > 0f) return "离棒  /  暂时失控";
@@ -227,27 +227,18 @@ namespace Qiefei
             bool charging = frame.Phase == RunPhase.Charging;
             if (ready || charging || frame.Phase == RunPhase.Drop)
             {
-                meter.Draw(frame, BatterScreenPoint, PenguinScreenX, scale, interfaceFont, ReleaseGuide, lastPower);
+                meter.Draw(frame, BatterScreenPoint, PenguinScreenX, scale, interfaceFont);
                 float w = Mathf.Min(438, width - 52), x = (width - w) * .5f, y = height - 88;
                 Rect area = Box(x, y, w, 68);
                 Fill(area, Ink);
-                bool releaseNow = ReleaseGuide.Contains(frame);
-                Color accent = charging && !releaseNow ? Orange : Mint;
-                Fill(Box(x, y, 5, 68), accent);
-                string pass = ReleaseGuide.Returning ? "回弹" : "上行";
-                bool passed = ReleaseGuide.Returning
-                    ? frame.ChargeReturning && frame.Charge < ReleaseGuide.Low
-                    : frame.ChargeReturning || frame.Charge > ReleaseGuide.High;
-                string title = ready ? "按住空格或此处蓄力"
-                    : releaseNow ? "现在松手，让企鹅下落"
-                    : charging && passed ? "已过绿区，可等下一轮"
-                    : charging ? pass + "进入绿区时松手"
-                    : frame.ChargeReturning ? "下落中  ·  力度回弹" : "下落中  ·  力度上行";
-                string hint = ready ? pass + "到绿区松手，下落后力度和角度继续变化"
-                    : charging ? $"已按住 {frame.ShotTime:F2} 秒   ·   松手下落，触球才定力度和角度"
-                    : lastPower >= 0 ? $"下落 {frame.FallTime:F2} 秒   ·   金色刻度是上一棒的触球力度"
-                    : $"下落 {frame.FallTime:F2} 秒   ·   触球瞬间的连线决定出手方向";
-                Label(Box(x + 8, y + 2, w - 16, 35), title, 23, ready ? Paper : accent, true, true);
+                // The button explains input by phase. The player chooses when to release
+                // from the moving gauge and the outcome of their own previous swing.
+                Fill(Box(x, y, 5, 68), Orange);
+                string title = ready ? "按住空格或此处蓄力" : charging ? "蓄力中" : "企鹅下落中";
+                string hint = ready ? "松手让企鹅下落，触球时决定速度和方向"
+                    : charging ? $"已按住 {frame.ShotTime:F2} 秒   ·   松手让企鹅下落"
+                    : $"下落 {frame.FallTime:F2} 秒   ·   力度和角度继续变化";
+                Label(Box(x + 8, y + 2, w - 16, 35), title, 23, Paper, true, true);
                 Label(Box(x + 8, y + 36, w - 16, 25), hint, 16, Quiet, false, true);
                 if (ready && PointerDown(area, 104701))
                 {
@@ -325,7 +316,7 @@ namespace Qiefei
             string heading = isPause ? "已暂停" : missed ? "这次挥空了" : "本次飞行结束";
             Label(Box(x + 30, y + 20, w - 60, 58), heading, 33, Paper, true);
             string info = isPause ? "继续后回到当前飞行位置。" : missed
-                ? $"按住 {frame.ShotTime - frame.FallTime:F2} 秒，试试{(ReleaseGuide.Returning ? "回弹" : "上行")}到绿区松手。"
+                ? $"按住 {frame.ShotTime - frame.FallTime:F2} 秒     下落 {frame.FallTime:F2} 秒"
                 : $"本次最远   {frame.Distance:F1} 米     {Duration(frame.Time)}";
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
             string result = $"最远纪录   {best:F1} 米";

@@ -30,36 +30,6 @@ namespace Qiefei
             delay = Math.Max(0, settings.DropToSwingSeconds + amplitude * phase);
         }
 
-        // An approximate cue for the HUD and the tuning workbench. It cannot trigger a hit.
-        // Near the crest the club normally reaches the bird about 47% into its arc.
-        public static float SuggestedRelease(FlightSettings settings)
-        {
-            float rise = Math.Max(.05f, settings.ChargeRiseSeconds);
-            float period = rise + Math.Max(.05f, settings.ChargeReturnSeconds);
-            float lead = settings.DropToSwingSeconds + .47f * Math.Max(.05f, settings.SwingSeconds);
-            float cue = (rise - lead) % period;
-            return cue > 0 ? cue : cue + period;
-        }
-
-        // The green span means "release here" only on its marked branch. It never limits input.
-        public readonly struct ReleaseGuide
-        {
-            public readonly float Low, High;
-            public readonly bool Returning;
-
-            public ReleaseGuide(FlightSettings settings)
-            {
-                ChargeAt(settings, SuggestedRelease(settings), out float power, out Returning, out _);
-                float branch = Returning ? settings.ChargeReturnSeconds : settings.ChargeRiseSeconds;
-                float width = 1f / Math.Max(.05f, branch);
-                Low = Clamp(power - (Returning ? .09f : .11f) * width, 0, 1);
-                High = Clamp(power + (Returning ? .11f : .09f) * width, 0, 1);
-            }
-
-            public bool Contains(RunFrame frame) => frame.Phase == RunPhase.Charging &&
-                Returning == frame.ChargeReturning && frame.Charge >= Low && frame.Charge <= High;
-        }
-
         // One sample supplies both the displayed bat pose and the geometry used to launch.
         internal readonly struct Stroke
         {

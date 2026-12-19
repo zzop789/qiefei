@@ -11,11 +11,20 @@ namespace Qiefei
         [Tooltip("将企鹅在画面里的位置向左移，给下一个接力目标留空间。整局固定，不随速度左右摆动。")]
         public float LeadFraction = .025f;
         [Range(20f, 55f), InspectorName("静止垂直视场角（度）")]
-        [Tooltip("镜头待机时的垂直 FOV。加速时镜头推进并扩大视场角，地面与运动平面的比例不变。")]
+        [Tooltip("待机时的垂直 FOV。镜头沿深度推拉，地平线和企鹅的横向位置保持稳定。")]
         public float RestFieldOfView = 38f;
-        [Range(0f, .65f), InspectorName("最大焦距缩短比例")]
-        [Tooltip("0 关闭推拉变焦。速度和加速度的响应点在 Qiefei → 数值工作台 → 镜头点位中配置。")]
+        [Range(0f, .65f), InspectorName("低速放大比例")]
+        [Tooltip("速度越慢，取景越近。设为 0 关闭速度变焦。速度和加速度曲线在 Qiefei → 数值工作台 → 镜头点位中配置。")]
         public float ZoomFraction = .55f;
+        [Range(0f, 1f), InspectorName("前后景透视强度")]
+        [Tooltip("加大机距随速度变化的幅度。高空旋转中心接近限高线时，冰层与远山仍会相对伸缩。")]
+        public float DepthTravel = .78f;
+        [Range(0f, 1.15f), InspectorName("挥棒特写额外放大比例")]
+        [Tooltip("相对待机取景的放大量。只在棒子已经挥动后生效。设为 0 关闭特写。")]
+        public float SwingCloseUp = .85f;
+        [Range(.08f, .6f), InspectorName("击飞后转入速度变焦（秒）")]
+        [Tooltip("触球后从挥棒特写平滑过渡到速度取景的时间。高空会自动留出空间。")]
+        public float SwingReleaseSeconds = .22f;
         [InspectorName("显示前方 150 米的接力预览")]
         [Tooltip("只提示位置与物种，不会吸附或改变接取。")]
         public bool ShowForecast = true;
@@ -25,6 +34,9 @@ namespace Qiefei
 
         public float EffectiveLead => FlightWakeSettings.Bounded(LeadFraction, 0f, .12f, .025f);
         public float EffectiveZoom => FlightWakeSettings.Bounded(ZoomFraction, 0f, .65f, .55f);
+        public float EffectiveDepth => FlightWakeSettings.Bounded(DepthTravel, 0f, 1f, .78f);
+        public float EffectiveCloseUp => FlightWakeSettings.Bounded(SwingCloseUp, 0f, 1.15f, .85f);
+        public float EffectiveRelease => FlightWakeSettings.Bounded(SwingReleaseSeconds, .08f, .6f, .22f);
         public float EffectiveFieldOfView => FlightWakeSettings.Bounded(RestFieldOfView, 20f, 55f, 38f);
         public float EffectiveImpact => FlightWakeSettings.Bounded(ImpactScale, 0f, .2f, 0f);
     }

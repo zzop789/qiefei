@@ -36,24 +36,22 @@ namespace Qiefei.Tests
         }
 
         [Test]
-        public void LaterCuesRepeatWithoutForcingAHitAtTheTopOfTheBar()
+        public void LaterCyclesRepeatAtTheSameInputPhase()
         {
             const float unityStep = .0199999921f;
             var settings = new FlightSettings();
-            var guide = new LaunchTiming.ReleaseGuide(settings);
             var first = Launch(settings, 52, unityStep);
-            Assert.That(LaunchTiming.SuggestedRelease(settings), Is.EqualTo(1.04f).Within(.002));
             for (int i = 0; i < 7; i++)
             {
                 int ticks = 52 + i * 156;
                 var run = Charge(settings, ticks, unityStep);
                 Assert.That(run.Frame.Charge, Is.InRange(.46f, .47f));
-                Assert.IsTrue(guide.Contains(run.Frame));
+                Assert.IsFalse(run.Frame.ChargeReturning);
                 var shot = Launch(settings, ticks, unityStep);
                 Assert.That(shot.LaunchSpeed, Is.EqualTo(first.LaunchSpeed).Within(.003f));
                 Assert.That(shot.LaunchDegrees, Is.EqualTo(first.LaunchDegrees).Within(.01f));
             }
-            Assert.IsFalse(guide.Contains(Charge(settings, 136).Frame), "Same power on the wrong branch.");
+            Assert.IsTrue(Charge(settings, 136).Frame.ChargeReturning);
         }
 
         [Test]
@@ -286,6 +284,21 @@ namespace Qiefei.Tests
             Assert.That(swings, Is.EqualTo(1));
             Assert.That(wraps, Is.GreaterThanOrEqualTo(1));
             Assert.That(run.Frame.Phase, Is.EqualTo(RunPhase.Flight));
+        }
+
+        [Test]
+        public void OnlyTheEditorSelectsTestSamplesAndItLabelsThemEqually()
+        {
+            // The simulation owns contact. Sampling for the engineering report belongs in Editor.
+            var draft = new RoundTuning();
+            Assert.That(LaunchPreview.SampleOriginSeconds(draft.Flight), Is.EqualTo(1.04f).Within(.002));
+            string preview = LaunchPreview.Describe(draft);
+            foreach (string label in new[] { "样本 A", "样本 B", "样本 C" })
+                Assert.That(preview, Does.Contain(label));
+            Assert.That(typeof(LaunchPreview).Assembly, Is.Not.EqualTo(typeof(LaunchTiming).Assembly));
+            Assert.That(typeof(LaunchTiming).GetMethod("SuggestedRelease"), Is.Null);
+            Assert.That(typeof(LaunchTiming).GetNestedType("ReleaseGuide"), Is.Null);
+            Assert.That(typeof(FlightHud).GetProperty("ReleaseGuide"), Is.Null);
         }
 
         [Test]
