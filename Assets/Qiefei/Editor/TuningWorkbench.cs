@@ -19,6 +19,7 @@ namespace Qiefei
         string[] lines = Array.Empty<string>();
         CameraPointTable cameraPoints;
         Vector2 scroll;
+        int previewSeed = 13;
         [MenuItem("Qiefei/数值工作台")]
         public static void Open() => GetWindow<TuningWorkbench>("数值工作台");
         void OnEnable() => Reload();
@@ -92,33 +93,27 @@ namespace Qiefei
         void OnGUI()
         {
             EditorGUILayout.LabelField("数值表 · 下局生效", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
             filter = EditorGUILayout.TextField("筛选分组 / 物种 / 字段", filter);
+            if (EditorGUI.EndChangeCheck()) preview = "";
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("蓄力与击球")) { filter = "击球"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("镜头点位")) { filter = "Camera"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("动物间距")) { filter = "Course"; preview = ""; scroll = Vector2.zero; }
-                if (GUILayout.Button("全部")) filter = "";
+                if (GUILayout.Button("全部")) { filter = preview = ""; scroll = Vector2.zero; }
             }
             if (filter == "Camera") EditorGUILayout.HelpBox(
                 "速度与有符号加速度相加后，响应限制在 0–1。越大取景越远，减速时拉近。挥棒特写和低速放大比例在 QiefeiContent 的镜头设置中调整。", MessageType.Info);
-            // Show actual sampling ranges from the production course rather than a second formula.
             if (filter == "Course")
             {
-                EditorGUILayout.HelpBox("每个锚点按里程取随机间距。偏移比例为 0 时全程均匀抽取，为 0.9 时使用总区间的 10%，由近端过渡到远端。", MessageType.Info);
-                if (GUILayout.Button("用草稿查看前段、中点和后段间距"))
+                EditorGUILayout.HelpBox("首只距离从起点算。此后每次都在相同的最小、最大间距之间均匀抽取。两值相等时固定间距。权重按比例生效，设为 0 可停用该种动物。", MessageType.Info);
+                EditorGUI.BeginChangeCheck();
+                previewSeed = EditorGUILayout.IntField("预览种子", previewSeed);
+                if (EditorGUI.EndChangeCheck()) preview = "";
+                if (GUILayout.Button("用草稿预览前 6 个动物的生成位置"))
                 {
-                    try
-                    {
-                        var course = TuningSheet.Parse(string.Join("\n", lines)).Course;
-                        string Range(float km)
-                        {
-                            course.GapAt(km * 1000f, out var low, out var high);
-                            return $"{km:0.##} 公里   {low:0.##}–{high:0.##} 米";
-                        }
-                        preview = string.Join("\n", Range(course.GapStartKm),
-                            Range((course.GapStartKm + course.GapEndKm) * .5f), Range(course.GapEndKm));
-                    }
+                    try { preview = DescribeCourse(TuningSheet.Parse(string.Join("\n", lines)), previewSeed); }
                     catch (Exception e) { preview = e.Message; }
                 }
                 if (preview.Length > 0) EditorGUILayout.HelpBox(preview, MessageType.Info);
@@ -164,7 +159,10 @@ namespace Qiefei
                 if (comma < 0) continue;
                 string key = lines[i].Substring(0, comma), value = lines[i].Substring(comma+1);
                 string label = Describe(key);
-                if ((key + " " + label).IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                // Keep the four species weights next to spacing without changing how rows are saved.
+                bool showWeight = filter == "Course" && key.StartsWith("1,Animal,", StringComparison.Ordinal)
+                    && key.EndsWith(",Weight", StringComparison.Ordinal);
+                if (!showWeight && (key + " " + label).IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUILayout.SelectableLabel(label, GUILayout.Height(EditorGUIUtility.singleLineHeight));
@@ -175,6 +173,25 @@ namespace Qiefei
             if (EditorGUI.EndChangeCheck()) preview = "";
             EditorGUILayout.EndScrollView();
         }
+
+        // Flow: a private copy of the generator previews spawn anchors without advancing the live round.
+        internal static string DescribeCourse(RoundTuning draft, int seed)
+        {
+            var course = new ArcticCourse(seed, draft);
+            var output = new StringBuilder();
+            float previous = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                var actor = course.SpawnAt(i);
+                string distance = i == 0 ? "距起点" : "间距";
+                output.AppendLine($"{i+1}   {ActorLabel(actor.Kind.ToString())}   {actor.X:0.##} m   ·   {distance} {actor.X - previous:0.##} m");
+                previous = actor.X;
+            }
+            return output.Append("显示初始位置，奔跑和叠滑会改变实际接取点。").ToString();
+        }
+
+        static string ActorLabel(string id) => id switch {
+            "Elephant"=>"大象", "Runner"=>"奔跑野人", "Giraffe"=>"长颈鹿", "Penguin"=>"接力企鹅", _=>id };
 
         static string Describe(string key)
         {
@@ -188,8 +205,7 @@ namespace Qiefei
                 return (accel ? "变速 " : "速度 ") + num + "  /  " +
                     (parts[3] == "Input" ? units : accel ? "响应 (−1 ~ 1)" : "响应 (0 ~ 1)");
             }
-            string name = parts[2] switch { "Elephant"=>"大象", "Runner"=>"奔跑野人", "Giraffe"=>"长颈鹿",
-                "Penguin"=>"接力企鹅", "Default"=>parts[1], _=>parts[2] };
+            string name = parts[2] == "Default" ? parts[1] : ActorLabel(parts[2]);
             string field = parts[3] switch { "Weight"=>"权重", "HoldSeconds"=>"接持时间 (s)", "Radius"=>"接取半径 (m)",
                 "ChargeRiseSeconds"=>"击球 · 按下至首次满力 (s)", "ChargeReturnSeconds"=>"击球 · 回弹时间 (s)",
                 "DropToSwingSeconds"=>"击球 · 挥棒基准延迟 (s)", "RiseAdvanceSeconds"=>"击球 · 上行最大提前 (s)",
@@ -197,7 +213,6 @@ namespace Qiefei
                 "SwingSeconds"=>"击球 · 挥棒时长 (s)", "MaximumLaunchSpeed"=>"击球 · 最高初速 (m/s)",
                 "MinimumLaunchSpeed"=>"击球 · 最低初速 (m/s)", "ControlLock"=>"击球 · 失控时间 (s)",
                 "FirstMin"=>"首只最近 (m)", "FirstMax"=>"首只最远 (m)", "GapMin"=>"最小间距 (m)", "GapMax"=>"最大间距 (m)",
-                "GapBias"=>"间距偏移比例 (0–0.95)", "GapStartKm"=>"过渡开始 (km)", "GapEndKm"=>"过渡结束 (km)",
                 "AccelerationSeconds"=>"加速度滤波 (s)", "ExpandSeconds"=>"开阔视野半程 (s)", "ContractSeconds"=>"收窄视野半程 (s)",
                 "LaunchDegrees"=>"释放角 (°)", "LaunchSpeed"=>"释放速度 (m/s)", "Gain"=>"增益 (0–1)", _=>parts[3] };
             return name + "  /  " + field;

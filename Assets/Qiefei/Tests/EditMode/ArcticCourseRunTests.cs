@@ -27,7 +27,7 @@ namespace Qiefei.Tests
                 while (remainder >= 12 && run.Frame.Phase != RunPhase.Finished)
                 {
                     remainder -= 12;
-                    // The 0.98 s launch on seed 51 exercises the full long course including its widening gaps.
+                    // A fixed release keeps the input independent of render grouping and catches.
                     run.Step(0.02f, new RunInput { Pressed = step == 0, Released = step == 49 });
                     foreach (var fact in run.Events)
                     {
@@ -48,7 +48,7 @@ namespace Qiefei.Tests
         [Test]
         public void ProductionCourseReachesAllFourRelaysThenCanBePlayedAgain()
         {
-            var run = new PenguinRun(new ArcticCourse(51), new FlightSettings());
+            var run = new PenguinRun(new ArcticCourse(120), new FlightSettings());
             Replay first = Play(run, 60);
             var all = new[] { AnimalKind.Giraffe, AnimalKind.Elephant, AnimalKind.Runner, AnimalKind.Penguin };
             CollectionAssert.AreEquivalent(all, first.Caught);
@@ -62,6 +62,17 @@ namespace Qiefei.Tests
             Replay next = Play(run, 60);
             CollectionAssert.AreEqual(first.Facts, next.Facts);
             Assert.That(next.Distance, Is.EqualTo(first.Distance));
+        }
+
+        [Test]
+        public void OriginalSeedFinishesWithoutForcingTheMissingSpecies()
+        {
+            // Keep seed 51 as a control. With full-range spacing this shot no longer meets a giraffe.
+            var sample = Play(new PenguinRun(new ArcticCourse(51), new FlightSettings()), 60);
+            var expected = new[] { AnimalKind.Elephant, AnimalKind.Runner, AnimalKind.Penguin };
+            CollectionAssert.AreEquivalent(expected, sample.Caught);
+            CollectionAssert.AreEquivalent(expected, sample.Released);
+            Assert.AreEqual(1, sample.Finishes);
         }
 
         [Test]

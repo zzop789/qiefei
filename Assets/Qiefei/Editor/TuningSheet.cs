@@ -120,9 +120,6 @@ namespace Qiefei
             var c = profile.Course;
             Check(c.FirstMin >= 3 && c.FirstMin <= c.FirstMax, "Course,Default,FirstMin", "首只距离至少 3 米，下限须不大于上限。");
             Check(c.GapMin <= c.GapMax, "Course,Default,GapMax", "上限须不小于下限。");
-            // An authored ramp always leaves a random component and keeps every gap within the hard limits.
-            Check(c.GapBias <= .95f, "Course,Default,GapBias", "间距偏移比例应在 0–0.95，设 0 可全程均匀抽取。");
-            Check(c.GapEndKm > c.GapStartKm, "Course,Default,GapEndKm", "过渡结束里程须大于起始里程。");
             float reach = 0;
             for (int i = 0; i < profile.Animals.Length; i++)
             {

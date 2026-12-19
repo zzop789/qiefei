@@ -19,10 +19,10 @@ namespace Qiefei.Tests
             for (int i=0; i<10000; i++)
             {
                 var a=course.SpawnAt(i);
-                // Ten thousand spawns now span over 2,000 km. Allow one single-precision step there.
-                tuning.Course.GapAt(last, out float low, out float high);
-                if (i == 0) { low = tuning.Course.FirstMin; high = tuning.Course.FirstMax; }
-                Assert.That(a.X-last, Is.InRange(low-.26f, high+.26f));
+                // Guard actual spacing against the table, without relying on generator helpers.
+                float low = i == 0 ? tuning.Course.FirstMin : tuning.Course.GapMin;
+                float high = i == 0 ? tuning.Course.FirstMax : tuning.Course.GapMax;
+                Assert.That(a.X-last, Is.InRange(low-.13f, high+.13f));
                 last=a.X;
                 Assert.AreEqual(a,other.SpawnAt(i));
                 counts[(int)a.Kind-1]++;
@@ -36,28 +36,69 @@ namespace Qiefei.Tests
             }
         }
 
-        // Check each landmark separately from the production RNG. The ramp changes placement only.
-        [TestCase(0f, 33f, 55f)]
-        [TestCase(8000f, 33f, 55f)]
-        [TestCase(9500f, 132f, 154f)]
-        [TestCase(11000f, 231f, 253f)]
-        [TestCase(50000f, 231f, 253f)]
-        public void CourseEnvelopeClampsAtBothEndsAndCanBeDisabled(float x, float a, float b)
+        // A translation of the first anchor must not reweight or compress the second draw.
+        [TestCase(52f)]
+        [TestCase(8000f)]
+        [TestCase(9500f)]
+        [TestCase(11000f)]
+        [TestCase(50000f)]
+        public void EveryDistanceSamplesTheSameFullDraftInterval(float first)
         {
-            var c = new CourseSettings();
-            c.GapAt(x, out float low, out float high);
-            Assert.That(low, Is.EqualTo(a).Within(.001));
-            Assert.That(high, Is.EqualTo(b).Within(.001));
-            c.GapBias = 0f;
-            c.GapAt(x, out low, out high);
-            Assert.AreEqual(c.GapMin, low);
-            Assert.AreEqual(c.GapMax, high);
+            var reference = new RoundTuning();
+            reference.Course.FirstMin = reference.Course.FirstMax = 52;
+            reference.Course.GapMin = 40;
+            reference.Course.GapMax = 240;
+            var shifted = new RoundTuning();
+            shifted.Course.FirstMin = shifted.Course.FirstMax = first;
+            shifted.Course.GapMin = 40;
+            shifted.Course.GapMax = 240;
+            var bins = new int[4];
+            for (int seed = 0; seed < 2048; seed++)
+            {
+                var course = new ArcticCourse(seed, shifted);
+                Assert.AreEqual(first, course.SpawnAt(0).X);
+                float gap = course.SpawnAt(1).X - first;
+                Assert.That(gap, Is.InRange(40f, 240f));
+                Assert.That(gap, Is.EqualTo(new ArcticCourse(seed, reference).SpawnAt(1).X - 52).Within(.005));
+                bins[Math.Min(3, (int)((gap - 40) / 50))]++;
+            }
+            foreach (int count in bins) Assert.That(count, Is.InRange(410, 614));
         }
 
-        [TestCase("GapBias,0.9", "GapBias,1")]
-        [TestCase("GapEndKm,11", "GapEndKm,8")]
+        [Test]
+        public void FixedSpacingKeepsTheSeededSpeciesSequenceAcrossTheOldTransition()
+        {
+            var fixedGaps = new RoundTuning();
+            fixedGaps.Course.FirstMin = fixedGaps.Course.FirstMax = 60;
+            fixedGaps.Course.GapMin = fixedGaps.Course.GapMax = 80;
+            var fixedCourse = new ArcticCourse(13, fixedGaps);
+            var randomCourse = new ArcticCourse(13);
+            for (int i = 0; i < 500; i++)
+            {
+                Assert.AreEqual(60 + 80 * i, fixedCourse.SpawnAt(i).X);
+                Assert.AreEqual(randomCourse.SpawnAt(i).Kind, fixedCourse.SpawnAt(i).Kind);
+            }
+        }
+
+        [Test]
+        public void WorkbenchPreviewsTheEditedWeightsAndGapsBeforePublish()
+        {
+            var draft = new RoundTuning();
+            draft.Course.FirstMin = draft.Course.FirstMax = 60;
+            draft.Course.GapMin = draft.Course.GapMax = 80;
+            foreach (var animal in draft.Animals) animal.Weight = 0;
+            draft.Animal(AnimalKind.Giraffe).Weight = 1;
+            var parsed = TuningSheet.Parse(TuningSheet.Format(draft));
+            var preview = TuningWorkbench.DescribeCourse(parsed, 13);
+            Assert.That(preview, Does.Contain("长颈鹿   60 m   ·   距起点 60 m"));
+            Assert.That(preview, Does.Contain("长颈鹿   460 m   ·   间距 80 m"));
+            Assert.AreEqual(6, preview.Split('\n').Count(line => line.Contains("长颈鹿")));
+        }
+
+        [TestCase("FirstMin,52", "FirstMin,72")]
+        [TestCase("GapMin,33", "GapMin,9")]
         [TestCase("Elephant,LaunchSpeed,137", "Elephant,LaunchSpeed,181")]
-        public void UnplayableDistanceRampAndReleaseAreRejected(string original, string replacement)
+        public void InvalidSpawnDistancesAndReleaseAreRejected(string original, string replacement)
         {
             string csv = TuningSheet.Format(new RoundTuning());
             Assert.That(csv, Does.Contain(original));
