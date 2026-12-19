@@ -64,12 +64,16 @@ namespace Qiefei.Tests
                 run.Step(0.001f, Input(i, 1020));
                 if (!Has(run, EventKind.Hit)) continue;
                 RunFrame f = run.Frame;
-                PenguinRun.BatTip(f.Swing - f.PhaseTime / settings.SwingSeconds, out float bx, out float by);
+                PenguinRun.BatTip(f.Swing - f.PhaseTime / settings.SwingSeconds, f.Charge, out float bx, out float by);
                 float dx = f.X - f.PhaseTime * f.Vx - bx, dy = f.Y - f.PhaseTime * f.Vy - by;
-                float speed = (float)Math.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy);
+                // The 1 ms step contains at most one flight tail. Undo gravity first, then the
+                // speed lost to drag, to compare the actual exit velocity at the instant of impact.
+                float initialY = f.Vy + (f.GravityFree ? 0 : settings.Gravity * f.PhaseTime);
+                float speed = (float)Math.Sqrt(f.Vx * f.Vx + initialY * initialY) + f.DragAcceleration * f.PhaseTime;
+                Assert.That(Math.Atan2(initialY, f.Vx) * 180 / Math.PI, Is.EqualTo(f.LaunchDegrees).Within(.002));
                 Assert.That(f.LaunchDegrees, Is.EqualTo(Math.Atan2(dy, dx) * 180.0 / Math.PI).Within(.002));
                 Assert.That(dx * f.Vx + dy * f.Vy, Is.GreaterThan(0));
-                Assert.That(speed, Is.EqualTo(f.LaunchSpeed).Within(.06));
+                Assert.That(speed, Is.EqualTo(f.LaunchSpeed).Within(.001));
                 Assert.That(f.LaunchSpeed, Is.EqualTo(settings.MinimumLaunchSpeed +
                     (settings.MaximumLaunchSpeed - settings.MinimumLaunchSpeed) * f.Charge).Within(0.001));
                 Assert.That(Math.Abs(f.Omega), Is.GreaterThan(0));

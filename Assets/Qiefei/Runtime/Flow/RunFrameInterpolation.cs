@@ -38,7 +38,16 @@ namespace Qiefei
             frame.Time = Mathf.Lerp(previous.Time, frame.Time, t);
             frame.PhaseTime = Mathf.Lerp(changed ? 0f : previous.PhaseTime, frame.PhaseTime, t);
             frame.Swing = Mathf.Lerp(previous.Swing, frame.Swing, t);
-            frame.Charge = Mathf.Lerp(previous.Charge, frame.Charge, t);
+            // Never average a contact measurement with an earlier point on the wave.
+            if (frame.Phase == RunPhase.Charging || frame.Phase == RunPhase.Drop)
+            {
+                frame.Charge = Mathf.Lerp(previous.Charge, frame.Charge, t);
+                frame.ShotTime = frame.Time;
+                frame.FallTime = frame.Phase == RunPhase.Drop ? frame.PhaseTime : 0;
+                frame.SwingDelay = Mathf.Lerp(previous.SwingDelay, frame.SwingDelay, t);
+                if (previous.Phase != RunPhase.Ready)
+                    frame.LineDegrees = Mathf.LerpAngle(previous.LineDegrees, frame.LineDegrees, t);
+            }
             frame.Angle = Mathf.LerpAngle(previous.Angle * Mathf.Rad2Deg, frame.Angle * Mathf.Rad2Deg, t) * Mathf.Deg2Rad;
             return frame;
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Qiefei
 {
     // Flow: the stage projects a position next to the batter. This read-only gauge shares the rules'
-    // actual needle position, with a separate spring on the housing when the player locks the power.
+    // live power. The spring on the housing only acknowledges the beginning of the fall.
     internal sealed class BatterChargeMeter
     {
         static readonly Color Plate = new Color32(15, 42, 52, 247);
@@ -15,7 +15,8 @@ namespace Qiefei
         GUIStyle type;
 
         // Coordinates are physical pixels. Anchor clamping keeps the gauge reachable on narrow screens.
-        internal void Draw(RunFrame frame, Vector2 anchor, float penguinX, float scale, Font font, float lastPower)
+        internal void Draw(RunFrame frame, Vector2 anchor, float penguinX, float scale, Font font,
+            LaunchTiming.ReleaseGuide guide, float lastPower)
         {
             if (Event.current.type != EventType.Repaint) return;
             type ??= new GUIStyle(GUI.skin.label) {
@@ -25,9 +26,9 @@ namespace Qiefei
             bool charging = frame.Phase == RunPhase.Charging;
             float power = Mathf.Clamp01(frame.Charge);
             float spring = dropping ? Mathf.Sin(frame.PhaseTime * 34f) * Mathf.Exp(-frame.PhaseTime * 11f) : 0;
-            float crest = charging ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.83f, 1f, power)) : 0;
+            float crest = charging || dropping ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.83f, 1f, power)) : 0;
             // Reserve the whole fall lane before release. The same geometry keeps the overlay out of
-            // the bird's path during the rebound and the small lock-in animation.
+            // the bird's path during the rebound and the small release animation.
             float margin = Mathf.Clamp(.075f * Screen.height / scale, 44, 105);
             float lane = penguinX / scale;
             float w = Mathf.Clamp(lane - margin - 12f, 150f, 238f + 12f * crest), h = 68f;
@@ -37,13 +38,12 @@ namespace Qiefei
             Rect Box(float dx, float dy, float width, float height) =>
                 new Rect((x + dx) * scale, (y + dy) * scale, width * scale, height * scale);
 
-            // Power remains legible on return and throughout the countdown. Green denotes high power only.
-            Color fill = power >= .90f ? Mint : Amber;
-            float remaining = Mathf.Max(0, frame.SwingDelay - frame.PhaseTime);
-            string status = !charging && !dropping ? "击球力度"
-                : charging ? (frame.ChargeReturning ? "回弹中" : "蓄力中")
-                : frame.Swing > 0 || remaining < .00001f ? "挥棒"
-                : w < 230 ? $"起挥 {remaining:0.00}s" : $"起挥倒计时  {remaining:0.00}s";
+            // The release cue and contact power have different meanings. Retire the cue as soon
+            // as the bird drops and let the live needle continue through the top and the rebound.
+            bool inCue = guide.Contains(frame);
+            Color fill = inCue || dropping && power >= .9f ? Mint : Amber;
+            string status = !charging && !dropping ? "实时力度"
+                : inCue ? "现在松手" : frame.ChargeReturning ? "力度回弹" : "力度上行";
             Paint(Box(0, 3, w, h), new Color(.05f, .16f, .20f, .23f), 8f * scale);
             Paint(Box(0, 0, w, h), Plate, 8f * scale);
             Paint(Box(pointer - 6, h - 1, 12, 5), Plate, 2f * scale);
@@ -51,19 +51,24 @@ namespace Qiefei
             Text(Box(w - 79, 2, 67, 31), Mathf.RoundToInt(power * 100) + "%", 20, fill, true, scale);
             float length = w - 28, position = 14 + length * power;
             Paint(Box(14, 38, length, 15), Track, 3 * scale);
-            Paint(Box(14 + .9f * length, 38, .1f * length, 15), Target, 2 * scale);
             if (power > 0) Paint(Box(14, 38, length * power, 15), fill, 2 * scale);
             for (int i = 1; i < 10; i++)
                 Paint(Box(14 + length * i / 10f, 38, 1.6f, 15), Plate);
+            if (!dropping)
+            {
+                float start = 14 + guide.Low * length, span = (guide.High - guide.Low) * length;
+                bool active = !charging || frame.ChargeReturning == guide.Returning;
+                Paint(Box(start, 36, span, 19), active ? Target : Track, 2 * scale);
+                Paint(Box(start, 33, span, 3), active ? Mint : Track, scale);
+                Paint(Box(start, 55, span, 3), active ? Mint : Track, scale);
+            }
             Paint(Box(position - 2, 33, 4, 25), Paper, scale);
-            if (!dropping && lastPower >= 0)
+            if (dropping && lastPower >= 0)
             {
                 float previous = 14 + length * lastPower;
                 Paint(Box(previous - 1, 53, 2, 9), Amber);
                 Paint(Box(previous - 4, 59, 8, 4), Amber, scale);
             }
-            if (dropping && frame.SwingDelay > 0 && remaining > 0)
-                Paint(Box(14, 61, length * remaining / frame.SwingDelay, 2), Mint);
         }
 
         static void Paint(Rect rect, Color color, float corner = 0f) =>

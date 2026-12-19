@@ -32,7 +32,7 @@ namespace Qiefei
         readonly RoundTuning tuning;
         readonly List<Attempt> rows = new List<Attempt>();
         readonly float dt;
-        readonly int start, peak;
+        readonly int start, cue;
         readonly bool broad;
         readonly Steering policy;
         internal string Revision { get; }
@@ -48,7 +48,7 @@ namespace Qiefei
         internal Attempt this[int i] => rows[i];
 
         // Canonicalise once, before the first step. Edits made while the preview runs affect
-        // only the next batch. The release window tracks the crest of the draft charge curve.
+        // only the next batch. The release window tracks the draft release cue, ahead of the crest.
         internal RangeStudy(RoundTuning draft, float step, int firstSeed, int count,
             Steering steering = Steering.Alternate, bool wide = false)
         {
@@ -57,7 +57,7 @@ namespace Qiefei
             tuning = TuningSheet.Parse(TuningSheet.Format(draft));
             Revision = TuningSheet.Hash(tuning);
             dt = step;
-            peak = (int)Math.Round(tuning.Flight.ChargeRiseSeconds / step, MidpointRounding.AwayFromZero);
+            cue = (int)Math.Round(LaunchTiming.SuggestedRelease(tuning.Flight) / step, MidpointRounding.AwayFromZero);
             start = firstSeed;
             Total = count;
             policy = steering;
@@ -69,7 +69,7 @@ namespace Qiefei
             if (Complete) return;
             // The permutation covers each release tick once every 10 or 18 attempts.
             int offset = broad ? Count * 11 % 18 - 9 : Count * 7 % 10 - 5;
-            var row = Play(unchecked(start + Count), Math.Max(1, peak + offset));
+            var row = Play(unchecked(start + Count), Math.Max(1, cue + offset));
             rows.Add(row);
             if (row.Phase == RunPhase.Miss) Misses++;
             else if (row.Phase != RunPhase.Finished) Timeouts++;

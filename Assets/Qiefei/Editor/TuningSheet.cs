@@ -99,8 +99,10 @@ namespace Qiefei
             Flight(f.ChargeRiseSeconds >= .05f && f.ChargeRiseSeconds <= 30, "ChargeRiseSeconds", "蓄满时间应在 0.05–30 秒。");
             Flight(f.ChargeReturnSeconds >= .05f && f.ChargeReturnSeconds <= 30, "ChargeReturnSeconds", "回弹时间应在 0.05–30 秒。");
             Flight(f.DropToSwingSeconds <= 10, "DropToSwingSeconds", "下落至挥棒的基准延迟不能超过 10 秒。");
-            Flight(f.RiseAdvanceSeconds <= 10, "RiseAdvanceSeconds", "上行最多提前 10 秒。");
-            Flight(f.ReboundDelaySeconds <= 10, "ReboundDelaySeconds", "回弹最多推迟 10 秒。");
+            Flight(f.RiseAdvanceSeconds <= LaunchTiming.MaxOffset(f.ChargeRiseSeconds), "RiseAdvanceSeconds",
+                $"上行提前量不能超过蓄满时间的 0.95 / π（当前上限 {LaunchTiming.MaxOffset(f.ChargeRiseSeconds):G5} 秒），以免球棒倒转。");
+            Flight(f.ReboundDelaySeconds <= LaunchTiming.MaxOffset(f.ChargeReturnSeconds), "ReboundDelaySeconds",
+                $"回弹推迟量不能超过回弹时间的 0.95 / π（当前上限 {LaunchTiming.MaxOffset(f.ChargeReturnSeconds):G5} 秒），以免球棒倒转。");
             Flight(f.SwingSeconds >= .05f && f.SwingSeconds <= 5, "SwingSeconds", "挥棒时长应在 0.05–5 秒。");
             Flight(f.MaximumLaunchSpeed >= f.MinimumLaunchSpeed && f.MinimumLaunchSpeed > 0, "MaximumLaunchSpeed", "最高速度须大于等于最低速度，两者均须大于零。");
             Flight(f.ReferenceAirspeed > 0, "ReferenceAirspeed", "参考空速须大于零。");
@@ -173,4 +175,3 @@ namespace Qiefei
         }
     }
 }
-

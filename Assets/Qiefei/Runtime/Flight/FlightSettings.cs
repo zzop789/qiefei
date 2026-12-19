@@ -9,10 +9,10 @@ namespace Qiefei
         public float ViewBottom = -2.7f, ViewHeight = 21f;
         public float PivotForward = 0.18f, PivotUp = 0.02f;
         public float Gravity = 9.81f, MinimumLaunchSpeed = 40f, MaximumLaunchSpeed = 132f;
-        // The release locks the needle. A rising/rebounding needle advances/delays the swing.
-        public float ChargeRiseSeconds = 1.04f, ChargeReturnSeconds = .88f;
+        // The wave continues through the fall. The two offsets shape the live stroke on each half-cycle.
+        public float ChargeRiseSeconds = 2.24f, ChargeReturnSeconds = .88f;
         public float DropToSwingSeconds = 1.04f, SwingSeconds = .34f;
-        public float RiseAdvanceSeconds = .8f, ReboundDelaySeconds = .11f;
+        public float RiseAdvanceSeconds = .4f, ReboundDelaySeconds = .038f;
         public float ControlLock = 0.42f;
         public float TurnAcceleration = 38f, MaxAngularSpeed = 13f;
         // The two angular response gains are specified at ReferenceAirspeed (rad/s² and 1/s).

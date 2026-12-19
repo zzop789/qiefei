@@ -86,10 +86,21 @@ namespace Qiefei
                 StartCoroutine(Cruise());
                 return;
             }
+            int strike = Array.IndexOf(args, "-qiefei-strike");
+            if (strike >= 0)
+            {
+                if (strike + 1 >= args.Length || !int.TryParse(args[strike + 1], out int ticks) || ticks < 1 || ticks > 600)
+                {
+                    Fail("Choose a Space hold of 1 to 600 ticks for -qiefei-strike.");
+                    return;
+                }
+                StartCoroutine(Film(ticks, true));
+                return;
+            }
             if (Array.IndexOf(args, "-qiefei-film") >= 0)
             {
                 if (game.Seed != 13) { Fail("The film expects -qiefei-seed 13."); return; }
-                StartCoroutine(Film());
+                StartCoroutine(Film(208, false));
                 return;
             }
             int aim = Array.IndexOf(args, "-qiefei-aim");
@@ -123,14 +134,14 @@ namespace Qiefei
                 cameraFrames.Clear();
                 cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y,fieldOfView,focusDistance,horizonNear,horizonFar,ceiling,pivotX,pivotScale,ridgeScale,iceScale");
                 File.WriteAllText(Path.Combine(directory, "course.txt"), $"seed={game.Seed}\ngenerator={ArcticCourse.GeneratorVersion}\nconfig={game.Revision}\n");
-                steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance,attack,inputAlpha,alignmentAlpha,dampingAlpha,drag,area,gravityFree,charge,returning,swingDelay,swing,exitSpeed,exitDegrees,phaseTime,time");
+                steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance,attack,inputAlpha,alignmentAlpha,dampingAlpha,drag,area,gravityFree,charge,returning,swingDelay,swing,exitSpeed,exitDegrees,phaseTime,time,shotTime,fallTime,lineDegrees");
                 nonNeutralTiltSteps = chargedTicks = 0;
             }
             if (before.Phase == RunPhase.Miss || before.Phase == RunPhase.Finished || after.Phase == RunPhase.Ready) return;
             if (input.Tilt != 0f) nonNeutralTiltSteps++;
             if (input.Released && before.Phase == RunPhase.Charging) chargedTicks = steps.Count - 1;
             steps.Add(FormattableString.Invariant(
-                $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R},{after.AttackAngle:R},{after.InputAcceleration:R},{after.AlignmentAcceleration:R},{after.DampingAcceleration:R},{after.DragAcceleration:R},{after.Area:R},{after.GravityFree},{after.Charge:R},{after.ChargeReturning},{after.SwingDelay:R},{after.Swing:R},{after.LaunchSpeed:R},{after.LaunchDegrees:R},{after.PhaseTime:R},{after.Time:R}"));
+                $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R},{after.AttackAngle:R},{after.InputAcceleration:R},{after.AlignmentAcceleration:R},{after.DampingAcceleration:R},{after.DragAcceleration:R},{after.Area:R},{after.GravityFree},{after.Charge:R},{after.ChargeReturning},{after.SwingDelay:R},{after.Swing:R},{after.LaunchSpeed:R},{after.LaunchDegrees:R},{after.PhaseTime:R},{after.Time:R},{after.ShotTime:R},{after.FallTime:R},{after.LineDegrees:R}"));
         }
 
         // Store displayed lens samples separately from the deterministic simulation and keyboard stream.
@@ -194,7 +205,7 @@ namespace Qiefei
                 {
                     // Keyboard polling is independent of captures. The before-update hook still controls each tick.
                     var f = game.Frame;
-                    if (tap && f.Phase == RunPhase.Charging && f.Charge >= .94f && !captures.Contains("charge"))
+                    if (tap && f.Phase == RunPhase.Charging && f.ShotTime >= .96f && !captures.Contains("charge"))
                         yield return Capture("charge");
                     else if (tap && f.Phase == RunPhase.Drop && f.PhaseTime > .66f && !captures.Contains("fall"))
                         yield return Capture("fall");
@@ -330,9 +341,9 @@ namespace Qiefei
             Application.Quit(0);
         }
 
-        // Optional 50 fps review sequence. Wait through a rebound, release at the second peak,
-        // then dive for the runner and let the relay throw the bird back into flight.
-        IEnumerator Film()
+        // Use identical keyboard and rendering paths for a single strike or the longer review film.
+        // The long film releases at the second cue and dives for the runner.
+        IEnumerator Film(int ticks, bool strikeOnly)
         {
             Time.captureFramerate = 50;
             yield return null;
@@ -343,9 +354,9 @@ namespace Qiefei
                 if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
                 var f = game.Frame;
                 if (i < 20) Keys();
-                else if (f.Phase == RunPhase.Ready || (f.Phase == RunPhase.Charging && steps.Count - 1 < 148))
+                else if (f.Phase == RunPhase.Ready || (f.Phase == RunPhase.Charging && steps.Count - 1 < ticks))
                     Keys(Key.Space);
-                else if (animals.Count == 0 && f.Phase == RunPhase.Flight && f.LockRemaining <= 0)
+                else if (!strikeOnly && animals.Count == 0 && f.Phase == RunPhase.Flight && f.LockRemaining <= 0)
                     Keys(Key.D);
                 else Keys();
             }
@@ -353,18 +364,23 @@ namespace Qiefei
             var end = new WaitForEndOfFrame();
             try
             {
-                for (; i < 530; i++)
+                for (; i < (strikeOnly ? ticks + 130 : 530); i++)
                 {
                     yield return end;
                     if (soundtrack != null) CaptureMedia();
-                    else SaveFrame($"frame-{i:0000}");
+                    else if (!strikeOnly || i == 0 || i == ticks + 20 || i == ticks + 52 || i == ticks + 77 || i == ticks + 90)
+                        SaveFrame($"frame-{i:0000}");
                     if (failed) yield break;
                 }
             }
             finally { InputSystem.onBeforeUpdate -= Next; EndRecording(); }
-            if (!hit || chargedTicks != 148 || !animals.Contains(AnimalKind.Runner) || game.Frame.HolderIndex >= 0)
+            if (chargedTicks != ticks || !hit && game.Frame.Phase != RunPhase.Miss)
+            { Fail("Space was not released on time or the strike never resolved."); yield break; }
+            if (!strikeOnly && (!hit || !animals.Contains(AnimalKind.Runner) || game.Frame.HolderIndex >= 0))
             { Fail("Expected a runner catch and release in the film."); yield break; }
-            facts.Add($"PASS film frames={i} fps=50");
+            var result = game.Frame;
+            facts.Add(FormattableString.Invariant(
+                $"PASS film frames={i} fps=50 held={ticks} hit={hit} time={result.ShotTime:F5} power={result.Charge:F5} angle={result.LaunchDegrees:F3} speed={result.LaunchSpeed:F3}"));
             SaveEvidence();
             Debug.Log("QIEFEI_PLAYER_FILM_PASSED");
             Application.Quit(0);

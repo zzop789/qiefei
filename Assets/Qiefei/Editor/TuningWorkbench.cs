@@ -125,7 +125,7 @@ namespace Qiefei
             }
             if (filter == "击球")
             {
-                EditorGUILayout.HelpBox("松手让企鹅下落。蓄满时按基准延迟起挥，上行提前、回弹推迟。把提前和推迟都设为 0 可单独校准起挥。修改重力或挥棒时长后请复测命中。", MessageType.Info);
+                EditorGUILayout.HelpBox("从按下开始计时，松手只让企鹅下落。力度与棒头位置持续变化，接触时才确定初速和角度。两项偏移都设为 0 时可单独校准基础挥棒时机。改完后请试算三次松手。", MessageType.Info);
                 if (GUILayout.Button("用草稿试算三次离棒"))
                 {
                     try { preview = LaunchPreview.Describe(TuningSheet.Parse(string.Join("\n", lines))); }
@@ -191,8 +191,8 @@ namespace Qiefei
             string name = parts[2] switch { "Elephant"=>"大象", "Runner"=>"奔跑野人", "Giraffe"=>"长颈鹿",
                 "Penguin"=>"接力企鹅", "Default"=>parts[1], _=>parts[2] };
             string field = parts[3] switch { "Weight"=>"权重", "HoldSeconds"=>"接持时间 (s)", "Radius"=>"接取半径 (m)",
-                "ChargeRiseSeconds"=>"击球 · 蓄满时间 (s)", "ChargeReturnSeconds"=>"击球 · 回弹时间 (s)",
-                "DropToSwingSeconds"=>"击球 · 下落至起挥基准 (s)", "RiseAdvanceSeconds"=>"击球 · 上行最大提前 (s)",
+                "ChargeRiseSeconds"=>"击球 · 按下至首次满力 (s)", "ChargeReturnSeconds"=>"击球 · 回弹时间 (s)",
+                "DropToSwingSeconds"=>"击球 · 挥棒基准延迟 (s)", "RiseAdvanceSeconds"=>"击球 · 上行最大提前 (s)",
                 "ReboundDelaySeconds"=>"击球 · 回弹最大推迟 (s)",
                 "SwingSeconds"=>"击球 · 挥棒时长 (s)", "MaximumLaunchSpeed"=>"击球 · 最高初速 (m/s)",
                 "MinimumLaunchSpeed"=>"击球 · 最低初速 (m/s)", "ControlLock"=>"击球 · 失控时间 (s)",

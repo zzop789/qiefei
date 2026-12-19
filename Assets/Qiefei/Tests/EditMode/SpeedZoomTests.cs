@@ -133,9 +133,10 @@ namespace Qiefei.Tests
         [TestCase("Acceleration04,Response,0", "Acceleration04,Response,0.5")]
         [TestCase("Speed02,Response,0.12", "Speed02,Response,-1")]
         [TestCase("ContractSeconds,0.22", "ContractSeconds,0")]
-        [TestCase("ChargeRiseSeconds,1.04", "ChargeRiseSeconds,0")]
-        [TestCase("RiseAdvanceSeconds,0.8", "RiseAdvanceSeconds,-0.2")]
-        [TestCase("ReboundDelaySeconds,0.11", "ReboundDelaySeconds,11")]
+        [TestCase("ChargeRiseSeconds,2.24", "ChargeRiseSeconds,0")]
+        [TestCase("RiseAdvanceSeconds,0.4", "RiseAdvanceSeconds,-0.2")]
+        [TestCase("ReboundDelaySeconds,0.038", "ReboundDelaySeconds,0.28")]
+        [TestCase("RiseAdvanceSeconds,0.4", "RiseAdvanceSeconds,0.70")]
         public void InvalidCandidateHasLineNumberAndCannotAffectLiveData(string from, string to)
         {
             string csv = TuningSheet.Format(new RoundTuning());
