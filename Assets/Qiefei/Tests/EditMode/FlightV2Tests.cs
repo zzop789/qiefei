@@ -102,11 +102,11 @@ namespace Qiefei.Tests
         {
             RunFrame earlyRelease = FirstCatch(4);
             RunFrame sustained = FirstCatch(int.MaxValue);
-            // Same seed and inputs as before. The long-range profile reaches different spawn indices.
-            Assert.That(earlyRelease.HolderKind, Is.EqualTo(AnimalKind.Elephant));
-            Assert.That(earlyRelease.HolderIndex, Is.EqualTo(7));
-            Assert.That(sustained.HolderKind, Is.EqualTo(AnimalKind.Runner));
-            Assert.That(sustained.HolderIndex, Is.EqualTo(3));
+            // Both strategies use the same uniform layout, including the moving runner at index 2.
+            Assert.That(earlyRelease.HolderKind, Is.EqualTo(AnimalKind.Runner));
+            Assert.That(earlyRelease.HolderIndex, Is.EqualTo(2));
+            Assert.That(sustained.HolderKind, Is.EqualTo(AnimalKind.Elephant));
+            Assert.That(sustained.HolderIndex, Is.EqualTo(1));
             Assert.That(earlyRelease.X, Is.GreaterThan(sustained.X + 150f));
         }
 

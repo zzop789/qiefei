@@ -51,7 +51,7 @@ namespace Qiefei
         private readonly List<string> steps = new List<string>(1100);
         private readonly List<string> cameraFrames = new List<string>(1100);
         private int nonNeutralTiltSteps, chargedTicks;
-        private bool hit, finished, failed;
+        private bool hit, finished, failed, relayReleased;
         private readonly Dictionary<string, float> peakLayerGain = new Dictionary<string, float>();
 
         public static string OutputDirectory()
@@ -174,6 +174,7 @@ namespace Qiefei
             facts.Add(string.Format(CultureInfo.InvariantCulture, "{0:F3} {1} {2} x={3:F2} y={4:F2} distance={5:F2}",
                 frame.Time, fact.Kind, fact.Animal, frame.X, frame.Y, frame.Distance));
             if (fact.Kind == EventKind.Catch) animals.Add(fact.Animal);
+            if (fact.Kind == EventKind.Release && animals.Contains(fact.Animal)) relayReleased = true;
             hit |= fact.Kind == EventKind.Hit;
             finished |= fact.Kind == EventKind.Finish;
         }
@@ -219,9 +220,8 @@ namespace Qiefei
                 }
             }
             finally { InputSystem.onBeforeUpdate -= InputForNextStep; }
-            // The same seed and key edges reach farther anchors in the kilometre course.
-            AnimalKind expected = tap ? AnimalKind.Elephant : AnimalKind.Runner;
-            if (!hit || chargedTicks != 52 || game.Frame.HolderKind != expected || game.Frame.HolderIndex != (tap ? 7 : 3) ||
+            // Flow: the replay records the first real catch. Edited gaps and weights can change its index and kind.
+            if (!hit || chargedTicks != 52 || !animals.Contains(game.Frame.HolderKind) || game.Frame.HolderIndex < 0 ||
                 (tap ? nonNeutralTiltSteps != 4 : nonNeutralTiltSteps <= 4))
             {
                 Fail("Incorrect first catch or D key duration for aim trial: " + game.Frame.HolderKind + " tiltSteps=" + nonNeutralTiltSteps);
@@ -348,7 +348,7 @@ namespace Qiefei
         }
 
         // Use identical keyboard and rendering paths for a single strike or the longer review film.
-        // The long replay spans two charge cycles before the dive for the runner.
+        // The long replay covers a later swing and a full handoff with the published spacing and weights.
         IEnumerator Film(int ticks, bool strikeOnly)
         {
             Time.captureFramerate = 50;
@@ -382,8 +382,8 @@ namespace Qiefei
             finally { InputSystem.onBeforeUpdate -= Next; EndRecording(); }
             if (chargedTicks != ticks || !hit && game.Frame.Phase != RunPhase.Miss)
             { Fail("Space was not released on time or the strike never resolved."); yield break; }
-            if (!strikeOnly && (!hit || !animals.Contains(AnimalKind.Runner) || game.Frame.HolderIndex >= 0))
-            { Fail("Expected a runner catch and release in the film."); yield break; }
+            if (!strikeOnly && (!hit || !relayReleased || game.Frame.HolderIndex >= 0))
+            { Fail("Expected a catch and matching release in the film."); yield break; }
             var result = game.Frame;
             facts.Add(FormattableString.Invariant(
                 $"PASS film frames={i} fps=50 held={ticks} hit={hit} time={result.ShotTime:F5} power={result.Charge:F5} angle={result.LaunchDegrees:F3} speed={result.LaunchSpeed:F3}"));

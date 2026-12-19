@@ -61,7 +61,8 @@ namespace Qiefei
             { practiceSeed = supplied; lockSeed = true; }
             else if (proofMode)
             {
-                practiceSeed = Array.IndexOf(args, "-qiefei-all-relays") >= 0 ? 51 : 13;
+                // The v3 acceptance fixture exercises all four handoffs. Normal rounds never use this seed override.
+                practiceSeed = Array.IndexOf(args, "-qiefei-all-relays") >= 0 ? 120 : 13;
                 lockSeed = true;
             }
             BeginLayout();

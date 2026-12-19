@@ -6,8 +6,8 @@ namespace Qiefei
     // One seeded layout feeds physics and the camera. Asking about an old index consumes no random numbers.
     public sealed class ArcticCourse : ICourse, ICourseBounds, IRelayCourse
     {
-        // Revision 2 keeps the seed's two draws per spawn and changes only the gap envelope.
-        public const int GeneratorVersion = 2;
+        // Replay key: v3 samples the full gap interval at every distance, with two draws per anchor.
+        public const int GeneratorVersion = 3;
         readonly List<ActorSpec> spawns = new List<ActorSpec>();
         readonly Dictionary<int, float> parked = new Dictionary<int, float>();
         readonly RoundTuning tuning;
@@ -60,8 +60,9 @@ namespace Qiefei
             int index = spawns.Count;
             var c = tuning.Course;
             float origin = index == 0 ? 0 : spawns[index - 1].X;
-            float min = c.FirstMin, max = c.FirstMax;
-            if (index > 0) c.GapAt(origin, out min, out max);
+            // Keep drawing even for fixed gaps so changing spacing never rerolls the species sequence.
+            float min = index == 0 ? c.FirstMin : c.GapMin;
+            float max = index == 0 ? c.FirstMax : c.GapMax;
             float x = origin + min + (max - min) * Draw();
             float y = kind == AnimalKind.Elephant ? 2.05f : kind == AnimalKind.Giraffe ? 3.72f :
                 kind == AnimalKind.Runner ? 1.42f : 0.54f;
@@ -114,4 +115,3 @@ namespace Qiefei
         }
     }
 }
-

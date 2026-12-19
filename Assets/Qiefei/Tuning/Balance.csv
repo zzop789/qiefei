@@ -32,11 +32,8 @@ schema,group,id,field,value
 1,Flight,Default,ViewHeight,21
 1,Course,Default,FirstMax,71
 1,Course,Default,FirstMin,52
-1,Course,Default,GapBias,0.9
-1,Course,Default,GapEndKm,11
 1,Course,Default,GapMax,253
 1,Course,Default,GapMin,33
-1,Course,Default,GapStartKm,8
 1,Camera,Default,AccelerationSeconds,0.13
 1,Camera,Default,ContractSeconds,0.22
 1,Camera,Default,ExpandSeconds,0.15

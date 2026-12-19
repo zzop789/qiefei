@@ -23,20 +23,8 @@ namespace Qiefei
     [Serializable]
     public sealed class CourseSettings
     {
+        // Flow: the first anchor is relative to launch. Each subsequent gap uses the same full interval.
         public float FirstMin = 52, FirstMax = 71, GapMin = 33, GapMax = 253;
-        // A distance ramp slides the sampling window inside the designer's absolute bounds.
-        // Zero bias restores a uniform draw over the full interval at every distance.
-        public float GapBias = .9f, GapStartKm = 8f, GapEndKm = 11f;
-
-        // Flow: ArcticCourse and the editor preview use the same position, never a player's score or time.
-        public void GapAt(float previousX, out float low, out float high)
-        {
-            float t = (previousX * .001f - GapStartKm) / Math.Max(.001f, GapEndKm - GapStartKm);
-            t = Math.Max(0, Math.Min(1, t));
-            float shift = (GapMax - GapMin) * GapBias;
-            low = GapMin + shift * t;
-            high = GapMax - shift * (1 - t);
-        }
     }
 
     [Serializable]
