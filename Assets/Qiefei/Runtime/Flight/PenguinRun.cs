@@ -82,12 +82,37 @@ namespace Qiefei
                 Enter(RunPhase.Drop);
             }
             if (f.Phase == RunPhase.Ready || f.Phase == RunPhase.Finished || f.Phase == RunPhase.Miss) return;
+            // The input edge belongs to the already committed pose. Never bank a press for a later
+            // substep that might earn a turn, touch down or leave an animal's grip.
+            float tilt = Clamp(input.Tilt, -1, 1);
+            f.Stunts.ObserveTilt(tilt);
+            if (input.Pressed) UseStunt();
             int count = Math.Max(1, (int)Math.Ceiling(dt * 180f));
             float h = dt / count;
             for (int i = 0; i < count; i++)
             {
                 if (f.Phase == RunPhase.Finished || f.Phase == RunPhase.Miss) break;
-                Advance(h, Clamp(input.Tilt, -1, 1));
+                Advance(h, tilt);
+            }
+            f.Stunts.Offer(f.Phase, f.LockRemaining, settings.HeightLimit - f.Y, f.Vx, f.Vy);
+        }
+
+        // Both moves leave horizontal momentum and orientation intact. Normal air loads, the height
+        // guard and swept contacts apply immediately, including the first substep off the snow.
+        void UseStunt()
+        {
+            switch (f.Stunts.Spend(f.Time))
+            {
+                case StuntAction.WingFlap:
+                    f.Vy += settings.FlapDeltaSpeed;
+                    Emit(EventKind.WingFlap);
+                    break;
+                case StuntAction.BellyHop:
+                    f.Vy = settings.BellyHopSpeed;
+                    restTime = 0;
+                    Enter(RunPhase.Flight);
+                    Emit(EventKind.BellyHop);
+                    break;
             }
         }
 
@@ -124,9 +149,11 @@ namespace Qiefei
                 case RunPhase.Flight:
                 case RunPhase.Slide:
                     bool wasFlying = f.Phase == RunPhase.Flight;
+                    // Fly integrates the unlocked fraction of the input. Keep that same boundary for turns.
+                    float locked = f.LockRemaining;
                     if (wasFlying) f = motion.Fly(f, h, tilt); else Slide(h);
                     if (f.Phase != RunPhase.Finished)
-                        ResolveTravel(t0, h, x0, y0, a0, wasFlying);
+                        ResolveTravel(t0, h, x0, y0, a0, wasFlying, locked, tilt);
                     break;
                 case RunPhase.Held:
                 case RunPhase.Stacked:
@@ -215,7 +242,7 @@ namespace Qiefei
         }
 
         // Compare ground and animal hits in the same time interval, including moving actor anchors.
-        void ResolveTravel(float t0, float h, float x0, float y0, float a0, bool wasFlying)
+        void ResolveTravel(float t0, float h, float x0, float y0, float a0, bool wasFlying, float locked, float tilt)
         {
             float ground = 2;
             if (wasFlying)
@@ -226,6 +253,15 @@ namespace Qiefei
             motion.BodyCenter(x0, y0, a0, out float cx0, out float cy0);
             motion.BodyCenter(f.X, f.Y, f.Angle, out float cx1, out float cy1);
             float best = relay.FindContact(cx0, cy0, cx1, cy1, t0, f.Time, out var caught);
+            // Clip both ends of the measured arc. The candidate pose beyond first contact is discarded,
+            // even on landing where the slide pose can already be settling during the same fixed step.
+            if (wasFlying && locked < h)
+            {
+                float end = Math.Min(1, Math.Min(best, ground));
+                float free = Math.Max(0, end - locked / h);
+                if (f.Stunts.Rotate((f.Angle - a0) * free, f.InputAcceleration, t0 + h * end))
+                    Emit(EventKind.StuntReady);
+            }
             if (best <= 1 && best <= ground)
             {
                 f.X = x0 + (f.X - x0) * best;
@@ -233,6 +269,7 @@ namespace Qiefei
                 f.Angle = a0 + (f.Angle - a0) * best;
                 // Commit the contact before the carrier can bring P back inside this very substep.
                 f.Distance = distance.Record(f.X);
+                f.Stunts.OnCatch(tilt);
                 Catch(course.ActorAt(caught.Index, t0 + h * best));
                 // The capture origin is the real contact, rather than a forward snap to the anchor.
                 float remaining = (1 - best) * h;
@@ -245,6 +282,7 @@ namespace Qiefei
                 f.Y = motion.FloorY(f.Angle);
                 f.Omega = f.Vy = f.LockRemaining = 0;
                 f.GravityFree = false;
+                f.Stunts.ClearArc();
                 restTime = 0;
                 Enter(RunPhase.Slide);
                 Emit(EventKind.Land);

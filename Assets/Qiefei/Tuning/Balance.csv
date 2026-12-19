@@ -2,6 +2,7 @@ schema,group,id,field,value
 1,Flight,Default,AirAngularDamping,6.5
 1,Flight,Default,AlignmentSpeedPower,2
 1,Flight,Default,AlignmentTorque,24
+1,Flight,Default,BellyHopSpeed,9
 1,Flight,Default,ChargeReturnSeconds,0.88
 1,Flight,Default,ChargeRiseSeconds,2.24
 1,Flight,Default,ControlLock,0.42
@@ -10,6 +11,7 @@ schema,group,id,field,value
 1,Flight,Default,DropToSwingSeconds,1.04
 1,Flight,Default,EnterGlideDegrees,22
 1,Flight,Default,ExitGlideDegrees,34
+1,Flight,Default,FlapDeltaSpeed,17
 1,Flight,Default,Gravity,9.81
 1,Flight,Default,IceDeceleration,2.15
 1,Flight,Default,MaintainGlideSpeed,73

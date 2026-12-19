@@ -15,3 +15,5 @@
 ```powershell
 py -3 docs/design/audio-v2/prepare_recordings.py
 ```
+
+特技另用三条单次音效。在这十四条素材生成后运行 `py -3 docs/design/audio-v2/prepare_stunts.py`。满分提示 StuntReady 用两段加快的 Catch 木敲声，扑翼 WingFlap 交叠 Release 和 Swing 的竹竿掠风，肚皮跳 BellyHop 将 Land 的低敲声与 Release 接合。它们走共享动作总线，搞笑版单独静音不影响这三条声音。

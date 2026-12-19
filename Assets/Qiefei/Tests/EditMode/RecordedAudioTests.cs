@@ -44,8 +44,10 @@ namespace Qiefei.Tests
             Assert.That(mixer, Is.Not.Null);
             foreach (string bus in new[] { "Wind", "Motion", "Contact", "Ground", "Comic" })
                 Assert.That(mixer.FindMatchingGroups("Master/" + bus), Has.Length.EqualTo(1), bus);
-            foreach (string clip in new[] { "Air", "Steady", "Roll", "Rise", "Brake", "Ground",
-                "Swing", "Hit", "Miss", "Land", "Catch", "Release", "Finish", "ComicKnock" })
+            // Every new rule event must resolve to a real one-shot when the Inspector override is blank.
+            foreach (string clip in System.Linq.Enumerable.Concat(
+                new[] { "Air", "Steady", "Roll", "Rise", "Brake", "Ground", "ComicKnock" },
+                System.Enum.GetNames(typeof(EventKind))))
             {
                 var asset = Resources.Load<AudioClip>(root + clip);
                 Assert.That(asset, Is.Not.Null, clip);

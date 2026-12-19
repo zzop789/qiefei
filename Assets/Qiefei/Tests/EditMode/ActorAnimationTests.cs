@@ -10,6 +10,47 @@ namespace Qiefei.Tests
         [Test]
         public void SelectedCatalogResolvesSixUsableTemplates() => ActorAssetBuilder.Validate();
 
+        [Test]
+        public void OptionalWingStrokeDeformsTheBundledSkinAndNeverAccumulates()
+        {
+            const string dir = "Assets/Qiefei/Actors/HeroPenguin/";
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(dir + "HeroPenguin.prefab"));
+            var mesh = new Mesh();
+            try
+            {
+                var driver = go.GetComponent<HeroWingPose>();
+                Assert.IsNotNull(driver);
+                driver.ValidateRig();
+                var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(dir + "Animation/Glide.anim");
+                clip.SampleAnimation(go, .1f);
+                skin.BakeMesh(mesh);
+                var before = mesh.vertices;
+                var placement = go.transform.localToWorldMatrix;
+                var neutral = driver.wing.localRotation;
+                driver.Apply(new ActorContact(default, default, .1f, false));
+                Assert.AreEqual(neutral, driver.wing.localRotation);
+                var stroke = new ActorContact(default, default, .1f, false, .72f);
+                driver.Apply(stroke);
+                var rotated = driver.wing.localRotation;
+                driver.Apply(stroke);
+                Assert.AreEqual(rotated, driver.wing.localRotation);
+                skin.BakeMesh(mesh);
+                var after = mesh.vertices;
+                float delta = 0;
+                for (int i = 0; i < before.Length; i++) delta = Mathf.Max(delta, (before[i]-after[i]).magnitude);
+                Assert.Greater(delta, .025f);
+                Assert.AreEqual(placement, go.transform.localToWorldMatrix);
+                clip.SampleAnimation(go, .1f);
+                Assert.Less(Quaternion.Angle(neutral, driver.wing.localRotation), .1f);
+                driver.wing = go.transform;
+                Assert.Throws<System.InvalidOperationException>(() => driver.ValidateRig());
+                Object.DestroyImmediate(driver);
+                ActorAssetBuilder.ValidateTemplate("HeroPenguin", go);
+            }
+            finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(go); }
+        }
+
         // Keep this regression independent of any replacement selected in the live catalog.
         [TestCase("HeroPenguin","Impact", 0f,.45f,1f)]
         [TestCase("SnowBatter","Swing", 0f,.5f,1f)]

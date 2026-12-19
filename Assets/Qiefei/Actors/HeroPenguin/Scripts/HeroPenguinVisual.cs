@@ -10,6 +10,8 @@ namespace Qiefei
         private readonly FlightSettings settings;
         private readonly Transform hero, coat, shadow, impact;
         private readonly FlightWake wake;
+        // Visual accents share the stage lifetime and sample the same immutable clock as the hero.
+        private readonly StuntAccents stunts;
         private readonly ActorAnimator motion;
         // Sample after the hero pose. Only the receiving rig consumes this visual contact, never the simulation.
         internal Vector3 ReceiverTarget(RunFrame frame)
@@ -28,6 +30,7 @@ namespace Qiefei
             coat = motion.Root;
             shadow = stage.Part(parent, "Penguin shadow", m => m.Stone(V(0, 0), V(1.02f, .062f, .32f), 0x698d9a, 0, 10, 4));
             wake = new FlightWake(parent);
+            stunts = new StuntAccents(parent);
             impact = stage.Part(parent, "Impact sparks", MakeImpact);
         }
 
@@ -40,7 +43,20 @@ namespace Qiefei
             // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
             coat.localPosition=motion.Template.offset - motion.BodyOffset + V(-settings.PivotForward,-settings.PivotUp)
                 + Quaternion.Inverse(hero.localRotation) * (Vector3)impactOffset;
-            if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready || f.Phase == RunPhase.Charging)
+            // Reuse the six template actions. A hop extends out of compression, a flap sweeps the
+            // optional wing rig over the glide clip while the physical pivot keeps rotating.
+            float stroke = 0;
+            float age = f.Time - f.Stunts.UsedAt;
+            bool playing = f.Stunts.SpentThisFlight && f.Phase == RunPhase.Flight && age >= 0;
+            if (playing && f.Stunts.LastUse == StuntAction.WingFlap && age < .32f)
+            {
+                float t = age / .32f;
+                motion.Sample(ActorAction.Glide, t);
+                stroke = Mathf.Sin(2 * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t);
+            }
+            else if (playing && f.Stunts.LastUse == StuntAction.BellyHop && age < .20f)
+                motion.Sample(ActorAction.Impact, Mathf.Lerp(.18f, 1, age / .20f));
+            else if (f.Phase == RunPhase.Drop || f.Phase == RunPhase.Ready || f.Phase == RunPhase.Charging)
                 motion.Sample(ActorAction.Drop, Mathf.Repeat(f.Time, 1));
             else if (f.Impact > .05f && f.Phase == RunPhase.Flight)
                 motion.Sample(ActorAction.Impact, 1f - Mathf.Clamp01(f.Impact));
@@ -50,7 +66,9 @@ namespace Qiefei
                 motion.Sample(f.LockRemaining > 0 || Mathf.Abs(f.Omega) > 2.5f ? ActorAction.Tumble : ActorAction.Glide, Mathf.Repeat(f.Time * 1.4f, 1));
             else
                 motion.Sample(ActorAction.Slide, Mathf.Repeat(f.Time, 1));
-            motion.Contact(Vector3.zero, Vector3.zero, Mathf.Clamp01(f.PhaseTime * 5f), f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked);
+            motion.Contact(Vector3.zero, Vector3.zero, Mathf.Clamp01(f.PhaseTime * 5f),
+                f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked, stroke);
+            stunts.Present(f);
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
             wake.Settings = wakeSettings;

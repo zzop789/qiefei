@@ -96,6 +96,8 @@ namespace Qiefei
             switch (role)
             {
                 case "HeroPenguin":
+                    // Bind only when reconstructing the bundled rig. Artists can omit this optional driver.
+                    root.AddComponent<HeroWingPose>().wing = t.Find("Torso/RootBone/Wing");
                     art.bodyOrigin = Socket(t, "BodyOrigin", Vector3.zero);
                     art.beak = Socket(t.Find("Torso/RootBone/Spine"), "Beak", new Vector3(.72f,.075f,-.025f));
                     art.back = Socket(t, "Back", new Vector3(-.1f,.33f,0));

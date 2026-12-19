@@ -20,6 +20,10 @@ namespace Qiefei
         CameraPointTable cameraPoints;
         Vector2 scroll;
         int previewSeed = 13;
+        int stuntSeed = 51;
+        static readonly string[] Directions = { "前翻 A", "后翻 D" };
+        int stuntDirection = 1;
+        float airWait = .20f, slideWait = .44f;
         [MenuItem("Qiefei/数值工作台")]
         public static void Open() => GetWindow<TuningWorkbench>("数值工作台");
         void OnEnable() => Reload();
@@ -99,12 +103,34 @@ namespace Qiefei
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("蓄力与击球")) { filter = "击球"; preview = ""; scroll = Vector2.zero; }
+                // Filter the draft rows without changing the active round.
+                if (GUILayout.Button("特技")) { filter = "特技"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("镜头点位")) { filter = "Camera"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("动物间距")) { filter = "Course"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("全部")) { filter = preview = ""; scroll = Vector2.zero; }
             }
             if (filter == "Camera") EditorGUILayout.HelpBox(
                 "速度与有符号加速度相加后，响应限制在 0–1。越大取景越远，减速时拉近。挥棒特写和低速放大比例在 QiefeiContent 的镜头设置中调整。", MessageType.Info);
+            if (filter == "特技")
+            {
+                EditorGUILayout.HelpBox("翻一圈存 100 分，最多存一次。扑翼增加向上速度，肚皮跳从滑行起跳。用过后需接力才能再攒。下方种子、方向和等候时间仅供试算。", MessageType.Info);
+                EditorGUI.BeginChangeCheck();
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    stuntSeed = EditorGUILayout.IntField("试算种子", stuntSeed);
+                    stuntDirection = GUILayout.Toolbar(stuntDirection, Directions, GUILayout.Width(150));
+                }
+                airWait = EditorGUILayout.Slider("可扑翼后等候（秒）", airWait, 0, 2);
+                slideWait = EditorGUILayout.Slider("可起跳后等候（秒）", slideWait, 0, 3);
+                if (EditorGUI.EndChangeCheck()) preview = "";
+                if (GUILayout.Button("用草稿对比同一棒的五条路线"))
+                {
+                    try { preview = StuntStudy.Describe(TuningSheet.Parse(string.Join("\n", lines)),
+                        stuntSeed, stuntDirection == 0 ? -1 : 1, airWait, slideWait); }
+                    catch (Exception e) { preview = e.Message; }
+                }
+                if (preview.Length > 0) EditorGUILayout.HelpBox(preview, MessageType.Info);
+            }
             if (filter == "Course")
             {
                 EditorGUILayout.HelpBox("首只距离从起点算。此后每次都在相同的最小、最大间距之间均匀抽取。两值相等时固定间距。权重按比例生效，设为 0 可停用该种动物。", MessageType.Info);
@@ -190,7 +216,7 @@ namespace Qiefei
             return output.Append("显示初始位置，奔跑和叠滑会改变实际接取点。").ToString();
         }
 
-        static string ActorLabel(string id) => id switch {
+        internal static string ActorLabel(string id) => id switch {
             "Elephant"=>"大象", "Runner"=>"奔跑野人", "Giraffe"=>"长颈鹿", "Penguin"=>"接力企鹅", _=>id };
 
         static string Describe(string key)
@@ -212,6 +238,7 @@ namespace Qiefei
                 "ReboundDelaySeconds"=>"击球 · 回弹最大推迟 (s)",
                 "SwingSeconds"=>"击球 · 挥棒时长 (s)", "MaximumLaunchSpeed"=>"击球 · 最高初速 (m/s)",
                 "MinimumLaunchSpeed"=>"击球 · 最低初速 (m/s)", "ControlLock"=>"击球 · 失控时间 (s)",
+                "FlapDeltaSpeed"=>"特技 · 扑翼向上增速 (m/s)", "BellyHopSpeed"=>"特技 · 肚皮跳初速 (m/s)",
                 "FirstMin"=>"首只最近 (m)", "FirstMax"=>"首只最远 (m)", "GapMin"=>"最小间距 (m)", "GapMax"=>"最大间距 (m)",
                 "AccelerationSeconds"=>"加速度滤波 (s)", "ExpandSeconds"=>"开阔视野半程 (s)", "ContractSeconds"=>"收窄视野半程 (s)",
                 "LaunchDegrees"=>"释放角 (°)", "LaunchSpeed"=>"释放速度 (m/s)", "Gain"=>"增益 (0–1)", _=>parts[3] };

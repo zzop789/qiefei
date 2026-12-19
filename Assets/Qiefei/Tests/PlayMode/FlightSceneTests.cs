@@ -264,6 +264,109 @@ namespace Qiefei.Tests
             yield return null;
         }
 
+        // The proof keyboard drives the same input path as the Windows player. Keep the first
+        // encounter out of the way here so both buttons can be checked on a single known flight.
+        IEnumerator FillStuntBank(Key turn)
+        {
+            var draft = new RoundTuning();
+            draft.Course.FirstMin = draft.Course.FirstMax = 900;
+            game.Audition(draft, "stunt-control-trial");
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+            yield return WaitForPhase(RunPhase.Charging);
+            yield return WaitForState(() => game.Frame.PhaseTime >= 1.01f, "charged trial");
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForPhase(RunPhase.Flight);
+            Assert.AreEqual(0, game.Frame.Stunts.Points);
+            yield return WaitForState(() => game.Frame.LockRemaining == 0, "tilt available");
+            InputSystem.QueueStateEvent(keys, new KeyboardState(turn));
+            yield return WaitForState(() => game.Frame.Stunts.Available == StuntAction.WingFlap, "turn completed");
+            Assert.AreEqual(100, game.Frame.Stunts.Points);
+            Assert.AreEqual(1, game.Frame.Stunts.Turns);
+        }
+
+        [UnityTest]
+        public IEnumerator SpaceFlapsOnceAndTheVisibleGustPausesAndClearsOnRestart()
+        {
+            int ready = 0, flaps = 0;
+            void Observe(RunFrame frame, RunEvent fact)
+            {
+                if (fact.Kind == EventKind.StuntReady) ready++;
+                if (fact.Kind == EventKind.WingFlap) flaps++;
+            }
+            game.Fact += Observe;
+            try
+            {
+                yield return FillStuntBank(Key.D);
+                Assert.AreEqual(1, ready);
+                float falling = game.Frame.Vy;
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+                yield return WaitForState(() => game.Frame.Stunts.Flaps == 1, "Space spent the bank");
+                Assert.Greater(game.Frame.Vy, falling + 10);
+                Assert.AreEqual(0, game.Frame.Stunts.Points);
+                Assert.AreEqual(StuntAction.None, game.Frame.Stunts.Available);
+                yield return WaitForState(() => game.Frame.Time - game.Frame.Stunts.UsedAt > .08f, "gust");
+                var gust = GameObject.Find("Stunt strokes").GetComponentsInChildren<LineRenderer>();
+                Assert.AreEqual(2, gust.Length);
+                Assert.IsTrue(gust[0].enabled && gust[1].enabled);
+                var hud = game.GetComponent<FlightHud>();
+                hud.PauseRequested.Invoke();
+                yield return null;
+                var frozen = game.Frame;
+                var point = gust[0].GetPosition(5);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(frozen, game.Frame);
+                Assert.AreEqual(point, gust[0].GetPosition(5));
+                hud.PauseRequested.Invoke();
+                yield return WaitForState(() => game.Frame.Time - game.Frame.Stunts.UsedAt > .4f, "gust dissipated");
+                Assert.IsFalse(gust[0].enabled || gust[1].enabled);
+                Assert.AreEqual(1, flaps);
+                Assert.AreEqual(0, game.Frame.Stunts.Hops);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.R));
+                yield return WaitForPhase(RunPhase.Ready);
+                Assert.AreEqual(default(StuntState), game.Frame.Stunts);
+            }
+            finally { game.Fact -= Observe; }
+        }
+
+        [UnityTest]
+        public IEnumerator LeftTurnAndHudHopRespectPauseAndCoalesceButtonEdges()
+        {
+            int hops = 0;
+            void Observe(RunFrame frame, RunEvent fact) { if (fact.Kind == EventKind.BellyHop) hops++; }
+            game.Fact += Observe;
+            try
+            {
+                yield return FillStuntBank(Key.A);
+                yield return WaitForPhase(RunPhase.Slide);
+                Assert.AreEqual(StuntAction.BellyHop, game.Frame.Stunts.Available);
+                var hud = game.GetComponent<FlightHud>();
+                hud.PauseRequested.Invoke();
+                hud.PrimaryPressed.Invoke();
+                yield return null;
+                hud.PauseRequested.Invoke();
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return null;
+                yield return null;
+                Assert.AreEqual(0, hops);
+                Assert.AreEqual(100, game.Frame.Stunts.Points);
+                hud.PrimaryPressed.Invoke();
+                hud.PrimaryPressed.Invoke();
+                hud.PrimaryReleased.Invoke();
+                yield return WaitForPhase(RunPhase.Flight);
+                Assert.Greater(game.Frame.Vy, 7);
+                Assert.AreEqual(0, game.Frame.LockRemaining);
+                Assert.AreEqual(0, game.Frame.Stunts.Points);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.D, Key.Space));
+                yield return WaitForPhase(RunPhase.Slide);
+                Assert.AreEqual(1, hops);
+                Assert.AreEqual(1, game.Frame.Stunts.Turns);
+                Assert.AreEqual(0, game.Frame.Stunts.Flaps);
+                Assert.AreEqual(StuntAction.None, game.Frame.Stunts.Available);
+            }
+            finally { game.Fact -= Observe; }
+        }
+
         IEnumerator WaitForPhase(RunPhase expected) =>
             WaitForState(() => game.Frame.Phase == expected, expected.ToString());
 

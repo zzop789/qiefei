@@ -96,6 +96,9 @@ namespace Qiefei
             void Flight(bool ok, string key, string message) => Check(ok, "Flight,Default," + key, message);
             Flight(f.ViewHeight >= 3, "ViewHeight", "取景高度至少 3 米。");
             Flight(f.Gravity > 0, "Gravity", "重力必须大于零。");
+            // These are vertical impulses. Keep a zero-cost no-op or extreme impulse out of the live bank.
+            Flight(f.FlapDeltaSpeed > 0 && f.FlapDeltaSpeed <= 40, "FlapDeltaSpeed", "扑翼的竖直增速须在 (0,40] 米/秒。");
+            Flight(f.BellyHopSpeed > 0 && f.BellyHopSpeed <= 40, "BellyHopSpeed", "肚皮跳初速须在 (0,40] 米/秒。");
             Flight(f.ChargeRiseSeconds >= .05f && f.ChargeRiseSeconds <= 30, "ChargeRiseSeconds", "蓄满时间应在 0.05–30 秒。");
             Flight(f.ChargeReturnSeconds >= .05f && f.ChargeReturnSeconds <= 30, "ChargeReturnSeconds", "回弹时间应在 0.05–30 秒。");
             Flight(f.DropToSwingSeconds <= 10, "DropToSwingSeconds", "下落至挥棒的基准延迟不能超过 10 秒。");
