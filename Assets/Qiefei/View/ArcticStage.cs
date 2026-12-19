@@ -87,7 +87,7 @@ namespace Qiefei
             var wakeSettings = presentation.FlightWake;
             var pose = cameraMotion.Sample(f, film.aspect, presentation.FlightCamera);
             CameraPose = pose;
-            // The pivot plane stays invariant. The scenery behind and in front of it gets true parallax.
+            // The whole scene changes size. Only the horizon and the pivot's screen X stay anchored.
             pose.Lens.Apply(film);
             // Jump: FlightHud anchors the meter above the batter regardless of zoom or screen aspect.
             Vector3 anchor = film.WorldToScreenPoint(batter.MeterAnchor);
@@ -172,9 +172,10 @@ namespace Qiefei
             sky.localPosition=V(lens.FocusX+lens.ShiftX*skyScale,lens.ShiftY*skyScale,48);
             sky.localScale=V(lens.HalfWidth*2.1f*skyScale,lens.HalfHeight*2.02f*skyScale,1);
             float solar = lens.RestScaleAt(40f);
-            float sunScale = solar * lens.HalfHeight / 7f;
-            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .55f) * solar,
-                (lens.ShiftY+.3f*lens.HalfHeight)*solar,40);
+            float sunScale = solar * lens.RestHalfHeight / 7f;
+            float sunDistance = solar * lens.RestHalfHeight / lens.HalfHeight;
+            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .55f) * sunDistance,
+                (lens.ShiftY+.3f*lens.HalfHeight)*sunDistance,40);
             sun.localScale=V(sunScale,sunScale,1);
             // Wrap cloud and ridge tiles in layer space. A run can now cross many kilometres.
             PositionStrip(clouds, lens, 34f, .035f, 51.6f, 0);
@@ -210,7 +211,7 @@ namespace Qiefei
             float repeat, float bottom)
         {
             float resting = lens.RestScaleAt(depth);
-            float scale = resting * lens.HalfHeight / 7f;
+            float scale = resting * lens.RestHalfHeight / 7f;
             float travel = lens.FocusX * parallax * resting;
             float step = repeat * scale;
             int first = Mathf.FloorToInt(travel / step) - strip.Length / 2;

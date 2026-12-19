@@ -132,7 +132,7 @@ namespace Qiefei
             {
                 steps.Clear();
                 cameraFrames.Clear();
-                cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y,fieldOfView,focusDistance,horizonNear,horizonFar,ceiling,pivotX,pivotScale,ridgeScale,iceScale");
+                cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y,fieldOfView,focusDistance,horizonNear,horizonFar,pivotY,pivotX,pivotScale,ridgeScale,iceScale,swingWeight,visibleWidth,speed");
                 File.WriteAllText(Path.Combine(directory, "course.txt"), $"seed={game.Seed}\ngenerator={ArcticCourse.GeneratorVersion}\nconfig={game.Revision}\n");
                 steps.Add("step,dt,press,release,tilt,phase,x,y,vx,vy,angle,omega,distance,attack,inputAlpha,alignmentAlpha,dampingAlpha,drag,area,gravityFree,charge,returning,swingDelay,swing,exitSpeed,exitDegrees,phaseTime,time,shotTime,fallTime,lineDegrees");
                 nonNeutralTiltSteps = chargedTicks = 0;
@@ -149,16 +149,17 @@ namespace Qiefei
         {
             if (cameraFrames.Count == 0 || frame.Phase == RunPhase.Ready) return;
             // Query the actual Unity camera, including the applied projection. Distinct depth markers
-            // prove the dolly effect while both ground samples and the height limit remain stationary.
+            // measure parallax. Use a fixed ruler and the real pivot, never a ruler scaled to the frustum.
             Vector3 Project(float y, float z) => filmCamera.WorldToViewportPoint(new Vector3(frame.X, y, z));
-            float height = pose.HalfHeight * 2f;
+            float height = pose.Lens.ReferenceHeight;
             var anchor = Project(0, DollyLens.FlightPlaneZ);
-            float top = Project(pose.CenterY + .4f * pose.HalfHeight, DollyLens.FlightPlaneZ).y;
+            float pivot = Project(frame.Y, DollyLens.FlightPlaneZ).y;
+            float speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy);
             float ice = Project(0, -6.5f).y, ridge = Project(0, 21f).y;
             float subject = (Project(height, DollyLens.FlightPlaneZ).y - anchor.y);
             float farScale = Project(height, 21f).y - ridge, nearScale = Project(height, -6.5f).y - ice;
             cameraFrames.Add(FormattableString.Invariant(
-                $"{frame.Time:R},{frame.Phase},{pose.CenterX:R},{pose.CenterY:R},{pose.HalfHeight:R},{pose.ZoomFraction:R},{pose.SpeedChange:R},{frame.X:R},{frame.Y:R},{filmCamera.fieldOfView:R},{DollyLens.FlightPlaneZ - filmCamera.transform.position.z:R},{ice:R},{ridge:R},{top:R},{anchor.x:R},{subject:R},{farScale:R},{nearScale:R}"));
+                $"{frame.Time:R},{frame.Phase},{pose.CenterX:R},{pose.CenterY:R},{pose.HalfHeight:R},{pose.ZoomFraction:R},{pose.SpeedChange:R},{frame.X:R},{frame.Y:R},{filmCamera.fieldOfView:R},{DollyLens.FlightPlaneZ - filmCamera.transform.position.z:R},{ice:R},{ridge:R},{pivot:R},{anchor.x:R},{subject:R},{farScale:R},{nearScale:R},{pose.Lens.SwingWeight:R},{2 * pose.Lens.HalfWidth:R},{speed:R}"));
         }
 
         void SaveEvidence()
@@ -236,8 +237,8 @@ namespace Qiefei
             Application.Quit(0);
         }
 
-        // Diagnostic only: stop a real shot once, then rephotograph the identical stage at two
-        // focal lengths. The two final camera rows are calibration views, not gameplay samples.
+        // Stop a descending shot below the height guard and rephotograph the identical stage at two
+        // speed responses. The two final camera rows are calibration views, not gameplay samples.
         IEnumerator Optics()
         {
             Time.captureFramerate = 50;
@@ -245,9 +246,14 @@ namespace Qiefei
             Keys(Key.Space);
             for (int i = 0; i < 120 && steps.Count - 1 < 51; i++) yield return null;
             Keys();
-            for (int i = 0; i < 200 && game.Frame.X < 46; i++) yield return null;
+            for (int i = 0; i < 500; i++)
+            {
+                if (hit && game.Frame.Phase == RunPhase.Flight && game.Frame.Vy < 0 && game.Frame.Y <= 4.5f)
+                    break;
+                yield return null;
+            }
             var frozen = game.Frame;
-            if (!hit || chargedTicks != 52 || frozen.Phase != RunPhase.Flight)
+            if (!hit || chargedTicks != 52 || frozen.Phase != RunPhase.Flight || frozen.Y > 4.5f || frozen.Vy >= 0)
             { Fail("Lens comparison requires a real launch."); yield break; }
             game.enabled = false;
             game.GetComponent<FlightHud>().enabled = false;
@@ -264,7 +270,7 @@ namespace Qiefei
                 stage.ObserveCamera(warm);
                 stage.Present(frozen);
                 RecordView(frozen, stage.CameraPose);
-                yield return Capture(response == 0 ? "long-lens" : "wide-lens");
+                yield return Capture(response == 0 ? "near-view" : "far-view");
                 if (failed) yield break;
             }
             facts.Add(FormattableString.Invariant($"PASS optics fixedX={frozen.X:F3} fixedY={frozen.Y:F3}"));
@@ -342,7 +348,7 @@ namespace Qiefei
         }
 
         // Use identical keyboard and rendering paths for a single strike or the longer review film.
-        // The long film releases at the second cue and dives for the runner.
+        // The long replay spans two charge cycles before the dive for the runner.
         IEnumerator Film(int ticks, bool strikeOnly)
         {
             Time.captureFramerate = 50;

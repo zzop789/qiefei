@@ -4,7 +4,7 @@ namespace Qiefei
 {
     public readonly struct FlightCameraPose
     {
-        // Centre and extent are the footprint on the flight plane, independent of lens travel.
+        // Measured on the flight plane. ZoomFraction tracks the speed curve independently of the swing.
         public readonly DollyLens Lens;
         public float CenterX => Lens.FocusX + Lens.ShiftX;
         public float CenterY => Lens.ShiftY;
@@ -17,7 +17,7 @@ namespace Qiefei
             Lens = lens;
             Trauma = trauma;
             ImpactOffset = offset;
-            ZoomFraction = lens.Shortening;
+            ZoomFraction = lens.SpeedZoom;
             SpeedChange = speedChange;
         }
     }
@@ -30,7 +30,7 @@ namespace Qiefei
         readonly FlightSettings flight;
         CameraZoomTuning tuning;
         float lastTime, previousTime, impactTime;
-        float follower, zoom, previousZoom, speed, acceleration, previousAcceleration;
+        float follower, previousFollower, zoom, previousZoom, speed, acceleration, previousAcceleration;
 
         public FlightCameraMotion(FlightSettings flight, CameraZoomTuning tuning = null)
         {
@@ -49,7 +49,7 @@ namespace Qiefei
         {
             lastTime = previousTime = float.NaN;
             impactTime = float.NegativeInfinity;
-            follower = zoom = previousZoom = speed = acceleration = previousAcceleration = 0;
+            follower = previousFollower = zoom = previousZoom = speed = acceleration = previousAcceleration = 0;
         }
 
         public void OnFact(RunFrame committed, RunEvent fact)
@@ -69,6 +69,7 @@ namespace Qiefei
             if (now <= lastTime) return;
             previousTime = lastTime;
             previousZoom = zoom;
+            previousFollower = follower;
             previousAcceleration = acceleration;
             float dt = float.IsNaN(lastTime) ? 0f : now - lastTime;
             lastTime = now;
@@ -114,7 +115,8 @@ namespace Qiefei
             if (float.IsNaN(lastTime) || now > lastTime || now < lastTime - .05f)
                 Observe(displayed);
             float mix = float.IsNaN(previousTime) ? 1f : Mathf.InverseLerp(previousTime, lastTime, now);
-            var lens = new DollyLens(displayed.X, aspect, flight, settings, Mathf.Lerp(previousZoom, zoom, mix));
+            var lens = new DollyLens(displayed, aspect, flight, settings, Mathf.Lerp(previousZoom, zoom, mix),
+                Mathf.Lerp(previousFollower, follower, mix));
             float age = now - impactTime;
             float trauma = age >= 0f && age < ImpactSeconds - .000001f
                 ? .4f * Mathf.Clamp01(1f - age / ImpactSeconds) : 0f;

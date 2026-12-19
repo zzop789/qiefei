@@ -9,6 +9,17 @@ namespace Qiefei
     // and the best-distance store. There is no second, editor-only approximation of the swing arc.
     internal static class LaunchPreview
     {
+        // Calls: the editor's three-shot preview and batch study share this sampling origin.
+        // Keep the historical sweep reproducible without publishing a target to the player.
+        internal static float SampleOriginSeconds(FlightSettings settings)
+        {
+            float rise = Math.Max(.05f, settings.ChargeRiseSeconds);
+            float period = rise + Math.Max(.05f, settings.ChargeReturnSeconds);
+            float lead = settings.DropToSwingSeconds + .47f * Math.Max(.05f, settings.SwingSeconds);
+            float origin = (rise - lead) % period;
+            return origin > 0 ? origin : origin + period;
+        }
+
         internal static RunFrame TryShot(RoundTuning draft, int ticks, float step)
         {
             var run = new PenguinRun(new ArcticCourse(13, draft), draft.Flight);
@@ -25,7 +36,7 @@ namespace Qiefei
         internal static string Describe(RoundTuning draft)
         {
             float step = Time.fixedDeltaTime;
-            float cue = LaunchTiming.SuggestedRelease(draft.Flight);
+            float origin = SampleOriginSeconds(draft.Flight);
             var output = new StringBuilder();
             void Row(string label, float held)
             {
@@ -39,9 +50,9 @@ namespace Qiefei
                 output.AppendFormat(CultureInfo.InvariantCulture, "{0}  {1:F2}s  ·  {2:F0}% → {3}\n",
                     label, ticks * step, start * 100, result);
             }
-            Row("提前", cue - 5 * step);
-            Row("建议", cue);
-            Row("稍晚", cue + 4 * step);
+            Row("样本 A", origin - 5 * step);
+            Row("样本 B", origin);
+            Row("样本 C", origin + 4 * step);
             return output.Append("按住时长  ·  松手力度 → 触球力度  ·  离棒角度与初速。只试算当前草稿。").ToString();
         }
     }

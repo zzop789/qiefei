@@ -101,7 +101,7 @@ namespace Qiefei
                 if (GUILayout.Button("全部")) filter = "";
             }
             if (filter == "Camera") EditorGUILayout.HelpBox(
-                "速度决定持续推镜，加减速叠加短时响应。总响应限制在 0–1，再乘以最大焦距缩短比例。地面和企鹅比例始终固定。", MessageType.Info);
+                "速度与有符号加速度相加后，响应限制在 0–1。越大取景越远，减速时拉近。挥棒特写和低速放大比例在 QiefeiContent 的镜头设置中调整。", MessageType.Info);
             // Show actual sampling ranges from the production course rather than a second formula.
             if (filter == "Course")
             {

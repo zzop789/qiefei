@@ -35,9 +35,10 @@ namespace Qiefei
             if (f.LaunchSpeed > 0)
                 EditorGUILayout.LabelField("离棒角度 / 速度", $"{f.LaunchDegrees:F2}°    {f.LaunchSpeed:F2} m/s");
             // The projection locks both physical anchors. Report optical travel separately from speed.
-            EditorGUILayout.LabelField("焦距缩短 / 滤波加速度", $"{lens.ZoomFraction:P1}    {lens.SpeedChange:F2} m/s²");
+            EditorGUILayout.LabelField("速度变焦量 / 滤波加速度", $"{lens.ZoomFraction:P1}    {lens.SpeedChange:F2} m/s²");
             EditorGUILayout.LabelField("垂直视场角 / 机距", $"{lens.Lens.FieldOfView:F1}°    {lens.Lens.Distance:F2} m");
-            EditorGUILayout.LabelField("地面 / 旋转中心上限", $"{.5f - lens.CenterY / (2f * lens.HalfHeight):P2}    70.00%");
+            EditorGUILayout.LabelField("实际倍率 / 挥棒特写权重", $"{lens.Lens.Magnification:F2}×    {lens.Lens.SwingWeight:P0}");
+            EditorGUILayout.LabelField("地平线 / 可见宽度", $"{.5f - lens.CenterY / (2f * lens.HalfHeight):P2}    {lens.Lens.HalfWidth * 2:F1} m");
             if (f.Phase != RunPhase.Flight) return;
             var air = new Vector2(f.Vx, f.Vy);
             EditorGUILayout.LabelField("空速（米/秒）", air.magnitude.ToString("F2"));

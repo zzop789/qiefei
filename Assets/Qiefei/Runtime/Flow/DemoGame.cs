@@ -77,7 +77,6 @@ namespace Qiefei
             Fact += stage.OnRunFact;
             hud = gameObject.AddComponent<FlightHud>();
             hud.Forecast = stage.Forecast;
-            hud.ReleaseGuide = new LaunchTiming.ReleaseGuide(activeFlight);
             PublishRecent();
             hud.SeedModeChanged += ToggleSeed;
             hud.SetCourse(Seed, lockSeed);
@@ -112,11 +111,7 @@ namespace Qiefei
             if (stage != null) stage.BeginCameraRound(activeZoom);
             // Normalize the legacy wind curve once per trial so a fast cruise does not pin the bus.
             sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed);
-            if (hud != null)
-            {
-                hud.SetCourse(Seed, lockSeed);
-                hud.ReleaseGuide = new LaunchTiming.ReleaseGuide(activeFlight);
-            }
+            if (hud != null) hud.SetCourse(Seed, lockSeed);
         }
 
         void ToggleSeed()

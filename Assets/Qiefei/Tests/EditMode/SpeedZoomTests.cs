@@ -36,6 +36,9 @@ namespace Qiefei.Tests
             Assert.That(up.ZoomFraction, Is.GreaterThan(steady.ZoomFraction + .035f));
             Assert.That(down.ZoomFraction, Is.LessThan(steady.ZoomFraction - .015f));
             Assert.That(steady.SpeedChange, Is.Zero);
+            Assert.That(up.Lens.Distance, Is.GreaterThan(steady.Lens.Distance));
+            Assert.That(down.Lens.Distance, Is.LessThan(steady.Lens.Distance));
+            Assert.That(up.Lens.HalfWidth, Is.GreaterThan(down.Lens.HalfWidth * 1.04f));
         }
 
         [Test]
@@ -52,7 +55,7 @@ namespace Qiefei.Tests
         }
 
         [Test]
-        public void HandoffReacceleratesAndWideningNeverMovesTheRuleCeiling()
+        public void CatchMovesInAndReleasePullsBackAtTheSameHeight()
         {
             var c = new FlightCameraMotion(Flight);
             Sample(c, Moving(0, 0, RunPhase.Drop));
@@ -64,10 +67,12 @@ namespace Qiefei.Tests
             Assert.That(cruise.ZoomFraction, Is.GreaterThan(.20f));
             Assert.That(carry.ZoomFraction, Is.LessThan(cruise.ZoomFraction));
             Assert.That(release.ZoomFraction, Is.GreaterThan(carry.ZoomFraction));
+            Assert.That(carry.Lens.Magnification, Is.GreaterThan(cruise.Lens.Magnification));
+            Assert.That(release.Lens.Distance, Is.GreaterThan(carry.Lens.Distance));
             foreach (var p in new[] {departure, cruise, carry, release})
             {
                 Assert.That(p.ZoomFraction, Is.InRange(0, Settings.ZoomFraction));
-                Assert.That(.5f + (Flight.HeightLimit - p.CenterY) / (2 * p.HalfHeight), Is.EqualTo(.7f).Within(.00001));
+                Assert.That(.5f + (4f - p.CenterY) / (2 * p.HalfHeight), Is.InRange(.12f, .7f));
                 Assert.That(p.CenterY - p.HalfHeight, Is.LessThan(0));
             }
         }

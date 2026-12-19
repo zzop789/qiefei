@@ -194,7 +194,13 @@ namespace Qiefei.Tests
                     Assert.AreEqual(pending.LineDegrees, game.Frame.LineDegrees);
                     Assert.AreEqual(pass, swings);
                     Assert.That(game.CameraPose.ZoomFraction, Is.Zero);
+                    var waiting = game.CameraPose.Lens;
+                    Assert.That(waiting.SwingWeight, Is.Zero);
                     hud.PauseRequested.Invoke();
+                    yield return WaitForState(() => game.CameraPose.Lens.SwingWeight > .65f, "visible swing");
+                    var close = game.CameraPose.Lens;
+                    Assert.That(close.Distance, Is.LessThan(waiting.Distance));
+                    Assert.That(close.Magnification, Is.GreaterThan(waiting.Magnification * 1.45f));
                     yield return WaitForPhase(RunPhase.Flight);
                     yield return WaitForState(() => game.Frame.PhaseTime >= .22f, "visible camera response");
                     Assert.AreEqual(pass + 1, swings);
@@ -215,13 +221,17 @@ namespace Qiefei.Tests
                         var pose = game.CameraPose;
                         Assert.IsFalse(camera.orthographic);
                         Assert.That(pose.ZoomFraction, Is.GreaterThan(.2f));
-                        Assert.That(camera.fieldOfView, Is.GreaterThan(45f));
+                        Assert.That(camera.fieldOfView, Is.EqualTo(pose.Lens.FieldOfView).Within(.001f));
+                        Assert.That(pose.Lens.Distance, Is.GreaterThan(close.Distance));
+                        Assert.That(pose.Lens.HalfWidth, Is.GreaterThan(close.HalfWidth * 1.35f));
                         var pivot = GameObject.Find("Flight pivot").transform;
                         float y = camera.WorldToViewportPoint(new Vector3(pivot.position.x, 0, 21)).y;
                         Assert.That(y, Is.EqualTo(-draft.Flight.ViewBottom / draft.Flight.ViewHeight).Within(.0001f));
-                        float ceiling = camera.WorldToViewportPoint(new Vector3(pivot.position.x, draft.Flight.HeightLimit,
-                            pivot.position.z)).y;
-                        Assert.That(ceiling, Is.EqualTo(.7f).Within(.0001f));
+                        float pivotY = camera.WorldToViewportPoint(pivot.position).y;
+                        Assert.That(pivotY, Is.InRange(y, .7001f));
+                        float metre = camera.WorldToViewportPoint(pivot.position + Vector3.up).y - pivotY;
+                        Assert.That(metre * draft.Flight.ViewHeight,
+                            Is.EqualTo(pose.Lens.Magnification).Within(.0001f));
                         Assert.That(game.Frame.LaunchDegrees, Is.EqualTo(baseline.LaunchDegrees));
                         Assert.That(game.Frame.X, Is.EqualTo(baseline.X).Within(.001f));
                         Assert.That(game.Frame.Y, Is.EqualTo(baseline.Y).Within(.001f));

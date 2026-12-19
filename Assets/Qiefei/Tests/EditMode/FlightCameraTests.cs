@@ -20,7 +20,7 @@ namespace Qiefei.Tests
         [TestCase(70f, .44f)]
         [TestCase(100f, .74f)]
         [TestCase(132f, .86f)]
-        public void ZoomMovesTheLensButLocksTheGroundPivotAndCeiling(float speed, float response)
+        public void SpeedChangesProjectedSizeWithoutHorizonOrHorizontalDrift(float speed, float response)
         {
             var motion = new FlightCameraMotion(flight);
             motion.Sample(Frame(0, speed), Aspect, settings);
@@ -28,7 +28,8 @@ namespace Qiefei.Tests
             var pose = motion.Sample(f, Aspect, settings);
             var lens = pose.Lens;
             Assert.That(pose.ZoomFraction, Is.EqualTo(settings.ZoomFraction * response).Within(.00001f));
-            Assert.That(pose.HalfHeight * 2, Is.EqualTo(flight.ViewHeight));
+            Assert.That(flight.ViewHeight / (2f * pose.HalfHeight),
+                Is.EqualTo(1f + settings.ZoomFraction * (1f - response)).Within(.00001f));
             Assert.That(lens.Distance * Mathf.Tan(lens.FieldOfView * Mathf.Deg2Rad * .5f),
                 Is.EqualTo(pose.HalfHeight).Within(.00001f));
             Matrix4x4 projection = lens.Projection(.1f, 120f);
@@ -36,25 +37,195 @@ namespace Qiefei.Tests
                 projection.MultiplyPoint(new Vector3(0, y, lens.CameraZ - depth)));
             foreach (float z in new[] {-6.5f, DollyLens.FlightPlaneZ, 0f, 11f, 21f, 40f})
                 Assert.That(Project(0, z).y, Is.EqualTo(-flight.ViewBottom / flight.ViewHeight).Within(.00001f));
-            var top = Project(flight.HeightLimit, DollyLens.FlightPlaneZ);
-            Assert.That(top.y, Is.EqualTo(.7f).Within(.00001f));
-            Assert.That(top.x, Is.EqualTo(.2675f - settings.LeadFraction).Within(.00001f));
+            var basePoint = Project(0, DollyLens.FlightPlaneZ);
+            Assert.That(basePoint.x, Is.EqualTo(.2675f - settings.LeadFraction).Within(.00001f));
+            Assert.That((Project(1, DollyLens.FlightPlaneZ).y - basePoint.y) * flight.ViewHeight,
+                Is.EqualTo(lens.Magnification).Within(.00001f));
             Assert.That(pose.ImpactOffset, Is.EqualTo(Vector2.zero));
         }
 
         [Test]
-        public void DollyPushShrinksMountainsAndEnlargesForegroundWithNoTravelOnTheSubject()
+        public void FastFlightPullsBackAndShowsMoreCourseWithRealParallax()
         {
             var motion = new FlightCameraMotion(flight);
-            var rest = motion.Sample(Frame(0f, FullSpeed), Aspect, settings);
-            var fast = motion.Sample(Frame(2f, FullSpeed), Aspect, settings);
-            Assert.That(fast.Lens.Distance, Is.LessThan(rest.Lens.Distance));
-            Assert.That(fast.Lens.FieldOfView, Is.GreaterThan(rest.Lens.FieldOfView + 15f));
-            Assert.That(rest.Lens.ScaleAt(21) / fast.Lens.ScaleAt(21), Is.LessThan(.8f));
-            Assert.That(rest.Lens.ScaleAt(-6.5f) / fast.Lens.ScaleAt(-6.5f), Is.GreaterThan(1.1f));
-            Assert.That(fast.Lens.ScaleAt(DollyLens.FlightPlaneZ), Is.EqualTo(1));
-            Assert.AreEqual(rest.CenterX, fast.CenterX);
-            Assert.AreEqual(rest.CenterY, fast.CenterY);
+            var slow = motion.Sample(Frame(0f, FullSpeed), Aspect, settings).Lens;
+            var fast = motion.Sample(Frame(2f, FullSpeed), Aspect, settings).Lens;
+            Assert.That(fast.Distance, Is.GreaterThan(slow.Distance * 1.2f));
+            Assert.That(fast.FieldOfView, Is.LessThan(slow.FieldOfView - 3f));
+            Assert.That(fast.HalfWidth, Is.GreaterThan(slow.HalfWidth * 1.4f));
+            Assert.That(fast.ScaleAt(21), Is.LessThan(slow.ScaleAt(21)));
+            Assert.That(fast.ScaleAt(-6.5f), Is.GreaterThan(slow.ScaleAt(-6.5f)));
+            Assert.That(fast.ScaleAt(DollyLens.FlightPlaneZ), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CruiseAtTheCeilingStillShowsPerspectiveChangeWithoutVerticalDrift()
+        {
+            DollyLens Level(float speed)
+            {
+                var camera = new FlightCameraMotion(flight);
+                var f = Frame(0f, speed);
+                f.Y = flight.HeightLimit;
+                camera.Observe(f);
+                f.Time = 4f;
+                var lens = camera.Sample(f, Aspect, settings).Lens;
+                Assert.That(.5f + (f.Y - lens.ShiftY) / (2f * lens.HalfHeight),
+                    Is.EqualTo(.7f).Within(.00001f));
+                return lens;
+            }
+            var quick = Level(100f);
+            var braking = Level(70f);
+            Assert.That(quick.Distance, Is.GreaterThan(braking.Distance * 1.25f));
+            Assert.That(braking.ScaleAt(21) / quick.ScaleAt(21), Is.GreaterThan(1.10f));
+            Assert.That(braking.ScaleAt(-6.5f) / quick.ScaleAt(-6.5f), Is.LessThan(.94f));
+        }
+
+        [TestCase(16f / 9f)]
+        [TestCase(9f / 16f)]
+        [TestCase(1f)]
+        [TestCase(21f / 9f)]
+        public void ActualPivotFitsBelowSeventyPercentAndReachesItAtTheCeiling(float aspect)
+        {
+            var motion = new FlightCameraMotion(flight);
+            var frame = Frame(0f, 0f, RunPhase.Drop);
+            float anchor = motion.Sample(frame, aspect, settings).Lens.ShiftX;
+            anchor /= motion.Sample(frame, aspect, settings).Lens.HalfWidth;
+            frame.Swing = .45f;
+            float lastY = 0;
+            for (int i = 0; i <= 240; i++)
+            {
+                frame.Y = flight.HeightLimit * i / 240;
+                var lens = motion.Sample(frame, aspect, settings).Lens;
+                var projected = .5f * (Vector3.one + lens.Projection(.1f, 120f)
+                    .MultiplyPoint(new Vector3(0, frame.Y, -lens.Distance)));
+                Assert.That(projected.x, Is.EqualTo(.5f - .5f * anchor).Within(.00001f));
+                Assert.That(lens.HalfWidth - lens.ShiftX, Is.GreaterThanOrEqualTo(3.5499f));
+                Assert.That(projected.y, Is.InRange(lastY - .00001f, .70001f));
+                lastY = projected.y;
+            }
+            Assert.That(lastY, Is.EqualTo(.7f).Within(.00001f));
+        }
+
+        [Test]
+        public void CloseUpFollowsOnlyTheVisibleSwingAndReleasesOnce()
+        {
+            var motion = new FlightCameraMotion(flight);
+            var f = Frame(0, 0, RunPhase.Ready);
+            f.Y = 7.62f;
+            DollyLens Sample() => motion.Sample(f, Aspect, settings).Lens;
+            var idle = Sample();
+            f.Phase = RunPhase.Charging;
+            for (int i = 0; i <= 80; i++)
+            {
+                f.Time = i * .04f;
+                f.Charge = Mathf.PingPong(f.Time, 1f);
+                Assert.AreEqual(idle.Distance, Sample().Distance);
+            }
+            f.Phase = RunPhase.Drop;
+            f.Time = 4f;
+            f.Y = 2f;
+            f.Vy = -10;
+            Assert.AreEqual(idle.Magnification, Sample().Magnification);
+            f.Swing = .2f;
+            var halfway = Sample();
+            f.Swing = .47f;
+            var close = Sample();
+            Assert.That(halfway.Distance, Is.InRange(close.Distance, idle.Distance));
+            Assert.That(close.Magnification, Is.GreaterThan(idle.Magnification * 1.7f));
+            f.Phase = RunPhase.Flight;
+            f.LaunchSpeed = f.Vx = FullSpeed;
+            f.ShotTime = f.Time;
+            Assert.AreEqual(close.Magnification, Sample().Magnification);
+            float last = close.Magnification;
+            for (int i = 1; i < 20; i++)
+            {
+                f.Time = f.ShotTime + i * .02f;
+                var lens = Sample();
+                Assert.That(lens.Magnification, Is.LessThanOrEqualTo(last + .00001f));
+                Assert.AreEqual(lens.Distance, Sample().Distance);
+                last = lens.Magnification;
+            }
+            Assert.That(last, Is.LessThan(1.15f));
+            f.Phase = RunPhase.Held;
+            f.PhaseTime = .001f;
+            Assert.That(Sample().SwingWeight, Is.Zero);
+            f.Phase = RunPhase.Flight;
+            Assert.That(Sample().SwingWeight, Is.Zero);
+            f = Frame(0f, 0, RunPhase.Ready);
+            Assert.AreEqual(idle.Distance, Sample().Distance);
+        }
+
+        [Test]
+        public void MissDoesNotSnapOrSignalAndSwingCanBeTunedWithoutChangingFlight()
+        {
+            var motion = new FlightCameraMotion(flight);
+            var f = Frame(2, 0, RunPhase.Drop);
+            var options = new FlightCameraSettings { SwingCloseUp = 0 };
+            f.Swing = .42f;
+            var swing = motion.Sample(f, Aspect, settings).Lens;
+            f.Phase = RunPhase.Miss;
+            var miss = motion.Sample(f, Aspect, settings).Lens;
+            var muted = motion.Sample(f, Aspect, options).Lens;
+            Assert.AreEqual(swing.Magnification, miss.Magnification);
+            Assert.AreEqual(muted.RestDistance, muted.Distance);
+            f.Swing = 1f;
+            Assert.AreEqual(muted.Distance, motion.Sample(f, Aspect, settings).Lens.Distance);
+            f = Frame(5, FullSpeed);
+            Assert.AreEqual(motion.Sample(f, Aspect, settings).Lens.Distance,
+                motion.Sample(f, Aspect, options).Lens.Distance);
+        }
+
+        // Reproduce a steep real swing and a flatter one. A distant ridge must not pulse back
+        // when the height guard takes over from the swing, even with repeated display samples.
+        [TestCase(49)]
+        [TestCase(52)]
+        public void LaunchOpensWithoutASkylineBounce(int ticks)
+        {
+            var draft = new RoundTuning();
+            var run = new PenguinRun(new ArcticCourse(51, draft), draft.Flight);
+            var camera = new FlightCameraMotion(draft.Flight, draft.Camera);
+            const float step = .0199999921f;
+            float smallest = float.PositiveInfinity, previousFov = 0;
+            bool reached = false;
+            camera.Observe(run.Frame);
+            for (int i = 0; i < ticks + 85; i++)
+            {
+                run.Step(step, new RunInput { Pressed = i == 0, Released = i == ticks });
+                var f = run.Frame;
+                camera.Observe(f);
+                var lens = camera.Sample(f, Aspect, settings).Lens;
+                Assert.AreEqual(lens.Distance, camera.Sample(f, Aspect, settings).Lens.Distance);
+                if (f.LaunchSpeed <= 0 || f.Time - f.ShotTime > .36f) continue;
+                float ridge = lens.Magnification / lens.ScaleAt(21f);
+                smallest = Mathf.Min(smallest, ridge);
+                Assert.That(ridge, Is.LessThan(smallest * 1.04f));
+                if (previousFov > 0) Assert.That(Mathf.Abs(previousFov - lens.FieldOfView), Is.LessThan(3f));
+                previousFov = lens.FieldOfView;
+                reached |= f.Y >= draft.Flight.HeightLimit - .01f;
+            }
+            Assert.IsTrue(reached);
+        }
+
+        [Test]
+        public void DisablingBothCameraGainsKeepsTheOriginalFrustum()
+        {
+            var flat = new FlightCameraSettings { SwingCloseUp = 0, ZoomFraction = 0 };
+            var camera = new FlightCameraMotion(flight);
+            var f = Frame(0, 0, RunPhase.Drop);
+            f.Swing = .43f;
+            var start = camera.Sample(f, Aspect, flat).Lens;
+            f = Frame(.02f, FullSpeed);
+            f.LaunchSpeed = FullSpeed;
+            f.Swing = .49f;
+            f.Y = flight.HeightLimit;
+            foreach (float time in new[] { .02f, .1f, .22f, 1f })
+            {
+                f.Time = time;
+                var view = camera.Sample(f, Aspect, flat).Lens;
+                Assert.AreEqual(view.Distance, start.Distance);
+                Assert.AreEqual(view.HalfWidth, start.HalfWidth);
+                Assert.That(view.Magnification, Is.EqualTo(1));
+            }
         }
 
         [Test]
@@ -81,13 +252,16 @@ namespace Qiefei.Tests
             var motion = new FlightCameraMotion(flight);
             var tuning = new FlightCameraSettings {
                 LeadFraction = float.PositiveInfinity, ZoomFraction = float.NaN,
-                RestFieldOfView = float.PositiveInfinity, ImpactScale = float.NaN
+                RestFieldOfView = float.PositiveInfinity, ImpactScale = float.NaN,
+                SwingCloseUp = float.NaN, SwingReleaseSeconds = float.NegativeInfinity
             };
             motion.Sample(Frame(0f, 0f, RunPhase.Ready), Aspect, tuning);
             var f = Frame(1f, FullSpeed);
             motion.OnFact(f, new RunEvent(EventKind.Hit));
             var first = motion.Sample(f, Aspect, tuning);
             Assert.AreEqual(55f, tuning.EffectiveFieldOfView);
+            Assert.AreEqual(.85f, tuning.EffectiveCloseUp);
+            Assert.AreEqual(.08f, tuning.EffectiveRelease);
             Assert.IsTrue(float.IsPositiveInfinity(tuning.RestFieldOfView));
             Assert.Greater(first.Lens.Distance, 6.5f);
             Assert.AreEqual(Vector2.zero, first.ImpactOffset);
