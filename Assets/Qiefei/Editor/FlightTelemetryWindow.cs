@@ -26,6 +26,11 @@ namespace Qiefei
             RunFrame f = game.Frame;
             EditorGUILayout.LabelField("阶段", f.Phase.ToString());
             EditorGUILayout.LabelField("旋转中心（米）", $"{f.X:F2}, {f.Y:F2}");
+            // Report the rule bank and the remaining arc separately, even while a carrier owns the pose.
+            var tricks = f.Stunts;
+            EditorGUILayout.LabelField("特技积分 / 可用动作", $"{tricks.Points} / {StuntState.Cost}    {tricks.Available}");
+            EditorGUILayout.LabelField("本圈转角 / 已完成", $"{tricks.TurnFraction * 360:F1}°    {tricks.Turns} 圈");
+            EditorGUILayout.LabelField("扑翼 / 肚皮跳", $"{tricks.Flaps} 次    {tricks.Hops} 次");
             var lens = game.CameraPose;
             EditorGUILayout.LabelField("蓄力 / 方向", $"{f.Charge:P0}  {(f.ChargeReturning ? "回弹" : "上行")}");
             EditorGUILayout.LabelField("击球计时 / 下落（秒）", $"{f.ShotTime:F3}    {f.FallTime:F3}");

@@ -146,6 +146,10 @@ namespace Qiefei
                 ? $"上棒   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
                 : "接力飞行，挑战最远距离。", 18, Quiet);
             Label(Box(53, 127, 320, 26), "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
+            // Explain the trade before the run. This disappears on the charge edge.
+            Fill(Box(26, 179, 396, 66), Ink);
+            Label(Box(51, 185, 360, 26), "按住 A 或 D 翻一圈，减速换 100 分", 17, Paper, true);
+            Label(Box(52, 212, 362, 25), "空格  ·  空中扑翼，或留到滑行时肚皮跳", 16, Quiet);
         }
 
         void DrawScore()
@@ -248,12 +252,53 @@ namespace Qiefei
                 return;
             }
 
+            // Only show stunt feedback after the bat has released control. The charge display stays independent.
+            if (frame.LockRemaining <= 0) DrawStunt();
             if (frame.Phase == RunPhase.Flight)
             {
                 float x = width - 323, y = height - 80;
-                TiltButton(Box(x, y, 143, 54), "左转  A", -1);
-                TiltButton(Box(x + 151, y, 143, 54), "右转  D", 1);
+                TiltButton(Box(x, y, 143, 54), "前翻  A", -1);
+                TiltButton(Box(x + 151, y, 143, 54), "后翻  D", 1);
             }
+        }
+
+        // Flow: rule offer -> same stationary touch target for either action -> RunFlow.Press.
+        // The narrow layout stacks this above both tilt buttons, clear of the 150 m relay strip.
+        void DrawStunt()
+        {
+            var s = frame.Stunts;
+            bool usable = s.Available != StuntAction.None;
+            bool full = s.Points == StuntState.Cost;
+            bool airborne = frame.Phase == RunPhase.Flight;
+            float x = width >= 1040 ? width - 605 : width - 295;
+            float y = height - (width >= 1040 ? 81 : 150);
+            Rect bounds = Box(x, y, 266, 59);
+            Fill(bounds, Ink);
+            if (usable)
+            {
+                Fill(Box(x, y, 5, 59), Orange);
+                Label(Box(x + 15, y + 2, 116, 29), $"特技  {s.Points} 分", 17, Mint, true);
+                Label(Box(x + 15, y + 29, 119, 24), airborne ? "落地能用肚皮跳" : "不跳可留到接力", 15, Quiet);
+                Fill(Box(x + 137, y + 6, 122, 47), Orange);
+                Label(Box(x + 137, y + 6, 122, 47),
+                    s.Available == StuntAction.WingFlap ? "扑翼  空格" : "肚皮跳  空格", 18, Ink, true, true);
+                if (PointerDown(bounds, 104709)) PrimaryPressed?.Invoke();
+                return;
+            }
+
+            // An incomplete turn is displayed as rotation, never as spendable currency.
+            bool turning = airborne && !full && !s.SpentThisFlight && !s.NeedsNewTilt;
+            int angle = Mathf.Min(359, Mathf.FloorToInt(360 * s.TurnFraction));
+            string title = full ? $"已存  {s.Points} 分" : s.SpentThisFlight ?
+                (s.LastUse == StuntAction.BellyHop ? "肚皮跳已用" : "扑翼已用") : "特技";
+            string hint = full ? (airborne ? "已到限高，积分保留" : "积分保留到下次飞行")
+                : s.SpentThisFlight ? "接力后可再攒" : !airborne ? "空中翻一圈得 100 分"
+                : s.NeedsNewTilt ? "松开方向键，再翻转" : "按住 A / D 翻一圈得 100 分";
+            Label(Box(x + 13, y + 1, 164, 25), title, 16, full ? Mint : Paper, true);
+            if (turning) Label(Box(x + 165, y + 1, 94, 25), $"{angle}° / 360°", 15, Mint, false, true);
+            Fill(Box(x + 13, y + 26, 240, 4), Line);
+            if (turning || full) Fill(Box(x + 13, y + 26, full ? 240 : 240 * s.TurnFraction, 4), Mint);
+            Label(Box(x + 13, y + 30, 246, 27), hint, 15, Quiet);
         }
 
         void TiltButton(Rect rect, string text, int direction)
@@ -321,7 +366,14 @@ namespace Qiefei
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
             string result = $"最远纪录   {best:F1} 米";
             if (!isPause && !missed) result += $"     离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s";
-            Label(Box(x + 32, y + 140, w - 64, 31), result, 15, Quiet);
+            Label(Box(x + 32, y + 131, w - 64, 31), result, 15, Quiet);
+            // Keep trick counts out of the best-distance score and the recent-round medians.
+            if (frame.LaunchSpeed > 0)
+            {
+                var stunts = frame.Stunts;
+                Label(Box(x + 32, y + 159, w - 64, 26),
+                    $"翻转 {stunts.Turns} 圈     扑翼 {stunts.Flaps} 次     肚皮跳 {stunts.Hops} 次", 16, Mint);
+            }
             if (isPause)
             {
                 if (Button(Box(x + 32, y + 195, 210, 48), "继续   Esc", Mint, Ink)) PauseRequested?.Invoke();

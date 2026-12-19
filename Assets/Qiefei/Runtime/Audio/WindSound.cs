@@ -39,11 +39,14 @@ namespace Qiefei
         [System.Serializable] sealed class ActionClips
         {
             public AudioClip swing = null, hit = null, miss = null, land = null, catchSound = null, release = null, finish = null;
+            // The shared action bus owns all three cues. Muting the optional comic bus leaves them audible.
+            public AudioClip stuntReady = null, wingFlap = null, bellyHop = null;
             public AudioClip For(EventKind kind) => kind switch
             {
                 EventKind.Swing => swing, EventKind.Hit => hit, EventKind.Miss => miss,
                 EventKind.Land => land, EventKind.Catch => catchSound, EventKind.Release => release,
-                EventKind.Finish => finish, _ => null
+                EventKind.Finish => finish, EventKind.StuntReady => stuntReady,
+                EventKind.WingFlap => wingFlap, EventKind.BellyHop => bellyHop, _ => null
             };
         }
 

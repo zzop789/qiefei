@@ -10,6 +10,8 @@ namespace Qiefei
         readonly PenguinRun run;
         readonly Queue<bool> edges = new Queue<bool>();
         bool primaryDown;
+        // Flight uses a single press edge, independent of the charge button's press/release queue.
+        bool stuntRequested;
         internal RunFrame Frame => run.Frame;
         internal RunFrame Previous { get; private set; }
         internal bool Paused { get; private set; }
@@ -27,12 +29,19 @@ namespace Qiefei
         {
             if (Paused) return;
             if (Frame.Phase == RunPhase.Miss || Frame.Phase == RunPhase.Finished) Restart();
+            if (Frame.Phase != RunPhase.Ready && Frame.Phase != RunPhase.Charging)
+            {
+                // An edge while empty, falling or carried must never fire after a turn or release.
+                stuntRequested = Frame.Stunts.Available != StuntAction.None;
+                return;
+            }
             primaryDown = true;
             edges.Enqueue(true);
         }
 
         internal void Release()
         {
+            if (!primaryDown) return;
             primaryDown = false;
             if (!Paused) edges.Enqueue(false);
         }
@@ -60,6 +69,7 @@ namespace Qiefei
             // Keep both committed poses until the first resumed physics step. Replacing Previous
             // here would skip one whole picture of fast flight on top of the normal frame advance.
             edges.Clear();
+            stuntRequested = false;
             PresentationReset?.Invoke();
         }
 
@@ -67,6 +77,7 @@ namespace Qiefei
         void ResetInputAndPresentation()
         {
             edges.Clear();
+            stuntRequested = false;
             Previous = run.Frame;
             PresentationReset?.Invoke();
         }
@@ -76,6 +87,9 @@ namespace Qiefei
             consumed = default;
             if (Paused) return false;
             consumed.Tilt = Math.Max(-1f, Math.Min(1f, tilt));
+            // Coalesce pointer and keyboard edges arriving before this tick. Holding Space cannot repeat.
+            consumed.Pressed = stuntRequested;
+            stuntRequested = false;
             // One press followed by its release fits in a single step. A release followed by a press spans two.
             if (edges.Count > 0)
             {

@@ -37,6 +37,9 @@ namespace Qiefei
             (nameof(FlightSettings.MaintainGlideSpeed), "维持免重力空速（米/秒）"),
             (nameof(FlightSettings.EnterGlideDegrees), "进入免重力最大攻角（度）"),
             (nameof(FlightSettings.ExitGlideDegrees), "维持免重力最大攻角（度）"),
+            // Expose the same two vertical responses when a scene overrides the published flight profile.
+            (nameof(FlightSettings.FlapDeltaSpeed), "特技 · 扑翼向上增速（米/秒）"),
+            (nameof(FlightSettings.BellyHopSpeed), "特技 · 肚皮跳初速（米/秒）"),
             (nameof(FlightSettings.IceDeceleration), "冰面滑动减速度（米/秒²）"),
             (nameof(FlightSettings.SnowDeceleration), "雪面滑动减速度（米/秒²）"),
             (nameof(FlightSettings.PowderDeceleration), "粉雪滑动减速度（米/秒²）")

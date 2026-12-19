@@ -7,10 +7,12 @@ namespace Qiefei
     // Imported field recordings are shared across scene instances. WindSound owns only playback sources.
     internal sealed class WindClipLibrary
     {
-        internal const int CueCount = 7;
+        // EventKind values index imported action clips. All one-shots are warmed at scene load.
+        internal static int CueCount => CueNames.Length;
         private const string Root = "QiefeiFieldAudio/";
         private static readonly string[] LoopNames = { "Air", "Steady", "Roll", "Rise", "Brake", "Ground" };
-        private static readonly string[] CueNames = { "Swing", "Hit", "Miss", "Land", "Catch", "Release", "Finish" };
+        private static readonly string[] CueNames = { "Swing", "Hit", "Miss", "Land", "Catch", "Release", "Finish",
+            "StuntReady", "WingFlap", "BellyHop" };
         private readonly AudioClip[] loops = new AudioClip[LoopNames.Length];
         private readonly AudioClip[] cues = new AudioClip[CueCount];
         private readonly AudioMixer mixer = Require<AudioMixer>("FlightMix");

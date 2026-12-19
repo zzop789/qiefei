@@ -86,11 +86,12 @@ namespace Qiefei
         }
 #endif
 
-        internal void Contact(Vector3 target, Vector3 origin, float progress, bool holding)
+        // Pass optional post-clip motion to prefab drivers without imposing a bone layout on replacements.
+        internal void Contact(Vector3 target, Vector3 origin, float progress, bool holding, float wingStroke = 0)
         {
             if (drivers.Length == 0) return;
             Vector3 Local(Vector3 p) => Template.transform.InverseTransformPoint(Root.parent.TransformPoint(p));
-            var contact = new ActorContact(Local(target), Local(origin), progress, holding);
+            var contact = new ActorContact(Local(target), Local(origin), progress, holding, wingStroke);
             foreach (var driver in drivers)
                 if (driver.isActiveAndEnabled) driver.Apply(contact);
         }

@@ -23,6 +23,8 @@ namespace Qiefei
         public float StreamlineSpeed = 82f, MaintainGlideSpeed = 73f;
         public float EnterGlideDegrees = 22f, ExitGlideDegrees = 34f;
         public float IceDeceleration = 2.15f, SnowDeceleration = 4.6f, PowderDeceleration = 7.9f;
+        // Upward change of speed in flight and initial upward speed on snow, both in m/s.
+        public float FlapDeltaSpeed = 17f, BellyHopSpeed = 9f;
         public float HeightLimit => ViewBottom + ViewHeight * 0.7f;
     }
 }

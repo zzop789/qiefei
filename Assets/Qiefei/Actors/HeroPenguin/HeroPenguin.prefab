@@ -295,6 +295,7 @@ GameObject:
   - component: {fileID: 706775917272076949}
   - component: {fileID: 5438920198167623410}
   - component: {fileID: 5963704423755141827}
+  - component: {fileID: 8637729114239056748}
   m_Layer: 0
   m_Name: HeroPenguin
   m_TagString: Untagged
@@ -398,6 +399,19 @@ MonoBehaviour:
   grip: {fileID: 0}
   foot: {fileID: 1262472658066812990}
   trail: {fileID: 0}
+--- !u!114 &8637729114239056748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8755516913715021019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34e608ac9647473589ef90bec6376fda, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Qiefei.View::Qiefei.HeroWingPose
+  wing: {fileID: 5064720354635968317}
 --- !u!1 &8817696442982009651
 GameObject:
   m_ObjectHideFlags: 0

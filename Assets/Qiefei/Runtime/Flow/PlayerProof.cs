@@ -11,7 +11,7 @@ namespace Qiefei
 {
     // Optional packaged-player acceptance run. Keyboard events travel through the same App input
     // as human play. Evidence comes from committed gameplay facts and the rendered backbuffer.
-    public sealed class PlayerProof : MonoBehaviour
+    public sealed partial class PlayerProof : MonoBehaviour
     {
         private DemoGame game;
         private Camera filmCamera;
@@ -76,6 +76,13 @@ namespace Qiefei
             // A letter typed into a different foreground app must not steer the replay.
             keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
             var args = Environment.GetCommandLineArgs();
+            // Jump: StuntProof drives the ordinary keyboard and only observes committed gameplay.
+            int stunt = Array.IndexOf(args, "-qiefei-stunt");
+            if (stunt >= 0)
+            {
+                StartCoroutine(ExerciseStunt(stunt + 1 < args.Length ? args[stunt + 1] : ""));
+                return;
+            }
             if (Array.IndexOf(args, "-qiefei-optics") >= 0)
             {
                 StartCoroutine(Optics());
@@ -131,6 +138,8 @@ namespace Qiefei
             if (before.Phase == RunPhase.Ready && input.Pressed)
             {
                 steps.Clear();
+                stuntSteps.Clear();
+                stuntSteps.Add("step,points,turns,fraction,available,flaps,hops,spent,needTilt,lock,holder,kind");
                 cameraFrames.Clear();
                 cameraFrames.Add("time,phase,centerX,centerY,halfHeight,zoom,filteredAcceleration,x,y,fieldOfView,focusDistance,horizonNear,horizonFar,pivotY,pivotX,pivotScale,ridgeScale,iceScale,swingWeight,visibleWidth,speed");
                 File.WriteAllText(Path.Combine(directory, "course.txt"), $"seed={game.Seed}\ngenerator={ArcticCourse.GeneratorVersion}\nconfig={game.Revision}\n");
@@ -139,6 +148,10 @@ namespace Qiefei
             }
             if (before.Phase == RunPhase.Miss || before.Phase == RunPhase.Finished || after.Phase == RunPhase.Ready) return;
             if (input.Tilt != 0f) nonNeutralTiltSteps++;
+            // Keep the original motion CSV comparable byte-for-byte with older no-stunt replays.
+            var s = after.Stunts;
+            stuntSteps.Add(FormattableString.Invariant(
+                $"{steps.Count},{s.Points},{s.Turns},{s.TurnFraction:R},{s.Available},{s.Flaps},{s.Hops},{s.SpentThisFlight},{s.NeedsNewTilt},{after.LockRemaining:R},{after.HolderIndex},{after.HolderKind}"));
             if (input.Released && before.Phase == RunPhase.Charging) chargedTicks = steps.Count - 1;
             steps.Add(FormattableString.Invariant(
                 $"{steps.Count},{dt:R},{input.Pressed},{input.Released},{input.Tilt:R},{after.Phase},{after.X:R},{after.Y:R},{after.Vx:R},{after.Vy:R},{after.Angle:R},{after.Omega:R},{after.Distance:R},{after.AttackAngle:R},{after.InputAcceleration:R},{after.AlignmentAcceleration:R},{after.DampingAcceleration:R},{after.DragAcceleration:R},{after.Area:R},{after.GravityFree},{after.Charge:R},{after.ChargeReturning},{after.SwingDelay:R},{after.Swing:R},{after.LaunchSpeed:R},{after.LaunchDegrees:R},{after.PhaseTime:R},{after.Time:R},{after.ShotTime:R},{after.FallTime:R},{after.LineDegrees:R}"));
@@ -166,6 +179,7 @@ namespace Qiefei
         {
             File.WriteAllLines(Path.Combine(directory, "player-check.txt"), facts);
             File.WriteAllLines(Path.Combine(directory, "fixed-steps.csv"), steps);
+            File.WriteAllLines(Path.Combine(directory, "stunt-steps.csv"), stuntSteps);
             File.WriteAllLines(Path.Combine(directory, "camera-frames.csv"), cameraFrames);
         }
 
@@ -453,7 +467,9 @@ namespace Qiefei
             Keys(Key.Space);
             // Pick the fixed-step charge value by public frame time, without mutating the simulator.
             // At 50 Hz a queued key is sampled in Update and reaches the next FixedUpdate.
-            int ticks = allRelays ? 49 : 52;
+            // Re-run the historical seed 51 hold independently of the four-species fixture.
+            bool passive = Array.IndexOf(Environment.GetCommandLineArgs(), "-qiefei-passive") >= 0;
+            int ticks = allRelays || passive ? 49 : 52;
             for (int n = 0; n < 200 && Mathf.RoundToInt(game.Frame.Time / Time.fixedDeltaTime) < ticks - 1; n++)
                 yield return null;
             Keys();
