@@ -6,6 +6,14 @@ const {execFileSync} = require("node:child_process");
 const {join} = require("node:path");
 const python = process.env.PYTHON || (process.platform==="win32" ? "py" : "python3");
 const args = [...(python==="py"?["-3"]:[]),join(__dirname,"sync_brief.py"),"--project-json"];
+test.after(()=>{
+  try {
+    execFileSync(python,[...(python==="py"?["-3"]:[]),"-B",join(__dirname,"cleanup.py"),"--apply","--origin","node"],
+      {stdio:["ignore","ignore","inherit"]});
+  } catch (error) {
+    console.warn("清理未完成，请检查 Library/QiefeiArtBrief/last-cleanup.json",error.message);
+  }
+});
 const P = JSON.parse(execFileSync(python,args,{encoding:"utf8"}));
 const B = require("./brief.js")(P);
 const sample = (role="HeroPenguin")=>B.fresh("QF-261216-0102AF",B.example(role));

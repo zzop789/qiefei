@@ -8,6 +8,8 @@
 
 **同步工程资源**　Unity 完成导入后自动检查并更新需求单。需要立即核对时，点 **Qiefei → 角色动画 → 同步美术需求单**。技术清单取自本次检出，视觉要求维护在[角色规范](docs/design/actor-template-standard.md)的“随需求单下发的制作要求”表。旧单保留，受影响的订单会提示复核。最新版离线包在 `Builds/大飞企鹅-3D美术需求单-离线包.zip`。
 
+**校验后自动清理**　需求单工具会清理自己登记的临时文件。[保留名单](docs/design/art-brief/cleanup-keep.json)可直接编辑。清理范围、预览命令和独立检出的缓存处理见[维护说明](docs/design/art-brief.md#校验结束后保留什么)。
+
 **换角色先看[角色模板规范与替换清单](docs/design/大飞企鹅-角色模板规范与替换清单.html)或[规范 Markdown](docs/design/actor-template-standard.md)。** 这里汇总六个角色的当前绑定、必需动作、可选挂点、换装与回退步骤，以及美术资源、控制脚本和测试入口。标准企鹅是额外的主角样例。
 
 打开[美术资产模板与换装审阅](docs/design/大飞企鹅-美术资产模板与换装审阅.html)或[同版 Markdown](docs/design/actor-template-review.md)，查看实机对照、骨骼和验证结果。单独分享[离线三维预览](docs/design/大飞企鹅-标准企鹅三维预览.html)也可逐帧检查六段动作与挂点。

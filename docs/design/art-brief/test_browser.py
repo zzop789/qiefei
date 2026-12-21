@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 import re
-import tempfile
+import cleanup
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -414,7 +414,7 @@ def main():
     parser.add_argument("--browser", choices=["chrome","msedge","chromium"], default="chrome")
     args = parser.parse_args()
     errors = []
-    with tempfile.TemporaryDirectory(prefix="qf-art-") as temp, sync_playwright() as p:
+    with cleanup.workspace("browser") as temp, sync_playwright() as p:
         browser=p.chromium.launch(channel=args.browser,headless=True)
         print(args.browser, browser.version)
         sample_roundtrip(browser, errors, Path(temp))
@@ -428,4 +428,7 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    try:
+        main()
+    finally:
+        cleanup.after_validation("browser")

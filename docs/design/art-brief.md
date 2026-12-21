@@ -95,23 +95,35 @@
 
 源文件和视觉标准由美术负责人决定。Unity 校验器和网页预设同时变化时，要核对角色图、文字含义和测试。识别不了的新约定会阻止发布。版本标识用于发现差异，不能代替验收。旧的 `role-audit.csv` 保留当日测试结果。
 
+### 校验结束后保留什么
+
+需求单同步、角色规范核对、离线包校验和本页列出的测试结束时，都会调用 `docs/design/art-brief/cleanup.py`。成功和失败都会清理。Unity 在内存中传递清单。清理只进入 `Library/QiefeiArtBrief/work/` 下带本工具归属标记、已经解锁的临时目录。浏览器里的订单、工程源文件、`Builds/` 成品、未登记目录和正在运行的校验不受影响。
+
+- **改保留名单**　编辑 `docs/design/art-brief/cleanup-keep.json` 的 `keep`。默认保留 `保留/`、`evidence/`、日志、XML 和 CSV。可以加 `"截图/"` 或 `"定稿-*.html"`。按文件名匹配时不限层级，带中间斜杠的路径从本次临时数据根目录算起。名单缺失或格式出错会停止清理。
+- **看处理结果**　最近一次记录在 `Library/QiefeiArtBrief/last-cleanup.json`。预览用 `py -3 -B docs/design/art-brief/cleanup.py`，加 `--apply` 可立即重试。文件被占用时保留并记录，下一次校验会重试。强制中断后也能在下一轮回收已登记的文件。
+- **独立检出**　只有用 `validate_unity.py` 验证的临时副本才会清理重复的 Unity 包。检出须由当前工程直接克隆到 `.utmp/ArtSync-年月日/` 下的 `Base`、`Funny` 或 `Release`。例如先用 `py -3 -B docs/design/art-brief/validate_unity.py ArtSync-20261221/Base` 预览，追加 `--editor "Unity.exe 的完整路径"` 会执行同步、核对离线包并在编辑器退出后清理。校验失败时保留导入缓存用于排查。
+- **包缓存**　只处理独立检出 `Library/PackageCache` 中有版本标识、依赖来源明确、与当前工程同名包的目录和文件内容逐一相同的副本。可在 `keepPackages` 加入包名，例如 `"com.unity.burst"`。清理前先核对并移除该检出的旧包索引及其校验文件，避免 Unity 继续使用失效的路径。下次启动会重新解析依赖，可能增加启动时间。当前工程的包、其他 Unity 缓存、工程检出和验证日志保留。最近一次记录在 `Library/QiefeiArtBrief/last-unity-cleanup.json`。
+
 ## 本轮验证与复查
 
 2026-12-21 在基线版 `a89c98e` 与搞笑增量版 `0b1ec23` 的独立检出加入本轮代码。两版各通过 176 项 Unity EditMode 测试、24 项需求逻辑测试和 5 项同步测试。逻辑测试覆盖 1,044 种填写组合。Chrome 与 Edge 离线检查包括资源选择、同文件更新提醒、旧单备份、另建新单、导出与回执、九档窗口宽度及浏览器权限受限时的操作。
 
 本次基线验证附带了工作区的企鹅候选，识别 8 个模板。未附带该候选的检出识别 7 个。两者都是 6 个正式角色、31 个必需动作槽。另在隔离工程开启与正常编辑器相同的监听，依次检验启动、增加候选、改名、损坏映射、删除候选、切换到 Clips、移除正式引用、恢复目录、修改说明、添加和移除源文件共 11 个环节。移除正式引用时确认上一版交付没有被覆盖，恢复后页面内容与起点一致。
 
+校验后的清理另有 15 项测试，覆盖保留名单、并行与中断、链接、文件被占用、清理期间改动、失败时保留旧交付，以及独立检出的重复包核对、索引刷新和恢复。
+
 用仓库根目录运行以下核对。首次或资源发生变化后先在 Unity 同步。无人值守检出可以用匹配的 Unity 可执行文件加 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod Qiefei.ArtBriefSync.SyncBatch`。默认批量构建或测试不会自行发布需求单。
 
 ```text
 py -3 -B docs/design/actor-template/sync_standard.py
 py -3 -B docs/design/art-brief/sync_brief.py --check-package
+py -3 -B docs/design/art-brief/test_cleanup.py
 py -3 -B docs/design/art-brief/test_sync.py
 node --test docs/design/art-brief/test_brief.cjs
 py -3 -B docs/design/art-brief/test_browser.py --browser chrome
 py -3 -B docs/design/art-brief/test_browser.py --browser msedge
 ```
 
-只改网页或文档时，可运行 `py -3 -B docs/design/art-brief/sync_brief.py --write`。若 Unity 依赖已变更，需要重新导入校验。去掉写入参数只检查工程指纹与同版文档。
+只改网页或文档时，可运行 `py -3 -B docs/design/art-brief/sync_brief.py --write`。若 Unity 依赖已变更，需要重新导入校验。去掉写入参数会检查工程指纹与同版文档，并按上述名单清理临时文件，成品保持原样。
 
 本次核对覆盖技术清单、工具和交接流程。示例反馈为模拟数据，没有制作或正式换装新模型。实际造型、蒙皮、动作和接触效果仍需按交付单在制作软件和游戏内验收。
