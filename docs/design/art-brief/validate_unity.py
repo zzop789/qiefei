@@ -19,6 +19,7 @@ from uuid import uuid4
 
 sys.dont_write_bytecode = True
 import cleanup
+from package_brief import BUNDLE
 
 LAB = re.compile(r"ArtSync-[0-9]{8}/(?:Base|Funny|Release)")
 PACKAGE = re.compile(r"(com\.unity\.[a-z0-9.-]+)@[0-9a-f]{12}")
@@ -47,8 +48,8 @@ def checkout(name):
     origin = Path(git("config", "--get", "remote.origin.url"))
     if (Path(git("rev-parse", "--show-toplevel")).resolve() != project or
             not origin.is_absolute() or origin.resolve() != cleanup.ROOT or
-            git("ls-files", "--", "Library")):
-        raise ValueError("检出来源不匹配或 Library 内存在入库文件")
+            git("ls-files", "--", "Library", "Builds/" + BUNDLE.name)):
+        raise ValueError("检出来源不匹配或临时输出已入库")
     git("check-ignore", "-q", "Library/PackageCache/probe")
     for item in (VERSION, LOCK):
         if (project / item).read_text(encoding="utf-8-sig") != (cleanup.ROOT / item).read_text(encoding="utf-8-sig"):
@@ -189,10 +190,23 @@ def duplicate(project, folder, archived, package_id, version, report):
     cleanup.record(report, "removed", folder, f"已核对副本，{len(files)} 个文件", 0)
 
 
-def finish(project, report, keep):
+def finish(project, report, keep, generated=None):
     if not LAB.fullmatch(project.relative_to(cleanup.ROOT / ".utmp").as_posix()):
         raise ValueError("只允许校验程序自己的独立检出")
     idle(project)
+    if generated is not None:
+        # Only the copy created in this invocation, after --check-package verified every byte.
+        # The production archive and pre-existing checkout files are never cleanup candidates.
+        archive = cleanup.checked_directory(project / "Builds") / BUNDLE.name
+        rules, _ = cleanup.read_rules()
+        if cleanup.kept(archive.name, rules):
+            cleanup.record(report, "kept", archive, "包在保留名单中")
+        elif not stat.S_ISREG(generated.st_mode) or not unchanged(archive, generated):
+            cleanup.record(report, "skipped", archive, "本次临时包已变化")
+        elif not report["preview"]:
+            archive.unlink()
+            report["bytes"] += generated.st_size
+            cleanup.record(report, "removed", archive, "本次校验生成并复核的测试包")
     dependencies = json.loads((cleanup.ROOT / LOCK).read_bytes())["dependencies"]
     for archived, location in ((True, "Library/QiefeiArtBrief/verified-packages"), (False, "Library/PackageCache")):
         base = project / location
@@ -220,8 +234,10 @@ def main():
     parser.add_argument("--editor", type=Path, help="指定 Unity 编辑器则执行实际扫描与校验，省略时只预览")
     args = parser.parse_args()
     project = checkout(args.lab)
+    generated = None
+
     def callback(report, keep):
-        finish(project, report, keep)
+        finish(project, report, keep, generated)
 
     if not args.editor:
         report = cleanup.sweep(finish=callback)
@@ -234,6 +250,10 @@ def main():
     root = cleanup.checked_directory(project / "Library/QiefeiArtBrief", create=True)
     with (root / "validation.lock").open("a+b") as handle:
         cleanup.lock(handle)
+        archive = project / "Builds" / BUNDLE.name
+        if os.path.lexists(archive.parent):
+            cleanup.checked_directory(archive.parent)
+        existing = os.path.lexists(archive)
         log = project.parent / (project.name + "-validate-" + uuid4().hex[:8] + ".log")
         verified = False
         try:
@@ -242,8 +262,12 @@ def main():
             result = subprocess.run(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if result.returncode:
                 raise ValueError(f"Unity 退出码 {result.returncode}，请查阅 {log}")
-            if "QIEFEI_ART_BRIEF_OK" not in log.read_text(encoding="utf-8", errors="replace"):
+            status = next((line for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                           if line.startswith("QIEFEI_ART_BRIEF_OK ")), "")
+            if not status:
                 raise ValueError("Unity 未报告美术校验通过")
+            if not existing and "UPDATED " in status and BUNDLE.name in status:
+                generated = archive.lstat()
             subprocess.run([sys.executable, "-B", "-X", "utf8", "docs/design/art-brief/sync_brief.py",
                             "--check-package"], cwd=project, check=True)
             verified = True

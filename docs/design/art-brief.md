@@ -101,7 +101,7 @@
 
 - **改保留名单**　编辑 `docs/design/art-brief/cleanup-keep.json` 的 `keep`。默认保留 `保留/`、`evidence/`、日志、XML 和 CSV。可以加 `"截图/"` 或 `"定稿-*.html"`。按文件名匹配时不限层级，带中间斜杠的路径从本次临时数据根目录算起。名单缺失或格式出错会停止清理。
 - **看处理结果**　最近一次记录在 `Library/QiefeiArtBrief/last-cleanup.json`。预览用 `py -3 -B docs/design/art-brief/cleanup.py`，加 `--apply` 可立即重试。文件被占用时保留并记录，下一次校验会重试。强制中断后也能在下一轮回收已登记的文件。
-- **独立检出**　只有用 `validate_unity.py` 验证的临时副本才会清理重复的 Unity 包。检出须由当前工程直接克隆到 `.utmp/ArtSync-年月日/` 下的 `Base`、`Funny` 或 `Release`。例如先用 `py -3 -B docs/design/art-brief/validate_unity.py ArtSync-20261221/Base` 预览，追加 `--editor "Unity.exe 的完整路径"` 会执行同步、核对离线包并在编辑器退出后清理。校验失败时保留导入缓存用于排查。
+- **独立检出**　只有用 `validate_unity.py` 验证的临时副本才会清理重复的 Unity 包。检出须由当前工程直接克隆到 `.utmp/ArtSync-年月日/` 下的 `Base`、`Funny` 或 `Release`。例如先用 `py -3 -B docs/design/art-brief/validate_unity.py ArtSync-20261221/Base` 预览，追加 `--editor "Unity.exe 的完整路径"` 会执行同步、核对离线包并在编辑器退出后清理。本轮新生成的测试 ZIP 核对通过后回收，运行前已有的包不参与清理。校验失败时保留导入缓存用于排查。
 - **包缓存**　只处理独立检出 `Library/PackageCache` 中有版本标识、依赖来源明确、与当前工程同名包的目录和文件内容逐一相同的副本。可在 `keepPackages` 加入包名，例如 `"com.unity.burst"`。清理前先核对并移除该检出的旧包索引及其校验文件，避免 Unity 继续使用失效的路径。下次启动会重新解析依赖，可能增加启动时间。当前工程的包、其他 Unity 缓存、工程检出和验证日志保留。最近一次记录在 `Library/QiefeiArtBrief/last-unity-cleanup.json`。
 
 ## 本轮验证与复查
@@ -110,7 +110,7 @@
 
 本次基线验证附带了工作区的企鹅候选，识别 8 个模板。未附带该候选的检出识别 7 个。两者都是 6 个正式角色、31 个必需动作槽。另在隔离工程开启与正常编辑器相同的监听，依次检验启动、增加候选、改名、损坏映射、删除候选、切换到 Clips、移除正式引用、恢复目录、修改说明、添加和移除源文件共 11 个环节。移除正式引用时确认上一版交付没有被覆盖，恢复后页面内容与起点一致。
 
-校验后的清理另有 15 项测试，覆盖保留名单、并行与中断、链接、文件被占用、清理期间改动、失败时保留旧交付，以及独立检出的重复包核对、索引刷新和恢复。
+校验后的清理另有 16 项测试，覆盖保留名单、并行与中断、链接、文件被占用、清理期间改动、失败时保留旧交付，以及独立检出的临时包回收、重复缓存核对和索引刷新。
 
 用仓库根目录运行以下核对。首次或资源发生变化后先在 Unity 同步。无人值守检出可以用匹配的 Unity 可执行文件加 `-batchmode -nographics -quit -projectPath <工程绝对路径> -executeMethod Qiefei.ArtBriefSync.SyncBatch`。默认批量构建或测试不会自行发布需求单。
 
