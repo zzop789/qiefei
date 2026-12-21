@@ -1,15 +1,15 @@
-"""Read-only checks against the checkout. Publication fault injection uses private temporary files."""
+"""Publication fault injection uses private temporary files. No project assets are modified."""
 from copy import deepcopy
 import json
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 import sync_brief as sync
 
 inv = sync.inv
+unittest.addModuleCleanup(sync.cleanup.after_validation, "sync-tests")
 
 
 class SyncChecks(unittest.TestCase):
@@ -26,7 +26,7 @@ class SyncChecks(unittest.TestCase):
         _, b = sync.compose(second)
         self.assertEqual(a, b)
         self.assertEqual(p["inventory"], inv.project(second)["inventory"])
-        with TemporaryDirectory() as f, TemporaryDirectory() as g:
+        with sync.cleanup.workspace("check") as f, sync.cleanup.workspace("check") as g:
             z = sync.package_brief.build
             page = a[sync.PAGE]
             self.assertEqual(z(Path(f),sync.PAGE.name,page,inv.read(sync.MANUAL)),
@@ -77,7 +77,7 @@ class SyncChecks(unittest.TestCase):
             sync.instructions(source.replace("<!-- END BRIEF RULES -->",""),role)
 
     def test_atomic_rename_failure_rolls_back_and_unchanged_file_keeps_timestamp(self):
-        with TemporaryDirectory() as temp, patch.object(sync, "ROOT", Path(temp).resolve()):
+        with sync.cleanup.workspace("check") as temp, patch.object(sync, "ROOT", Path(temp).resolve()):
             root = sync.ROOT
             staging = root / "staging"
             staging.mkdir()

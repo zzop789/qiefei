@@ -123,4 +123,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.path.insert(0, str(DOCS / "art-brief"))
+    import cleanup
+    try:
+        main()
+    finally:
+        if "--write" not in sys.argv:  # --write delegates to sync_brief.py.
+            cleanup.after_validation("standard")

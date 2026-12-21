@@ -12,6 +12,13 @@ namespace Qiefei.Tests
         const string Hero = "HeroPenguin";
         const string Sample = "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab";
 
+        [OneTimeTearDown]
+        public void CleanValidationFiles()
+        {
+            try { ArtBriefSync.CleanValidationFiles(); }
+            catch (System.Exception error) { Debug.LogWarning("美术校验临时文件清理未完成 " + error.Message); }
+        }
+
         [Test]
         public void CaptureReadsTheActualCatalogAndRequiredActionsWithoutBindingAnything()
         {

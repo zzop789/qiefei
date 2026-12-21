@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import re
-from tempfile import TemporaryDirectory
 import sys
 import time
 
@@ -23,6 +22,7 @@ import inventory as inv
 from inventory import CURRENT, DOCS, ROOT, read, require, signature
 import sync_standard as guide
 import package_brief
+import cleanup
 
 PAGE = DOCS / "大飞企鹅-3D美术需求单.html"
 POSES = DOCS / "stage-2-evidence/actor-poses.png"
@@ -158,7 +158,9 @@ def compose(record):
 
 def publish(args):
     with exclusive():
-        if args.from_unity:
+        if args.from_unity == "-":
+            record = inv.capture(json.load(sys.stdin), args.started)
+        elif args.from_unity:
             path = Path(args.from_unity).resolve()
             require(path.parent == CACHE.resolve() and path.suffix == ".json", "Unity 临时文件位置不符")
             snapshot = json.loads(read(path))
@@ -166,8 +168,7 @@ def publish(args):
         else:
             record = inv.verify(refresh_sources=True)
         p, files = compose(record)
-        with TemporaryDirectory(dir=CACHE, prefix="stage-") as tmp:
-            folder = Path(tmp)
+        with cleanup.workspace("stage") as folder:
             bundle = package_brief.build(folder, PAGE.name, files[PAGE], read(MANUAL))
             # Resource import, source saves and a running publisher may overlap. Never commit a mixed version.
             latest = inv.verify(record)
@@ -207,12 +208,17 @@ def main():
     else:
         p, files = compose(inv.verify())
         if args.check_package:
-            with TemporaryDirectory(prefix="qf-brief-check-") as tmp:
-                files[BUNDLE] = package_brief.build(Path(tmp), PAGE.name, files[PAGE], read(MANUAL))
+            with cleanup.workspace("package") as folder:
+                files[BUNDLE] = package_brief.build(folder, PAGE.name, files[PAGE], read(MANUAL))
         stale = [path.name for path, data in files.items() if not unchanged(path, data)]
         require(not stale, "文件需要同步 " + "、".join(stale) + "。请执行 sync_brief.py --write")
         print("OK", describe(p), "· 清单、正文及离线页一致" + ("，离线包一致" if args.check_package else ""))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        # --project-json is the private data pipe to the Node suite, which owns its finalizer.
+        if "--project-json" not in sys.argv:
+            cleanup.after_validation("unity" if "--from-unity" in sys.argv else "sync")

@@ -90,7 +90,8 @@ namespace Qiefei
                 try
                 {
                     var result = running.GetAwaiter().GetResult();
-                    if (openAfter || result.Contains("UPDATED")) Debug.Log("美术需求单 · " + result);
+                    if (result.Contains("临时文件清理")) Debug.LogWarning("美术需求单 · " + result);
+                    else if (openAfter || result.Contains("UPDATED")) Debug.Log("美术需求单 · " + result);
                     if (openAfter) EditorUtility.OpenWithDefaultApp(Path.Combine(root, "docs/design/大飞企鹅-3D美术需求单.html"));
                 }
                 catch (Exception ex) { Failed(ex); }
@@ -144,51 +145,72 @@ namespace Qiefei
             catch (Exception ex) { Failed(ex); throw; }
         }
 
-        static Task<string> Publish()
+        internal static void CleanValidationFiles()
         {
-            if (!File.Exists(Script)) throw new FileNotFoundException("缺少 " + Script);
-            var started = DateTime.UtcNow.Ticks;
-            var snapshot = ArtBriefCatalog.Capture();
-            dependencies.Clear();
-            foreach (var template in snapshot.templates)
-                foreach (var path in template.dependencies) dependencies.Add(path);
-            var errors = snapshot.templates.Where(t => !string.IsNullOrEmpty(t.error)).ToArray();
-            if (errors.Length > 0)
-                Debug.LogWarning("以下候选已标记待修，不能选作输入\n" +
-                    string.Join("\n", errors.Select(t => t.path + " · " + t.error)));
-            Directory.CreateDirectory(Cache);
-            var pathName = Cache + Guid.NewGuid().ToString("N") + ".json";
-            File.WriteAllText(pathName, JsonUtility.ToJson(snapshot), new UTF8Encoding(false));
-            var directory = root;
-            // Serialize imported objects on the main thread. Python and Node run off the UI thread.
-            return Task.Run(() => RunPublisher(directory, pathName, started));
+            RunTool(Folder + "cleanup.py --apply --origin unity");
         }
 
-        static string RunPublisher(string directory, string file, long started)
+        static async Task<string> Publish()
         {
+            var started = DateTime.UtcNow.Ticks;
+            string json;
             try
             {
-                var windows = Path.DirectorySeparatorChar == '\\';
-                var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Programs", "Python", "Launcher", "py.exe");
-                var settings = new ProcessStartInfo
-                {
-                    FileName = windows ? (File.Exists(launcher) ? launcher : "py.exe") : "python3",
-                    Arguments = (windows ? "-3 " : "") + "-B -X utf8 " + Script + " --from-unity " + file +
-                                " --started " + started,
-                    WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
-                    RedirectStandardOutput = true, RedirectStandardError = true,
-                    StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
-                };
-                using var process = Process.Start(settings);
-                var stdout = process.StandardOutput.ReadToEndAsync();
-                var stderr = process.StandardError.ReadToEndAsync();
-                process.WaitForExit();
-                var output = (stdout.Result + "\n" + stderr.Result).Trim();
-                if (process.ExitCode != 0) throw new InvalidOperationException(output);
-                return output;
+                if (!File.Exists(Script)) throw new FileNotFoundException("缺少 " + Script);
+                var snapshot = ArtBriefCatalog.Capture();
+                dependencies.Clear();
+                foreach (var template in snapshot.templates)
+                    foreach (var path in template.dependencies) dependencies.Add(path);
+                var errors = snapshot.templates.Where(t => !string.IsNullOrEmpty(t.error)).ToArray();
+                if (errors.Length > 0)
+                    Debug.LogWarning("以下候选已标记待修，不能选作输入\n" +
+                        string.Join("\n", errors.Select(t => t.path + " · " + t.error)));
+                json = JsonUtility.ToJson(snapshot);
             }
-            finally { File.Delete(Path.Combine(directory, file)); }
+            catch (Exception original)
+            {
+                // If the Unity gate failed, Python's normal publication finalizer never ran.
+                try
+                {
+                    await Task.Run(CleanValidationFiles).ConfigureAwait(false);
+                }
+                catch (Exception cleanup)
+                {
+                    throw new InvalidOperationException(original.Message + "\n清理未完成 " + cleanup.Message, original);
+                }
+                throw;
+            }
+            // Pass the snapshot on stdin. No temporary snapshot or orphaned JSON after a reload.
+            return await Task.Run(() => RunTool(Script + " --from-unity - --started " + started, json))
+                .ConfigureAwait(false);
+        }
+
+        static string RunTool(string command, string input = null)
+        {
+            var windows = Path.DirectorySeparatorChar == '\\';
+            var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "Python", "Launcher", "py.exe");
+            var settings = new ProcessStartInfo
+            {
+                FileName = windows ? (File.Exists(launcher) ? launcher : "py.exe") : "python3",
+                Arguments = (windows ? "-3 " : "") + "-B -X utf8 " + command,
+                WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardInput = input != null, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            using var process = Process.Start(settings);
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            if (input != null)
+            {
+                var bytes = Encoding.UTF8.GetBytes(input);
+                using var stream = process.StandardInput.BaseStream;
+                stream.Write(bytes, 0, bytes.Length);
+            }
+            process.WaitForExit();
+            var output = (stdout.Result + "\n" + stderr.Result).Trim();
+            if (process.ExitCode != 0) throw new InvalidOperationException(output);
+            return output;
         }
     }
 

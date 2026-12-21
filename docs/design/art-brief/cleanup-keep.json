@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "keep": [
+    "保留/",
+    "evidence/",
+    "*.log",
+    "*.xml",
+    "*.csv"
+  ],
+  "keepPackages": []
+}
