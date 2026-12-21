@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>大飞企鹅 · 3D 美术需求单</title>
+<style id="theme">
+<!-- STYLES -->
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="identity"><span id="brand" class="wordmark"></span><h1>3D 美术需求单</h1></div>
+    <nav class="tools" aria-label="文件管理">
+      <button class="plain" id="help" data-icon="book">使用指南</button>
+      <button class="plain" id="library" data-icon="box">我的需求</button>
+      <button id="import" data-icon="load">导入</button>
+      <button id="backup" data-icon="save">备份 JSON</button>
+      <button id="new" class="dark" data-icon="add">新需求</button>
+    </nav>
+  </div>
+</header>
+<div id="sync-alerts" class="wrap" aria-live="polite">
+  <div class="sync-alert" id="new-build" hidden>
+    <span>本机需求单已更新，当前页仍按旧版显示。载入前请保存未提交的反馈。</span>
+    <div class="button-row"><button id="before-reload">备份本单</button><button class="primary" id="load-build">载入新版</button></div>
+  </div>
+  <div class="sync-alert" id="affected" hidden>
+    <span id="affected-text"></span><button id="check-affected">查看受影响的需求</button>
+  </div>
+</div>
+<noscript>此页面需要 JavaScript。请在本地浏览器启用脚本，或使用随附的 Markdown 空白模板手填。</noscript>
+<main id="workspace" class="wrap" hidden>
+  <div class="left">
+    <section class="editor card" aria-label="需求填写区">
+      <nav class="tabs" aria-label="需求步骤">
+        <button id="tab-creative" data-tab="creative" aria-controls="creative" aria-pressed="true"><b>01</b>创作要求</button>
+        <button id="tab-production" data-tab="production" aria-controls="production" aria-pressed="false"><b>02</b>制作设置</button>
+        <button id="tab-revision" data-tab="revision" aria-controls="revision" aria-pressed="false"><b>03</b>反馈迭代</button>
+      </nav>
+      <div id="edit-note" class="notice" hidden></div>
+      <section id="creative" class="pane" aria-labelledby="tab-creative">
+        <div class="split">
+          <div class="resource-type" role="group" aria-label="资源范围">
+            <button id="choose-actor" aria-pressed="true">角色模板</button>
+            <button id="choose-asset" aria-pressed="false">独立资产</button>
+          </div>
+          <button class="plain accent" id="example" data-icon="sample">试用示例</button>
+        </div>
+        <div id="roles" class="roles" role="group" aria-label="角色"></div>
+        <button type="button" class="catalog-entry" id="catalog-open" data-icon="list">
+          <strong>工程清单</strong><span id="catalog-summary"></span><span class="accent" data-icon="chevron"></span>
+        </button>
+        <label id="placement-box" hidden>使用位置与安装方式
+          <input id="placement" data-field="placement" maxlength="1000" placeholder="例如位于跑道后景，底面贴合雪地，以底部中心为原点">
+        </label>
+        <div class="cols2">
+          <label>需求类型<select id="kind" data-field="kind"></select></label>
+          <label id="mode-box">动画方式<select id="mode" data-field="mode"></select></label>
+          <label id="asset-box" hidden>资产用途<select id="assetType" data-field="assetType"></select></label>
+        </div>
+        <div class="field">
+          <div class="split"><label for="goal">这次要做什么<span class="req"> *</span></label><small>写清部位、变化和期望效果</small></div>
+          <textarea id="goal" data-field="goal" rows="3" maxlength="4000" required></textarea>
+        </div>
+        <div class="field">
+          <div class="split"><label for="accept">怎样算做好<span class="req"> *</span></label>
+            <button class="plain accent" id="suggest" data-icon="add">带入角色检查点</button></div>
+          <textarea id="accept" data-field="accept" rows="3" maxlength="4000" required></textarea>
+        </div>
+        <label>保留什么、避开什么 <small>选填</small>
+          <input id="preserve" data-field="preserve" maxlength="4000" placeholder="例如保留身体比例和动作节奏，附件不能遮脸">
+        </label>
+        <details id="visual" class="fold">
+          <summary><span data-icon="image">外观细节与参考图</span><small id="ref-count">选填</small></summary>
+          <div class="stack">
+            <label>轮廓与细节<textarea id="shape" data-field="shape" maxlength="4000" rows="2" placeholder="从哪个角度看，外形比例、表情、附件和细节分别怎样处理"></textarea></label>
+            <label>风格、配色与材质<input id="palette" data-field="palette" maxlength="4000" placeholder="例如哑光针织，主体海蓝 #157C9A，白边"></label>
+            <div class="color-line">
+              <input type="color" id="color" value="#157c9a" aria-label="选择色号">
+              <button type="button" id="add-color" class="plain accent" data-icon="add">加入色号</button>
+              <div id="color-preview" aria-live="polite"></div>
+            </div>
+            <label>参考资料与取舍<textarea data-field="reference" id="reference" rows="2" maxlength="4000" placeholder="文件位置、借鉴的部分、不能沿用的部分。外部资料请随单交付。"></textarea></label>
+            <div class="drop" id="drop">
+              <button id="choose-images" data-icon="image">添加参考图</button>
+              <span class="hint">也可拖入或粘贴。最多 3 张，每张 3 MB 以内，支持 PNG、JPEG、WebP。</span>
+            </div>
+            <div id="images"></div>
+          </div>
+        </details>
+        <div class="split end-row">
+          <div id="quick-status" class="hint"></div>
+          <button class="soft" data-go="production">制作设置 <span data-icon="arrow"></span></button>
+        </div>
+      </section>
+      <section id="production" class="pane" aria-labelledby="tab-production" hidden>
+        <div class="split"><h2>制作与交付</h2><span id="config-role" class="tag"></span></div>
+        <label>需求标题 <small>选填</small><input id="title" data-field="title" maxlength="100" placeholder="留空时按角色和类型命名"></label>
+        <div class="cols2">
+          <label>交付范围<select data-field="target" id="target"></select></label>
+          <label>制作工具<select data-field="route" id="route"></select></label>
+        </div>
+        <p id="route-hint" class="hint"></p>
+        <div class="field">
+          <div class="split"><label for="source">输入资源 <small>路径或名称</small></label>
+            <div class="button-row"><button id="use-penguin" class="plain accent">用标准企鹅源文件</button>
+              <button id="choose-input" class="plain accent" data-icon="list">从工程选</button></div></div>
+          <input data-field="source" id="source" maxlength="1000">
+          <p id="input-info" class="hint" hidden></p>
+        </div>
+        <div class="cols2">
+          <label>面向版本<select data-field="edition" id="edition"></select></label>
+          <label>输出文件名前缀 <small>选填</small><input data-field="slug" id="slug" placeholder="默认使用本单编号" maxlength="48"></label>
+        </div>
+        <div class="paths" id="paths"></div>
+        <div class="cols2">
+          <label>比例与尺寸 <small>选填</small><input data-field="scale" id="scale" maxlength="1000" placeholder="米制，默认按原版校准"></label>
+          <label>资源预算 <small>选填</small><input data-field="budget" id="budget" maxlength="1000" placeholder="面数、贴图规格等本单要求"></label>
+        </div>
+        <details class="fold" id="motion-fold">
+          <summary><span data-icon="cube">动作映射与关键姿态</span><small id="action-count"></small></summary>
+          <div class="stack" id="actions"></div>
+        </details>
+        <details class="fold" id="socket-fold">
+          <summary><span data-icon="edit">挂点与接触控制</span><small id="socket-count"></small></summary>
+          <div class="stack">
+            <p class="hint">项目不强制挂点，也不限定骨名。勾选后会成为本单的指定项。</p>
+            <div id="sockets" class="socket-grid"></div>
+            <label>可选跟随方式<select data-field="rig" id="rig"></select></label>
+            <p id="rig-hint" class="hint"></p>
+          </div>
+        </details>
+        <div class="cols2">
+          <label>对接人 <small>选填</small><input data-field="owner" id="owner" maxlength="250" placeholder="制作、验收或负责人"></label>
+          <label>交付时间 <small>选填</small><input data-field="deadline" id="deadline" maxlength="250" placeholder="日期、时间和时区"></label>
+        </div>
+        <label>补充交付 <small>选填</small><textarea id="deliver" data-field="deliver" rows="2" maxlength="4000" placeholder="例如额外交付一组透明背景三视图，标注贴图分辨率"></textarea></label>
+        <div id="learning"></div>
+        <div class="split end-row"><button class="plain" data-go="creative">返回创作要求</button>
+          <button id="see-from-form" class="soft" data-icon="eye">核对两份全文</button></div>
+      </section>
+      <section id="revision" class="pane" aria-labelledby="tab-revision" hidden></section>
+    </section>
+    <div class="under"><span id="storage" role="status"></span><span id="standard"></span></div>
+  </div>
+  <aside id="preview" class="card" aria-label="交付预览">
+    <div class="preview-top split"><h2>交付预览</h2><div class="meta" id="code"></div></div>
+    <div id="poses"></div>
+    <div class="summaries">
+      <div class="split brief-title"><h3 id="preview-title"></h3><span id="status" class="tag"></span></div>
+      <div class="summary-tags" id="summary-tags"></div>
+      <section class="recipient">
+        <div class="split">
+          <h3><span class="recipient-icon" data-icon="user"></span>美术需求单</h3>
+          <button class="plain accent" id="copy-human" data-icon="copy">复制需求</button>
+        </div>
+        <div id="human-summary"></div>
+      </section>
+      <section class="recipient ai">
+        <div class="split"><h3><span class="recipient-icon" data-icon="screen"></span>电脑操作 AI 提示词</h3>
+          <button class="plain accent" id="copy-ai" data-icon="copy">复制提示词</button>
+        </div>
+        <div id="ai-summary"></div>
+      </section>
+      <div id="delivery-status" aria-live="polite"></div>
+      <div class="exports">
+        <button id="open-viewer" data-icon="eye">两份全文</button>
+        <button id="markdown" data-icon="sheet">Markdown</button>
+        <button id="html" class="primary" data-icon="save">导出交付 HTML</button>
+      </div>
+      <p class="caption">一个文件同时包含两份全文。HTML 另带可填写的反馈回执。</p>
+    </div>
+  </aside>
+</main>
+<input type="file" id="pick-json" accept=".json,application/json" hidden>
+<input type="file" id="pick-images" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<template id="manual"><article class="manual">
+<!-- HELP -->
+</article></template>
+<dialog id="modal" aria-labelledby="modal-title">
+  <header class="split"><h2 id="modal-title"></h2><div id="modal-actions"></div>
+    <button class="plain" id="close" data-icon="close" aria-label="关闭窗口"></button></header>
+  <div id="modal-body"></div>
+  <div role="status" class="toast" hidden></div>
+</dialog>
+<div role="status" class="toast" id="toast" hidden></div>
+<script id="project" type="application/json"><!-- PROJECT --></script>
+<script>
+<!-- LOGIC -->
+</script>
+<script id="shared">
+<!-- SHARED -->
+</script>
+<script>
+<!-- PANEL -->
+</script>
+<script>
+<!-- EDITOR -->
+</script>
+</body>
+</html>
