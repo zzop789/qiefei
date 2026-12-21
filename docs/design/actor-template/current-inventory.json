@@ -1,0 +1,738 @@
+{
+  "files": {
+    "Assets/Qiefei/Actors/Elephant/Animation/Catch.anim": "ebb4d0890484358caf0bf9aac1054e146b391be49fb098f4eb3534ab63d30b13",
+    "Assets/Qiefei/Actors/Elephant/Animation/Catch.anim.meta": "db11e6443eb87e5392a0a0ed9f8e4a5b679f19f78e46b3b177eb3ec5590c2cec",
+    "Assets/Qiefei/Actors/Elephant/Animation/Coil.anim": "78ecf1335d190b40fd0ab830fe7f136acc2990239b730442a78ca966dd701b5c",
+    "Assets/Qiefei/Actors/Elephant/Animation/Coil.anim.meta": "466a1325bcb6b84913ec6ee0428779118b09f60d72f4863e0d8b786f708dae00",
+    "Assets/Qiefei/Actors/Elephant/Animation/Elephant.controller": "7fd1a57d83f43c23812352d29341f4f7c097183a660420325f7fc17fe8f6d518",
+    "Assets/Qiefei/Actors/Elephant/Animation/Elephant.controller.meta": "0442c3f8acdec3ff398622d0d7dcd064f3749ca2a3548462e019443eaaf3b079",
+    "Assets/Qiefei/Actors/Elephant/Animation/Idle.anim": "b27adc3efad8a09260ee70da96b1eb18b115a819b638b9b14fdccba155bfaf02",
+    "Assets/Qiefei/Actors/Elephant/Animation/Idle.anim.meta": "238a8d10e28257a2b33bcc1fe5bf7c2591f1f973a252ef6ca90504f49396bd17",
+    "Assets/Qiefei/Actors/Elephant/Animation/Recover.anim": "9e5736dae301bf5d5bcfe3c1cfbf4edeb97b7ef00d447c61ee58c17676cca03e",
+    "Assets/Qiefei/Actors/Elephant/Animation/Recover.anim.meta": "917699471ef1e417e67da84671337bf424506134b3479f25a990666ca469e28a",
+    "Assets/Qiefei/Actors/Elephant/Animation/Release.anim": "4ac272c2d74791a93ff2b850220543899ffde80246ffee390924cf2c715cef3b",
+    "Assets/Qiefei/Actors/Elephant/Animation/Release.anim.meta": "27b0d8a0dac0e5232c7b48e738dd63c177789e92c0f4a60086c08c8098c228e1",
+    "Assets/Qiefei/Actors/Elephant/Elephant.prefab": "66689aa351b387bc1235ab53707071129494e6a7ab6170d152ac7381267fa6e7",
+    "Assets/Qiefei/Actors/Elephant/Elephant.prefab.meta": "90ae5b0cf08e1db7ffd031843c6513a3758a310cba1d74999d413e3961fc4e7b",
+    "Assets/Qiefei/Actors/Elephant/Model/Body.asset": "1680136b09b3fdfecae792fd16858a15edc1d2cb296a14304f828160567dd1dd",
+    "Assets/Qiefei/Actors/Elephant/Model/Body.asset.meta": "154a183712c26cbc6fd8a177c55e017c31da88a50db910e21a5e883bafa6660d",
+    "Assets/Qiefei/Actors/Elephant/Model/LowerTrunk.asset": "90ba23f269872f0358433799c4a5ad5ab112647ccb65d56cab0b591dbd41387f",
+    "Assets/Qiefei/Actors/Elephant/Model/LowerTrunk.asset.meta": "4eef632aa30430d23241555c61c6c09638e1cfbef246fdae6c9be5c5cb085322",
+    "Assets/Qiefei/Actors/Elephant/Model/Paint.mat": "078f089c687844947b9883326a15e77a1749d9e14c689ddc258e48dc99ea5ac2",
+    "Assets/Qiefei/Actors/Elephant/Model/Paint.mat.meta": "6226b29b5c99d9c590183d784eef806f2937c3b8f2fe3157716ca1291f55c50c",
+    "Assets/Qiefei/Actors/Elephant/Model/Palette.asset": "efb06a4022aa1b6535db76564fb1f8f253f5499f6d9a8631aa7e8ac551ced907",
+    "Assets/Qiefei/Actors/Elephant/Model/Palette.asset.meta": "75e5e995589cfd4f88f8904fa8a0c1c0f9582e7c5e24f77e6f1dc796c56ff282",
+    "Assets/Qiefei/Actors/Elephant/Model/UpperTrunk.asset": "50c54cda349434c053f981904767784c97df420406c9bf2538d71f360cf2cc96",
+    "Assets/Qiefei/Actors/Elephant/Model/UpperTrunk.asset.meta": "38322b1b2a59a4447655f48bf0902f78aae0f942eb110d6cf9c3a8be010c4891",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Catch.anim": "b0756624be12e8b4f95b62a99dab95c38084052db24374e36323e6e14b3a0487",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Catch.anim.meta": "174dec6185c7c9b18e48603f5ce767b461cca03200e4e41ff875858336639aa6",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Giraffe.controller": "b1d9fa95150101c3107b04ca2f3b4bb7b5c236a91b1cbca4168a447f2cfaddc9",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Giraffe.controller.meta": "5cf09b596fb21c4b3d26413c1845a75005d3cd2484040be064a99daa87592d9b",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Idle.anim": "fb8fa4e74cb3fe0613016028078d93742eae09f40f0daeeb0342a55ab2ed6764",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Idle.anim.meta": "56b2b73d0d811fb0bc22e678f2a4be465f493a5cdb24e262998179c8ee77de8e",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Recover.anim": "5eb6b85ebd30598b59a97c99610d12ec38ca0725bf989a83e77d7114b0721829",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Recover.anim.meta": "3005a649c6552c2c6d07e75a69b252d074f9c74e692bea87793e97fcaaf7aa43",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Release.anim": "b0eb6c756498b0a6609684d10fb8b8fa14cea9b1261f424d80374d7384303c95",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Release.anim.meta": "39fec711b4c0909b5a0b39bd2385a5cb55e68e4645b1e3e4f0d8d8f46ec9780c",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Sweep.anim": "b1f0eda8b7e507dfc1486b6bd96a00f6fb827776b60a9bcf726146eb44c919ab",
+    "Assets/Qiefei/Actors/Giraffe/Animation/Sweep.anim.meta": "f2dc7f1b3bdc8e623a97296ea63f960362073397e69ae10ba37953696506dca6",
+    "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab": "170c9ee06c441046b93ff6367aa01d2f512cd8ca6b6ac92818f274d2e1e9d27c",
+    "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab.meta": "b814562fde1cbe38b173fc86096dd8c82901b51c616a52f2c7fc7e8123aa6880",
+    "Assets/Qiefei/Actors/Giraffe/Model/Body.asset": "fb6653d7b70bedd9a7ce88de60348a37df06aea4c732440dca191017117956db",
+    "Assets/Qiefei/Actors/Giraffe/Model/Body.asset.meta": "e03c301c733909192ae05f67906fecd5579bb5fd7f6795aba4aab5532a0cf0d8",
+    "Assets/Qiefei/Actors/Giraffe/Model/Head.asset": "3ca35122d6ffe4da0108ea547f4c36d0c187a531d915d58ee0c4d63c776f0450",
+    "Assets/Qiefei/Actors/Giraffe/Model/Head.asset.meta": "a7f4dc1ba624de5c2d108ccaba0c0cb96e3744584c140a0cedff2fbe6323daa6",
+    "Assets/Qiefei/Actors/Giraffe/Model/Neck.asset": "5e8097d76f9929acb528789ca78e158c2a3cc641ea131d2216923d93a95bde33",
+    "Assets/Qiefei/Actors/Giraffe/Model/Neck.asset.meta": "3e80d043609e427b7bf1cfde4a1802d4d892408baf5f11693ce974bc5ffaafcd",
+    "Assets/Qiefei/Actors/Giraffe/Model/Paint.mat": "a2585ac30eb6beae56ce5d366e098976824d79342a1836d4a07755150cda555d",
+    "Assets/Qiefei/Actors/Giraffe/Model/Paint.mat.meta": "e6c77e801bcb24c943a36c7dc9c850fd201c5d9a32c2ee344a6a8d1f722cbb00",
+    "Assets/Qiefei/Actors/Giraffe/Model/Palette.asset": "2e294353e7f62b1f764fe3bc3efcab2c00209d01a67d29d941087f2095a704a8",
+    "Assets/Qiefei/Actors/Giraffe/Model/Palette.asset.meta": "ea07758c893740832e8525bd1a6a2ad46d850cc842b862402ca11cd9bd6a4359",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Caught.anim": "8c2084cada405e291c364e10ea5e17b9dac89857b00cae11dea1142552ec91f9",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Caught.anim.meta": "46c45c5400a190529637c7a5f0ac41d0337c1f0dfec45482a94239b8b2637310",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Drop.anim": "ab059e2a47b50d69ebb3d3377016a2f974fd9b8fe5af4ab5080fb75fb670805b",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Drop.anim.meta": "131fbcc0d42747fbfb86bd86e009f4bbb1c57daebcb33544e400ed99c87318dd",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Glide.anim": "bb28ee461f9062445abc8b7ff05f868a7d612b10d1967f6b41f4c0eed30180f2",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Glide.anim.meta": "cfcb0e55ff6128c850e3b3e0e2007913de4dacfc1338b7bccfe162caccfaf42b",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/HeroPenguin.controller": "9afd0d8b617ea3f9a5f7a68d5a765a1ea50183bf0dfedcdd48f886676f28827b",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/HeroPenguin.controller.meta": "5f64ab9c561d698a36edc31f27aa647e8b6ec83a6a0aba5d6c14801d969eb28d",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Impact.anim": "8e826cd82ce68031c46c25ac19587f12286f556481cfeeafd8b366ed13f53ffc",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Impact.anim.meta": "2fea70c1b1b2d52925001464a70c7780f5571a9bee4dcec7973113e1e9e9d770",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Slide.anim": "99d55e5593e69c752fa851ca76dc63f331898baea5481ee1e8d7df2eeca446b2",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Slide.anim.meta": "8ac6dd8669fe46f2b7f14911d92a81470c30890738594073fea15c29c234ed66",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Tumble.anim": "c73f571c0188df129457736c6254c5a8d7885649d6034032bfc0433fe1763aaf",
+    "Assets/Qiefei/Actors/HeroPenguin/Animation/Tumble.anim.meta": "86b27203d70303b29a59fcdd5e618629988742b6d0f8c7a5295d825bf07eb0ef",
+    "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab": "3ac0ef23c689a26555b01827eec145fd936bd32a7c6a0a64665c39d7f7fefa9f",
+    "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab.meta": "3cd883540afdb8a2b0a132e887fc61c21201fe141398dee156e06b74d2619a78",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Body.asset": "f8ff948a02a9855e08341c49e0ffb8aa05119e8ca29d4db0c38fe4ae8fd64901",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Body.asset.meta": "295b033a885bacfe338f9948188181c123b62542a1ccd61989eec7ebc68ed676",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Paint.mat": "88855b3fa848b218c94ef56f631a0024d195d694b50ac7a941546e6d14e97350",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Paint.mat.meta": "7301ec17d330690ff1f770104bdbc6afb5e7c0fc4abd5e9b25a7ab9f1c34e121",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Palette.asset": "816a618d6aab181b52d20b90c92196af3476b41a7cde9e7027829e598a3b7f15",
+    "Assets/Qiefei/Actors/HeroPenguin/Model/Palette.asset.meta": "64fcc1e870916c8ed690653ce2c3214de3758e645a30f76991899ee55c600868",
+    "Assets/Qiefei/Actors/HeroPenguin/Scripts/HeroWingPose.cs": "484eeb7a949e859d5dfc76e2c2dbac99e4a378e1a33ccffe7e9b72dad0b6b062",
+    "Assets/Qiefei/Actors/HeroPenguin/Scripts/HeroWingPose.cs.meta": "0e597ca67e56289b52cbab23b244a4eec06d4499c2b12f4f5eba91b33817c43e",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.mat": "e8102b7d92a9c8f15a633baa78be9354c94179830256917d247888e50de081f9",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.mat.meta": "4b687e97e1b3d0f76b5dd2b541197478e8946b59034010e0b0f17d3d36a21c59",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.png": "08a56f1259de802af6e6541e3e1209aebcbcb2257df07f600cbc28d3ef02e0e6",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.png.meta": "88c58bea85d04d8e032ec0417934bd56f67b2c706b1538a8a066d29b86bdeb28",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Penguin.fbx": "655cefaf6a8362b375b3b0b29175d75fbffe59ceb2309556a9a3122702afa7aa",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/Penguin.fbx.meta": "12205d770140004296c49860bdcc6374d11adb8e9543c904d287fe77c198614d",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab": "5ba4af1cdf07ed349c0b3b5d7c5e618a1e643207ed23a253fb2b85d30c64b897",
+    "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab.meta": "dd578020400c4bb8032cdc0a10566f7d49b84bc313c8e0cc0906e45d514344dd",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Catch.anim": "15344f0d0d898a4366201873ce4c7bb9b3d8685edadee6186ca4047aac50ec67",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Catch.anim.meta": "c5c1324dd84ccd500ebcbb12033d74d23568a62c8e422b22dea83e038963411d",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Idle.anim": "4e07aa05ec60accdf7814f8e25f41b1b31b741940d356f5ae0246a0c7f039e4c",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Idle.anim.meta": "9222c5ff8e0a72a28b621110ef365a3c110d1abbb3e654f6448775b5e3153d2f",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Recover.anim": "b95693e058b5cbdf3c0bf578e1d8d7cbcf92e2b98ba3181bb48f883195b3c5c7",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Recover.anim.meta": "ad1e3de29ea380603a919440fd5ccc768ae14ae48cda7acd9db6ad8b1527e3ac",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/RelayPenguin.controller": "40d77336d24c97efe149373d6ad9d3599125a2c3b11407353d24ef0e27d37557",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/RelayPenguin.controller.meta": "9d2a364e82d0377e76970c12cc3f72eca62205e2a72ee3bec71eb3292db5a5c9",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Release.anim": "c35212ead75f4672500b8ab04893dc53e5341d9503b077ba3257b903b3c18837",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Release.anim.meta": "08e879f1d19658308cc5f25317b3a1a4186c1e475b4e1dedeb0eefc94c193170",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Stack.anim": "117524826eb8e0aaf4789904ae5128b9623b4c1e84542e168136b6e715071343",
+    "Assets/Qiefei/Actors/RelayPenguin/Animation/Stack.anim.meta": "5c41f507f6b2ec09d569fe3d1f48d9e1f9376db6e5ac93529938bb913f9ea71e",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Body.asset": "3ce14a9c9919cc5b1052a639790ff957fa7734c36a35ed3784f7b1770de98f99",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Body.asset.meta": "c184fd8eb92a112cf7e2d63b3379c1f212feec08a80667e8deef93a3dc7e23db",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Paint.mat": "e747691beeec743cb7cb5b12d99c14d93b8266bdbad2db0d6be947d9bacd2d25",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Paint.mat.meta": "94e251ffe0d268af4389ded2c9c0b8e6733dab2003acfd3b5ca8f115c8a15b71",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Palette.asset": "2e33106ce292543e7e0351880064243eb9b6440d346de189d0caa143aa56ec00",
+    "Assets/Qiefei/Actors/RelayPenguin/Model/Palette.asset.meta": "069aa32786f50d81c3bab077f959445a086cb8b98a0b45a762bec41d20cbd395",
+    "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab": "cf3a47c2f956ae69e395a69f2fe572bdb269340be8c0715bb0133e67c07ae95b",
+    "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab.meta": "cbeb6f7ab4f94a2488f72b0e9615fb45765766c0d86605599199d3011f11ecd2",
+    "Assets/Qiefei/Actors/Runner/Animation/Carry.anim": "e4c41d3ee6272142cbfb5a714dcd5cfdd9a14341c7caca8165877f673a52610e",
+    "Assets/Qiefei/Actors/Runner/Animation/Carry.anim.meta": "0eceed612373bae2cc6f53de36b9142ce1f3cf3490f5a6bd1024c81e0bf3b68c",
+    "Assets/Qiefei/Actors/Runner/Animation/Catch.anim": "aa510c9925192fc5e7f80b7cd899c3b5e523633f72c96d541fabe07192759e03",
+    "Assets/Qiefei/Actors/Runner/Animation/Catch.anim.meta": "c20c9f00e53993affa44650922ca94e5ac7be5104444a7f23e3cf82a4557a1f4",
+    "Assets/Qiefei/Actors/Runner/Animation/Recover.anim": "25cbfa1f4cade3875dbdc6039aa047096c7a0d7839ef5eca81d1b00c24dc6f2e",
+    "Assets/Qiefei/Actors/Runner/Animation/Recover.anim.meta": "8d7a05eb4f1952e859b012694da19074d1661a0356d9e7996d651e6c13445111",
+    "Assets/Qiefei/Actors/Runner/Animation/Release.anim": "9e9fc620423edeb90713d636b555efe1dcf3871560ca5d2901c375019473bb59",
+    "Assets/Qiefei/Actors/Runner/Animation/Release.anim.meta": "30a7617a6a50d5dfb0bd57f8814315562e5d0387e11c8a153324489bd243719e",
+    "Assets/Qiefei/Actors/Runner/Animation/Run.anim": "e80115e26cdad7d011dd21b3f470e5547dc452a2344a89a4febfef40bb8d6b69",
+    "Assets/Qiefei/Actors/Runner/Animation/Run.anim.meta": "6226feb7f60da0a3e04953f7f7a650094a18cf6452444f1539b44185edb3e798",
+    "Assets/Qiefei/Actors/Runner/Animation/Runner.controller": "001577bee9959c5f65af5ad6448e7c45e6eb2f04d9dfcad3988de46c36340015",
+    "Assets/Qiefei/Actors/Runner/Animation/Runner.controller.meta": "43304fa054460c73c6a7b994e4172f1810afc0d81ee62d0ee61ed52e11897e25",
+    "Assets/Qiefei/Actors/Runner/Model/Body.asset": "217c0dc7d323c95c862c46d406e0126285bbb31d7370c9e129f638b5abc37c3b",
+    "Assets/Qiefei/Actors/Runner/Model/Body.asset.meta": "ac07a6b7aa5dc36b024ce3d7cdd9f6a068456e6e0f934d61288a1bb45a4fc195",
+    "Assets/Qiefei/Actors/Runner/Model/LegA.asset": "38293c54f7ffb1b88fc0545d266d8f18c907fb9f8a60e1e93254f3826949193e",
+    "Assets/Qiefei/Actors/Runner/Model/LegA.asset.meta": "eb23b3a1c50effd65cf69b9e5638e6b55001acda8d3ca619db25df861fa2a97a",
+    "Assets/Qiefei/Actors/Runner/Model/LegB.asset": "a9197f703fb2a5257d7954115abe2a1d95aa2f6e0a2e1b5c3f0de19efbb34bb5",
+    "Assets/Qiefei/Actors/Runner/Model/LegB.asset.meta": "ad2629f5897715679b40667892a63b637bd25f4fd39cc237726a31a016af42c8",
+    "Assets/Qiefei/Actors/Runner/Model/Paint.mat": "477ab62fdffdd5fc9a64f3f16c2b5669ab97d2ee7400ef59a8629d2bfac54022",
+    "Assets/Qiefei/Actors/Runner/Model/Paint.mat.meta": "3bf8afb4a00484debaab28929cd6e02399f5a1168768f621a150be68a9021128",
+    "Assets/Qiefei/Actors/Runner/Model/Palette.asset": "278071c5578251e2db95c52eb09953552e8ec44259f10989a11a97c1415f26cb",
+    "Assets/Qiefei/Actors/Runner/Model/Palette.asset.meta": "710caf8a0a0f208ecfa6dad8ced84f93c10bbd72086ee7e20f62646fb9275fbf",
+    "Assets/Qiefei/Actors/Runner/Model/Palm.asset": "5fca1cf88098e2e1d24c12eca41d05d26c39122ca895b64fdbd5dc189db28a3f",
+    "Assets/Qiefei/Actors/Runner/Model/Palm.asset.meta": "dde095a541653314b8484adc58cffe85e3b237455dcc887c1248b0581be7fdec",
+    "Assets/Qiefei/Actors/Runner/Model/Sleeve.asset": "fe02ed19ad356270004f58255471e14f08f3af525fce37ca8dffb64d18333ecf",
+    "Assets/Qiefei/Actors/Runner/Model/Sleeve.asset.meta": "5511f61760b27214be3181a7580761e182d83a0688d97cae28ed97e999736237",
+    "Assets/Qiefei/Actors/Runner/Runner.prefab": "dea066b0eb18c38488521ecbf4d7d2566e0cb8a72ce68971a8b7ab7a1ffc1f2d",
+    "Assets/Qiefei/Actors/Runner/Runner.prefab.meta": "a4ed45a1374aafbdec637367080e283090afd2ac5e023f6208ba532a98b69f78",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Charge.anim": "af1128140ac0c56ab1427fb137d360c26e0422ef6cd92d41fbe4b23cd7a6e047",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Charge.anim.meta": "195bf1bf76d9ed0ab3c24f5b70d9ebc38fb5183fb191fd5761fddfe5b8003621",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Idle.anim": "8e2eca043694cd203f25339f26b246d4f9a6533004607355620f5f0642836be4",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Idle.anim.meta": "b0f8a9dff179ba27cb30d99ebd8a5d2641044092dbdcf690ac7e2c5ae27bbf89",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Miss.anim": "a0e153e229206cf7484c3b966f08289021d03db511dab3817ca7d2f1495e15da",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Miss.anim.meta": "f2bf744d7fc17314f9d83d682ebf00776d95c8771d2734bb218578b27d43195c",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Recover.anim": "308e090591feb75141422f92d327b9415c5c7fa1b9ebee6d0117bdcf728410ba",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Recover.anim.meta": "901bf1126d7f0cdf42e39161bd375274a3fc92d12009419787014b768a14bfb3",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/SnowBatter.controller": "647866ed9d9d25b31070ce42e5b8941393a40a371320a2db5730c239f1dc5f64",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/SnowBatter.controller.meta": "75f72b789f63b4ca14dce329fbf52509952499c17428163e3a66a0ed242b5c25",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Swing.anim": "9ea0edc6a7c698088be45079c7a7421f492b60d7034f3b8135e99a617fccd4d2",
+    "Assets/Qiefei/Actors/SnowBatter/Animation/Swing.anim.meta": "9596cd47c5781e70b45d58e4ec65ab84529436fb9ba28c19228763d21461a822",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Bat.asset": "11026490c80f858ae347b34457792cf6765688ab234cf83e49be20b3b384a288",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Bat.asset.meta": "ddc8dbb329885190dd418bcdd3bf8b6ea6d0b12bf719050dfa94d1fd80e4f1ed",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Body.asset": "3276958741dc560809a41b32f0d66fbaabf13e97e4d3a71c87d9677d4936b670",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Body.asset.meta": "0f30e55055a4e6ac8f3ea6cf4f15893963c6f330b55664842639e8fb1875566f",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Paint.mat": "df6d1e3b3e9f32d3b8bb10a949a1d2eb7ef0b3398e7e2718a0e248decf37cfb0",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Paint.mat.meta": "553c9d2f10bf0fb8c04291e2c149a609d5b9b0699c9b331d6d616cdcc9e7fb0d",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Palette.asset": "e2fb896f0f4e14f8cc4451a9f5e81ba258e5a566841d40124f2fea205fa9a94f",
+    "Assets/Qiefei/Actors/SnowBatter/Model/Palette.asset.meta": "487a1fe1a0df9b09b32d269915437d71abc6cf231945bd904b43f35d7e9bc375",
+    "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab": "a6dec8f93f8eedcd3516032592efd2d29520cfd7ecf5745f082ebe45be35b829",
+    "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab.meta": "332ea4fb6a2af8412029e6db60f86ac421a77eef57ac466b579494661cc27947",
+    "Assets/Qiefei/Editor/ActorAssetBuilder.cs": "27175958f6cdb17c56af1bd5c6899dddef21cd03e6ccd31c4744bf422d9a7c2c",
+    "Assets/Qiefei/Editor/ActorAssetBuilder.cs.meta": "948ce81b8155042a72b03790f8095e052e5c6f11471230a125b65d60b6945e19",
+    "Assets/Qiefei/Editor/ActorTemplateEditor.cs": "27b7534cebba38cbbd27e60d91fa9ad6204a61fc1956a4cc0dec836b6fc5a9d6",
+    "Assets/Qiefei/Editor/ActorTemplateEditor.cs.meta": "e04a0e70b1e211bc19e047e84e378ac5d437212ef6aa6758a8e959295bdd9ca3",
+    "Assets/Qiefei/Editor/ArtBriefCatalog.cs": "0e86ecee7fd99705a84392cb46c95a34209fa9ac32dfedc12468215ec87da0e9",
+    "Assets/Qiefei/Editor/ArtBriefCatalog.cs.meta": "0a48da067d75ef5d8ab55a8e1cb311e2f5641665525bd2b4d66f458aeadd8175",
+    "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs": "7c3dab38a78eb048aae5941d37597306ae3ea961f464f6524b2cec55e17eef46",
+    "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs.meta": "eefe74134f74efa02a9799a111531c2e262a13a6d44ce78a1e769219347b3b7a",
+    "Assets/Qiefei/Runtime/Content/ActorPrefabCatalog.cs": "311e85059bf350d2de0b960d9f397ac15686e510e0ba27773c3c72e1bca20fd7",
+    "Assets/Qiefei/Runtime/Content/ActorPrefabCatalog.cs.meta": "153d0c49136eba2f049ffeb0ea8a807604477e1bc2f9780fe170c1a434087fe7",
+    "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset": "514d68237beabebb74e9808f24caff239bd1c5e37cb3db9231335276fda70f51",
+    "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset.meta": "9c9b95e8d9f54be49985356cd30f80a7458b5f4fdcc4e1b66387f1fd23444f5e",
+    "Assets/Qiefei/View/ActorReachDriver.cs": "e61c29895c6174f1ca7c0b382d6ee812eedd5d5431b5bce961c83ae46e0c9f61",
+    "Assets/Qiefei/View/ActorReachDriver.cs.meta": "33256f8dfc5addd1368dfcfe209d11eeecf5972bdb7c73e2ef4936734481a6e7",
+    "ProjectSettings/ProjectVersion.txt": "289c5fe47ecbf146cfbb47762dba2965c34b71851851233bd82c7f8dcd124815"
+  },
+  "snapshot": {
+    "catalog": "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset",
+    "format": 1,
+    "prefabs": [
+      "Assets/Qiefei/Actors/Elephant/Elephant.prefab",
+      "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab",
+      "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab",
+      "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab",
+      "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab",
+      "Assets/Qiefei/Actors/Runner/Runner.prefab",
+      "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab"
+    ],
+    "roles": [
+      {
+        "id": "HeroPenguin",
+        "name": "主角企鹅",
+        "path": "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab",
+        "required": [
+          "Drop",
+          "Impact",
+          "Tumble",
+          "Glide",
+          "Caught",
+          "Slide"
+        ]
+      },
+      {
+        "id": "SnowBatter",
+        "name": "挥棒雪人",
+        "path": "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab",
+        "required": [
+          "Idle",
+          "Charge",
+          "Swing",
+          "Miss",
+          "Recover"
+        ]
+      },
+      {
+        "id": "Elephant",
+        "name": "大象",
+        "path": "Assets/Qiefei/Actors/Elephant/Elephant.prefab",
+        "required": [
+          "Idle",
+          "Catch",
+          "Hold",
+          "Release",
+          "Recover"
+        ]
+      },
+      {
+        "id": "Giraffe",
+        "name": "长颈鹿",
+        "path": "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab",
+        "required": [
+          "Idle",
+          "Catch",
+          "Hold",
+          "Release",
+          "Recover"
+        ]
+      },
+      {
+        "id": "Runner",
+        "name": "奔跑野人",
+        "path": "Assets/Qiefei/Actors/Runner/Runner.prefab",
+        "required": [
+          "Idle",
+          "Catch",
+          "Hold",
+          "Release",
+          "Recover"
+        ]
+      },
+      {
+        "id": "RelayPenguin",
+        "name": "接力企鹅",
+        "path": "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab",
+        "required": [
+          "Idle",
+          "Catch",
+          "Hold",
+          "Release",
+          "Recover"
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Idle",
+            "layer": 0,
+            "state": "Base Layer.Idle"
+          },
+          {
+            "clip": "",
+            "key": "Catch",
+            "layer": 0,
+            "state": "Base Layer.Catch"
+          },
+          {
+            "clip": "",
+            "key": "Hold",
+            "layer": 0,
+            "state": "Base Layer.Coil"
+          },
+          {
+            "clip": "",
+            "key": "Release",
+            "layer": 0,
+            "state": "Base Layer.Release"
+          },
+          {
+            "clip": "",
+            "key": "Recover",
+            "layer": 0,
+            "state": "Base Layer.Recover"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/Elephant/Animation/Catch.anim",
+          "Assets/Qiefei/Actors/Elephant/Animation/Coil.anim",
+          "Assets/Qiefei/Actors/Elephant/Animation/Elephant.controller",
+          "Assets/Qiefei/Actors/Elephant/Animation/Idle.anim",
+          "Assets/Qiefei/Actors/Elephant/Animation/Recover.anim",
+          "Assets/Qiefei/Actors/Elephant/Animation/Release.anim",
+          "Assets/Qiefei/Actors/Elephant/Elephant.prefab",
+          "Assets/Qiefei/Actors/Elephant/Model/Body.asset",
+          "Assets/Qiefei/Actors/Elephant/Model/LowerTrunk.asset",
+          "Assets/Qiefei/Actors/Elephant/Model/Paint.mat",
+          "Assets/Qiefei/Actors/Elephant/Model/Palette.asset",
+          "Assets/Qiefei/Actors/Elephant/Model/UpperTrunk.asset",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
+          "Assets/Qiefei/View/ActorReachDriver.cs"
+        ],
+        "driver": "TwoLinks",
+        "error": "",
+        "guid": "89becc432f60cfa47ad711cd1c62677e",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/Elephant/Elephant.prefab",
+        "role": "Elephant",
+        "sockets": [
+          {
+            "key": "grip",
+            "path": "LowerTrunk/Grip"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Idle",
+            "layer": 0,
+            "state": "Base Layer.Idle"
+          },
+          {
+            "clip": "",
+            "key": "Catch",
+            "layer": 0,
+            "state": "Base Layer.Catch"
+          },
+          {
+            "clip": "",
+            "key": "Hold",
+            "layer": 0,
+            "state": "Base Layer.Sweep"
+          },
+          {
+            "clip": "",
+            "key": "Release",
+            "layer": 0,
+            "state": "Base Layer.Release"
+          },
+          {
+            "clip": "",
+            "key": "Recover",
+            "layer": 0,
+            "state": "Base Layer.Recover"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/Giraffe/Animation/Catch.anim",
+          "Assets/Qiefei/Actors/Giraffe/Animation/Giraffe.controller",
+          "Assets/Qiefei/Actors/Giraffe/Animation/Idle.anim",
+          "Assets/Qiefei/Actors/Giraffe/Animation/Recover.anim",
+          "Assets/Qiefei/Actors/Giraffe/Animation/Release.anim",
+          "Assets/Qiefei/Actors/Giraffe/Animation/Sweep.anim",
+          "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab",
+          "Assets/Qiefei/Actors/Giraffe/Model/Body.asset",
+          "Assets/Qiefei/Actors/Giraffe/Model/Head.asset",
+          "Assets/Qiefei/Actors/Giraffe/Model/Neck.asset",
+          "Assets/Qiefei/Actors/Giraffe/Model/Paint.mat",
+          "Assets/Qiefei/Actors/Giraffe/Model/Palette.asset",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
+          "Assets/Qiefei/View/ActorReachDriver.cs"
+        ],
+        "driver": "Neck",
+        "error": "",
+        "guid": "f9de81b06b98a8045a8ff7403f86d100",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab",
+        "role": "Giraffe",
+        "sockets": [
+          {
+            "key": "grip",
+            "path": "Head"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Drop",
+            "layer": 0,
+            "state": "Base Layer.Drop"
+          },
+          {
+            "clip": "",
+            "key": "Impact",
+            "layer": 0,
+            "state": "Base Layer.Impact"
+          },
+          {
+            "clip": "",
+            "key": "Tumble",
+            "layer": 0,
+            "state": "Base Layer.Tumble"
+          },
+          {
+            "clip": "",
+            "key": "Glide",
+            "layer": 0,
+            "state": "Base Layer.Glide"
+          },
+          {
+            "clip": "",
+            "key": "Caught",
+            "layer": 0,
+            "state": "Base Layer.Caught"
+          },
+          {
+            "clip": "",
+            "key": "Slide",
+            "layer": 0,
+            "state": "Base Layer.Slide"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Caught.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Drop.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Glide.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/HeroPenguin.controller",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Impact.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Slide.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/Animation/Tumble.anim",
+          "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab",
+          "Assets/Qiefei/Actors/HeroPenguin/Model/Body.asset",
+          "Assets/Qiefei/Actors/HeroPenguin/Model/Paint.mat",
+          "Assets/Qiefei/Actors/HeroPenguin/Model/Palette.asset",
+          "Assets/Qiefei/Actors/HeroPenguin/Scripts/HeroWingPose.cs",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs"
+        ],
+        "driver": "",
+        "error": "",
+        "guid": "be265b8f62d051a46b91c3add021e248",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab",
+        "role": "HeroPenguin",
+        "sockets": [
+          {
+            "key": "bodyOrigin",
+            "path": "BodyOrigin"
+          },
+          {
+            "key": "beak",
+            "path": "Torso/RootBone/Spine/Beak"
+          },
+          {
+            "key": "back",
+            "path": "Back"
+          },
+          {
+            "key": "foot",
+            "path": "Foot"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "FlightRig|Dive",
+            "key": "Drop",
+            "layer": 0,
+            "state": ""
+          },
+          {
+            "clip": "FlightRig|Rebound",
+            "key": "Impact",
+            "layer": 0,
+            "state": ""
+          },
+          {
+            "clip": "FlightRig|Barrel",
+            "key": "Tumble",
+            "layer": 0,
+            "state": ""
+          },
+          {
+            "clip": "FlightRig|Cruise",
+            "key": "Glide",
+            "layer": 0,
+            "state": ""
+          },
+          {
+            "clip": "FlightRig|Snug",
+            "key": "Caught",
+            "layer": 0,
+            "state": ""
+          },
+          {
+            "clip": "FlightRig|Skim",
+            "key": "Slide",
+            "layer": 0,
+            "state": ""
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.mat",
+          "Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.png",
+          "Assets/Qiefei/Actors/HeroPenguin/Standard/Penguin.fbx",
+          "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs"
+        ],
+        "driver": "",
+        "error": "",
+        "guid": "50770980ac389ab4085c1ae55e3e2cfe",
+        "mode": "Clips",
+        "path": "Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab",
+        "role": "HeroPenguin",
+        "sockets": [
+          {
+            "key": "bodyOrigin",
+            "path": "Penguin/FlightRig/Root/SO_Origin"
+          },
+          {
+            "key": "grip",
+            "path": "Penguin/FlightRig/Root/Pelvis/Spine/Chest/SO_Grip"
+          },
+          {
+            "key": "trail",
+            "path": "Penguin/FlightRig/Root/Pelvis/Tail/SO_Trail"
+          },
+          {
+            "key": "beak",
+            "path": "Penguin/FlightRig/Root/Pelvis/Spine/Chest/Neck/Head/Beak/SO_Beak"
+          },
+          {
+            "key": "back",
+            "path": "Penguin/FlightRig/Root/Pelvis/Spine/SO_Back"
+          },
+          {
+            "key": "foot",
+            "path": "Penguin/FlightRig/Root/Pelvis/Foot.L/SO_Foot"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Idle",
+            "layer": 0,
+            "state": "Base Layer.Idle"
+          },
+          {
+            "clip": "",
+            "key": "Catch",
+            "layer": 0,
+            "state": "Base Layer.Catch"
+          },
+          {
+            "clip": "",
+            "key": "Hold",
+            "layer": 0,
+            "state": "Base Layer.Stack"
+          },
+          {
+            "clip": "",
+            "key": "Release",
+            "layer": 0,
+            "state": "Base Layer.Release"
+          },
+          {
+            "clip": "",
+            "key": "Recover",
+            "layer": 0,
+            "state": "Base Layer.Recover"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/Catch.anim",
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/Idle.anim",
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/Recover.anim",
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/RelayPenguin.controller",
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/Release.anim",
+          "Assets/Qiefei/Actors/RelayPenguin/Animation/Stack.anim",
+          "Assets/Qiefei/Actors/RelayPenguin/Model/Body.asset",
+          "Assets/Qiefei/Actors/RelayPenguin/Model/Paint.mat",
+          "Assets/Qiefei/Actors/RelayPenguin/Model/Palette.asset",
+          "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs"
+        ],
+        "driver": "",
+        "error": "",
+        "guid": "55c7a53e6f6657e4394a67730d013279",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab",
+        "role": "RelayPenguin",
+        "sockets": [
+          {
+            "key": "back",
+            "path": "Back"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Idle",
+            "layer": 0,
+            "state": "Base Layer.Run"
+          },
+          {
+            "clip": "",
+            "key": "Catch",
+            "layer": 0,
+            "state": "Base Layer.Catch"
+          },
+          {
+            "clip": "",
+            "key": "Hold",
+            "layer": 0,
+            "state": "Base Layer.Carry"
+          },
+          {
+            "clip": "",
+            "key": "Release",
+            "layer": 0,
+            "state": "Base Layer.Release"
+          },
+          {
+            "clip": "",
+            "key": "Recover",
+            "layer": 0,
+            "state": "Base Layer.Recover"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/Runner/Animation/Carry.anim",
+          "Assets/Qiefei/Actors/Runner/Animation/Catch.anim",
+          "Assets/Qiefei/Actors/Runner/Animation/Recover.anim",
+          "Assets/Qiefei/Actors/Runner/Animation/Release.anim",
+          "Assets/Qiefei/Actors/Runner/Animation/Run.anim",
+          "Assets/Qiefei/Actors/Runner/Animation/Runner.controller",
+          "Assets/Qiefei/Actors/Runner/Model/Body.asset",
+          "Assets/Qiefei/Actors/Runner/Model/LegA.asset",
+          "Assets/Qiefei/Actors/Runner/Model/LegB.asset",
+          "Assets/Qiefei/Actors/Runner/Model/Paint.mat",
+          "Assets/Qiefei/Actors/Runner/Model/Palette.asset",
+          "Assets/Qiefei/Actors/Runner/Model/Palm.asset",
+          "Assets/Qiefei/Actors/Runner/Model/Sleeve.asset",
+          "Assets/Qiefei/Actors/Runner/Runner.prefab",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
+          "Assets/Qiefei/View/ActorReachDriver.cs"
+        ],
+        "driver": "TwoLinks",
+        "error": "",
+        "guid": "890a81cd033c4154396c23019ecf67fc",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/Runner/Runner.prefab",
+        "role": "Runner",
+        "sockets": [
+          {
+            "key": "grip",
+            "path": "Palm/Grip"
+          }
+        ]
+      },
+      {
+        "actions": [
+          {
+            "clip": "",
+            "key": "Idle",
+            "layer": 0,
+            "state": "Base Layer.Idle"
+          },
+          {
+            "clip": "",
+            "key": "Charge",
+            "layer": 0,
+            "state": "Base Layer.Charge"
+          },
+          {
+            "clip": "",
+            "key": "Swing",
+            "layer": 0,
+            "state": "Base Layer.Swing"
+          },
+          {
+            "clip": "",
+            "key": "Miss",
+            "layer": 0,
+            "state": "Base Layer.Miss"
+          },
+          {
+            "clip": "",
+            "key": "Recover",
+            "layer": 0,
+            "state": "Base Layer.Recover"
+          }
+        ],
+        "dependencies": [
+          "Assets/Qiefei/Actors/SnowBatter/Animation/Charge.anim",
+          "Assets/Qiefei/Actors/SnowBatter/Animation/Idle.anim",
+          "Assets/Qiefei/Actors/SnowBatter/Animation/Miss.anim",
+          "Assets/Qiefei/Actors/SnowBatter/Animation/Recover.anim",
+          "Assets/Qiefei/Actors/SnowBatter/Animation/SnowBatter.controller",
+          "Assets/Qiefei/Actors/SnowBatter/Animation/Swing.anim",
+          "Assets/Qiefei/Actors/SnowBatter/Model/Bat.asset",
+          "Assets/Qiefei/Actors/SnowBatter/Model/Body.asset",
+          "Assets/Qiefei/Actors/SnowBatter/Model/Paint.mat",
+          "Assets/Qiefei/Actors/SnowBatter/Model/Palette.asset",
+          "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab",
+          "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
+          "Assets/Qiefei/View/ActorReachDriver.cs"
+        ],
+        "driver": "Aim",
+        "error": "",
+        "guid": "bf11724664b2bda49a352eaf21e28a6b",
+        "mode": "Controller",
+        "path": "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab",
+        "role": "SnowBatter",
+        "sockets": [
+          {
+            "key": "grip",
+            "path": "Bat"
+          }
+        ]
+      }
+    ],
+    "unity": "6000.4.0b9"
+  },
+  "sources": [
+    {
+      "path": "ArtSource/Penguin/Penguin.blend",
+      "revision": "ead5e21d5b7f",
+      "role": "HeroPenguin"
+    },
+    {
+      "path": "Assets/Qiefei/Actors/HeroPenguin/Standard/Penguin.fbx",
+      "revision": "eed825ddc6d1",
+      "role": "HeroPenguin"
+    }
+  ]
+}

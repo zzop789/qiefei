@@ -1,64 +1,58 @@
-"""Flow: saved Unity catalog + audit CSV -> check the inventory -> render the offline guide.
-
-Run with Python 3 and Python-Markdown 3.7. This tool never writes to Assets.
-"""
+"""Verify the current Unity inventory and the offline role guide without mutating Unity assets."""
 import argparse
 import base64
-import csv
-from html import escape
-from pathlib import Path
+from html import escape, unescape
 import re
+import sys
+from urllib.parse import quote, unquote
 
-try:
-    import markdown
-except ImportError:
-    raise SystemExit("请先安装 Python-Markdown 3.7，例如 py -3 -m pip install Markdown==3.7")
+sys.dont_write_bytecode = True
+import markdown
+from inventory import CURRENT, DOCS, ROOT, project, read, require, verify
 
-
-EVIDENCE = Path(__file__).resolve().parent
-DOCS = EVIDENCE.parent
-ROOT = DOCS.parents[1]
 SOURCE = DOCS / "actor-template-standard.md"
 PAGE = DOCS / "大飞企鹅-角色模板规范与替换清单.html"
-CATALOG = ROOT / "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset"
+BEGIN, END = "<!-- BEGIN UNITY INVENTORY -->", "<!-- END UNITY INVENTORY -->"
 
 
-def read(path):
-    return path.read_text(encoding="utf-8-sig")
+def manual_parts(source):
+    require(source.count(BEGIN) == source.count(END) == 1 and source.index(BEGIN) < source.index(END),
+            "请保留唯一的 Unity 清单起止标记。")
+    return source.split(BEGIN)[0], source.split(END)[1]
 
 
-def require(ok, message):
-    if not ok:
-        raise SystemExit(message)
+def cell(text):
+    # Filenames, object names and diagnostic strings are data, never Markdown or HTML.
+    return "".join(ch if ch.isalnum() or ch in " .-/_、·，。" else "&#" + str(ord(ch)) + ";" for ch in text)
 
 
-def check_inventory(source):
-    """Report drift from the dated Unity audit. Only Unity can verify imported clips and rigs."""
-    entries = re.findall(r"id: (\w+)\s+prefab: [^\n]*?guid: (\w+),", read(CATALOG))
-    with (EVIDENCE / "role-audit.csv").open(encoding="utf-8-sig", newline="") as handle:
-        audit = list(csv.DictReader(handle))
-    expected = [(r["Role"], r["GUID"]) for r in audit if r["IsCatalogDefault"] == "True"]
-    require(entries and sorted(entries) == sorted(expected), "正式绑定与记录不同，请核对试装或更新清单。")
+def link(path):
+    return "[" + cell(path.split("/")[-1]) + "](../../" + quote(path, safe="/._-") + ")"
 
-    # Check only ActorArtTemplate roots and their documented role bindings, not ordinary prop prefabs.
-    actors = ROOT / "Assets/Qiefei/Actors"
-    wrappers = {p.relative_to(ROOT).as_posix() for p in actors.rglob("*.prefab")
-                if "Qiefei.ActorArtTemplate" in read(p)}
-    require(wrappers == {r["Prefab"] for r in audit}, "模板清单和当前角色 Prefab 列表不同。")
-    for row in audit:
-        path = row["Prefab"]
-        prefab = read(ROOT / path)
-        require("guid: " + row["GUID"] in read(ROOT / (path + ".meta")), "GUID 不符 " + path)
-        require("  role: " + row["Role"] + "\n" in prefab, "模板角色不符 " + path)
-        require("](../../" + path + ")" in source, "缺少模板链接 " + path)
-        if row["IsCatalogDefault"] == "True":
-            line = next((s for s in source.splitlines() if "](../../" + path + ")" in s), "")
-            cells = line.strip("|").split("|")
-            require(len(cells) == 4 and row["Role"] in cells[0], "角色表格与路径不符 " + path)
-            actions = [pair.split("=")[0] for pair in row["SemanticMapping"].split(",") if pair]
-            require(sorted(re.findall(r"`(\w+)`", cells[2])) == sorted(actions),
-                    "请核对动作表 " + row["Role"])
-    print(f"Catalog: {len(entries)} roles, {len(wrappers)} templates")
+
+def generated(source, p):
+    first, last = manual_parts(source)
+    others = [t for t in p["templates"] if not t["bound"]]
+    issues = sum(bool(t["error"]) for t in others)
+    total = sum(len(r["actions"]) for r in p["roles"])
+    lines = [f'**Unity {cell(p["unity"])} · 清单 `{p["inventory"]}`**　{len(p["roles"])} 个正式角色，'
+             f'{total} 个必需动作槽，{len(p["templates"])} 个模板。未绑定 {len(others)} 个，其中待修 {issues} 个。',
+             "", "| 角色与 ID | 当前绑定 | 动画模式需要的动作 | 当前模式、控制及已设挂点 |",
+             "| --- | --- | --- | --- |"]
+    for role in p["roles"]:
+        title = cell(role["name"]) + " `" + role["id"] + "`"
+        keys = "、".join("`" + a["key"] + "`" for a in role["actions"])
+        config = " · ".join(cell(v) for v in (role["mode"], role["driver"],
+                            "、".join(s["key"] for s in role["sockets"]) or "未设挂点") if v)
+        lines.append(f'| {title} | {link(role["path"])} | {keys} | {config} |')
+    if others:
+        lines.extend(["", "**未绑定模板**　以下资源不改变游戏里的角色。校验只覆盖模板技术条件，视觉效果需另行验收。", ""])
+        for item in others:
+            label = "样例" if item["sample"] else "候选"
+            status = "待修 · " + item["error"] if item["error"] else "模板校验通过"
+            lines.append("- " + link(item["path"]) + "　" + cell(" · ".join(
+                (item["role"] or "未选角色", label, item["mode"], status))))
+    return first + BEGIN + "\n\n" + "\n".join(lines) + "\n\n" + END + last
 
 
 def embed(path):
@@ -66,11 +60,17 @@ def embed(path):
     return base64.b64encode(path.read_bytes()).decode("ascii")
 
 
-def render(source):
+def render(source, inventory_text):
     """Jump: keep the page shell, styles and handover form outside the content markers."""
     body = markdown.markdown(source, extensions=["tables"])
     for link in re.findall(r'(?:href|src)="([^"]+)"', body):
-        path = (DOCS / link).resolve()
+        path = (DOCS / unquote(unescape(link))).resolve()
+        if path == CURRENT:
+            data = base64.b64encode(inventory_text.encode("utf-8")).decode("ascii")
+            body = body.replace(f'href="{link}"', f'download="{CURRENT.name}" href="data:application/json;base64,{data}"')
+            continue
+        if path == DOCS / "大飞企鹅-3D美术需求单.html":
+            continue  # Compiled and checked in the same publication.
         require(ROOT in path.parents and path.is_file(), "找不到项目文件 " + link)
         if path.suffix == ".png" and f'src="{link}"' in body:
             body = body.replace(f'src="{link}"', 'src="data:image/png;base64,' + embed(path) + '"')
@@ -99,26 +99,27 @@ def render(source):
     return "\n".join(output)
 
 
-def main():
-    """Default to checking only. A write replaces just the generated body after all checks pass."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="更新同版 HTML 正文")
-    args = parser.parse_args()
-    source = read(SOURCE)
-    check_inventory(source)
+def page_for(source, inventory_text):
     require(PAGE.is_file(), "找不到离线 HTML 外壳，请先从仓库还原 HTML 文件。")
     page = read(PAGE)
     start, end = "<!-- BEGIN STANDARD -->", "<!-- END STANDARD -->"
     require(page.count(start) == page.count(end) == 1 and page.index(start) < page.index(end),
             "找不到唯一的 HTML 正文区域。")
-    updated = page.split(start)[0] + start + "\n" + render(source) + "\n" + end + page.split(end)[1]
-    if updated != page and args.write:
-        with PAGE.open("w", encoding="utf-8", newline="\n") as handle:
-            handle.write(updated)
-        print("Updated", PAGE.name)
-    else:
-        require(updated == page, "HTML 正文或内嵌资料已过期，请用 --write 同步。")
-        print("All links and the offline body match.")
+    return page.split(start)[0] + start + "\n" + render(source, inventory_text) + "\n" + end + page.split(end)[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true", help="联合更新角色规范、需求单与离线包")
+    args = parser.parse_args()
+    if args.write:
+        from subprocess import run
+        raise SystemExit(run([sys.executable, "-B", str(DOCS / "art-brief/sync_brief.py"), "--write"]).returncode)
+    p = project(verify())
+    source = read(SOURCE)
+    require(generated(source, p) == source, "角色清单已变化，请执行同步。")
+    require(page_for(source, read(CURRENT)) == read(PAGE), "离线规范正文或附件与清单不一致。")
+    print(f'OK {p["inventory"]} · {len(p["roles"])} roles, {len(p["templates"])} templates; guide matches.')
 
 
 if __name__ == "__main__":

@@ -1,29 +1,41 @@
 # 大飞企鹅 · 角色模板规范与替换清单
 
-**第 1 版 · 2026-12-15 · Unity 6000.4.0b9 · 基线版与搞笑增量版共用**
+**第 2 版 · 2026-12-21 · 随本工程的 Unity 资源自动同步**
 
 换外观时保留角色 ID 和玩法规则。把模型、动画映射、挂点和专用控制组件装在外层 Prefab 中，验过候选后只改角色目录中的一个引用。
 
-**6 个正式角色，7 个 Prefab，1 套独立源资产样例。** 当前主角仍用原版。红围巾标准企鹅可单独试用。其余五个角色都有可替换的 Unity 模板，尚未分别制作 Blender 源文件、FBX 和独立导入包。
+**看当前资源，请以第 1 节的工程清单为准。** 导入新模型不会替换现有角色。第 5 节保留历次验收的时间和范围。
 
 ![标准企鹅平飞姿势，红围巾版本是可选样例](actor-template/glide.png)
 
 ## 1. 选角色，查动作
 
-正式目录是 [QiefeiActors.asset](../../Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset)。下表给出仓库默认值。换装前请核对自己工程的实际绑定。模板位于 `Assets/Qiefei/Actors/<角色 ID>/`，原版的 `Model/`、`Animation/`、`Scripts/` 都在对应角色目录下。
+正式目录是 [QiefeiActors.asset](../../Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset)。下表由 Unity 读取已保存的目录和模板生成。核对工程版别再制作。分支、独立试装和本地未提交资源都可能造成差异。
 
-| 角色与 ID | 默认模板 | 动画模式需要的动作 | 原版如何表现 · 人工看什么 |
+<!-- BEGIN UNITY INVENTORY -->
+
+**Unity 6000.4.0b9 · 清单 `43b781818619`**　6 个正式角色，31 个必需动作槽，7 个模板。未绑定 1 个，其中待修 0 个。
+
+| 角色与 ID | 当前绑定 | 动画模式需要的动作 | 当前模式、控制及已设挂点 |
 | --- | --- | --- | --- |
-| 主角企鹅 `HeroPenguin` | [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab) | `Drop`、`Impact`、`Tumble`、`Glide`、`Caught`、`Slide` | 头朝下入场，受击后回弹。看翻滚轴、平飞轮廓、尾迹和落地。 |
-| 挥棒雪人 `SnowBatter` | [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab) | `Idle`、`Charge`、`Swing`、`Miss`、`Recover` | `Aim` 对齐挥棒方向。看蓄力、命中时刻和挥空收势。 |
-| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | `Hold → Coil`，`TwoLinks` 控制象鼻。看卷住、斜甩和遮脸。 |
-| 长颈鹿 `Giraffe` | [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Giraffe.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | `Hold → Sweep`，`Neck` 控制颈部。看嘴部叼住和平甩时的穿插。 |
-| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | `Idle → Run`、`Hold → Carry`，`TwoLinks` 控制手臂。看抱跑时的掌心位置。 |
-| 接力企鹅 `RelayPenguin` | [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | `Hold → Stack`。看上下两只一起滑时，腹部与背部能否贴合。 |
+| 主角企鹅 `HeroPenguin` | [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab) | `Drop`、`Impact`、`Tumble`、`Glide`、`Caught`、`Slide` | Controller · bodyOrigin、beak、back、foot |
+| 挥棒雪人 `SnowBatter` | [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab) | `Idle`、`Charge`、`Swing`、`Miss`、`Recover` | Controller · Aim · grip |
+| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · TwoLinks · grip |
+| 长颈鹿 `Giraffe` | [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Giraffe.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · Neck · grip |
+| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · TwoLinks · grip |
+| 接力企鹅 `RelayPenguin` | [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · back |
 
-六个原版都用 `Controller`，共 31 个语义动作槽。接人的一方用 `Catch`，主角被接住用 `Caught`。动作槽规定用途，模型可有自己的骨名、状态名和片段名。
+**未绑定模板**　以下资源不改变游戏里的角色。校验只覆盖模板技术条件，视觉效果需另行验收。
 
-**第七个模板**　[StandardPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab) 复用 `HeroPenguin`，使用 `Clips`。按表中主角的动作顺序，`FlightRig` 下六段片段依次为 `Dive`、`Rebound`、`Barrel`、`Cruise`、`Snug`、`Skim`。这套样例不会增加第七种玩法角色。
+- [StandardPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab)　HeroPenguin · 样例 · Clips · 模板校验通过
+
+<!-- END UNITY INVENTORY -->
+
+**动作观感参考**　原版主角头朝下入场，受击后回弹。看翻滚轴、平飞轮廓、尾迹和落地。雪人用 `Aim` 对齐挥棒方向。核对蓄力、实际命中和挥空收势，保持玩家自行判断松手时机。
+
+大象在 `Hold → Coil` 时用 `TwoLinks` 控制象鼻。长颈鹿在 `Hold → Sweep` 时用 `Neck` 控制颈部。野人用 `Idle → Run`、`Hold → Carry` 表现奔跑与抱持。接力企鹅在 `Hold → Stack` 时核对上下两只的腹背贴合。接人的一方用 `Catch`，主角被接住用 `Caught`。模型可有自己的骨名、状态名和片段名。
+
+**红围巾样例**　标准企鹅复用 `HeroPenguin`，以 `Clips` 方式提供参考。完整的当前动作名、层索引、实际挂点路径与候选模型可在[美术需求单](大飞企鹅-3D美术需求单.html)的“工程清单”查看。原版动作参考图和过往测试截图保留采集时的外观。
 
 ## 2. 分清必需项和可选项
 
@@ -45,6 +57,21 @@
 - 动画负责相对动作和形变。游戏按动作进度采样，额外的动画播放器会停用。不要用动画事件、根运动或控制脚本决定命中、接力、计分或飞行轨迹。
 - Generic 曲线路径全未匹配会发出警告，仍可能通过检查。逐段看模型是否真在动，特别检查受击复原、遮挡和穿插。静态模板通过校验只说明它能装入。
 - 骨数、骨名、六个挂点名、FBX 格式、BlendShape 和特定状态机均无统一强制要求。标准企鹅用蒙皮骨骼实现形变。多段象鼻、串联 IK 或特殊表情可能需要独立适配。
+
+### 随需求单下发的制作要求
+
+维护人员可以在下表直接增减要求。用 `角色模板`、`独立资产`、`全部` 或具体角色 ID 限定范围，每行一条。同步后，美术同事和电脑操作 AI 会收到相同内容。视觉方向和人工验收意见仍由负责人决定。
+
+<!-- BEGIN BRIEF RULES -->
+
+| 范围 | 检查主题 | 制作要求 |
+| --- | --- | --- |
+| 角色模板 | 规则边界 | 保留角色 ID 和规则层。游戏负责整体位移、命中、接力和计分，旋转中心 70% 限高不变。不用动画事件或脚本改玩法。 |
+| HeroPenguin | 侧视轮廓 | 分别核对受击、平飞和被接住时的头尾方向。用同一侧视角留图，方便对照。 |
+| SnowBatter | 挥棒表现 | 只跟随实际挥棒与触球结果。松手后相位与力度继续变化，允许挥空。不得预定命中或用动作、画面和音效提示松手时机。 |
+| 独立资产 | 安装面 | 交付时标出朝向、安装面和实际尺寸。只在独立预览中核对位置。 |
+
+<!-- END BRIEF RULES -->
 
 ## 3. 设挂点和骨架
 
@@ -95,6 +122,7 @@
 
 | 要做的事 | 资料和位置 |
 | --- | --- |
+| 发起角色制作与返修 | [美术需求填空单](大飞企鹅-3D美术需求单.html) · [填写说明与空白模板](art-brief.md) · 同时生成美术需求和电脑操作 AI 提示词 |
 | 看完整的制作步骤 | [美术使用说明](大飞企鹅-美术使用说明.html) · [美术 Markdown](actor-art-guide.md) |
 | 看动画、骨架和挂点 | [离线三维预览](大飞企鹅-标准企鹅三维预览.html) · [Blender 源文件](../../ArtSource/Penguin/Penguin.blend) |
 | 取 Unity 样例 | [模板](../../Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab) · [FBX](../../Assets/Qiefei/Actors/HeroPenguin/Standard/Penguin.fbx) · [材质](../../Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.mat) · [贴图](../../Assets/Qiefei/Actors/HeroPenguin/Standard/Frost.png) · [独立导入包](actor-template/StandardPenguin.unitypackage) |
@@ -121,4 +149,6 @@
 
 **范围**　这份规范管理六种角色外观及其候选模板。场地、界面、声音和数值有各自的入口，如 `View/ArcticLandscape.cs`、`View/FlightHud.cs`、`Runtime/Audio/WindSound.cs` 和 `Tuning/Balance.csv`。公共材质、字体、镜头和尾迹配置位于 `Runtime/Content/Resources/QiefeiContent.asset`。这些内容不经过角色目录。Unity 的场景模板设置也不参与角色换装。
 
-**后续维护**　修改 `docs/design/actor-template-standard.md` 后，可在仓库根目录用 Python 3 和 Python-Markdown 3.7 运行 `py -3 docs/design/actor-template/sync_standard.py --write` 更新同版 HTML。省略 `--write` 只检查目录、清单、文件链接及正文同步情况。试装期间的目录差异只表示与清单快照不同。工具不会修改 Unity 资产，也不能代替 Unity 校验或人工审阅。
+**后续维护**　使用工程对应版本的 Unity 打开工程，导入完成后会自动更新第 1 节中带标记的清单、同版 HTML、需求单和离线包。也可以点 **Qiefei → 角色动画 → 同步美术需求单**。当前工程检查结果见 [Unity 清单 JSON](actor-template/current-inventory.json)。上方 2026-12-15 的 CSV 保留原始审核结果。制作建议和人工视觉标准由负责人维护，修改自动区外的正文即可。
+
+在仓库根目录执行 `py -3 -B docs/design/actor-template/sync_standard.py` 可只读检查工程指纹、清单和正文。`--write` 按最近一次通过 Unity 校验且与磁盘一致的记录重新生成。安装要求、故障处理与旧需求的复核方法见[填写说明](art-brief.md)。
