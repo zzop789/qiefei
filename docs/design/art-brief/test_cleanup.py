@@ -307,6 +307,27 @@ with cleanup.workspace("stage") as work:
         self.assertFalse(index.exists() or checksum.exists() or (project / pkg).exists())
         self.assertTrue(resolution.exists() and (self.root / pkg).exists())
 
+    def test_only_the_new_verified_lab_bundle_is_disposable(self):
+        project, _ = self.fake_lab()
+        output = self.put(project / "Builds" / lab.BUNDLE.name)
+        official = self.put(self.root / "Builds" / lab.BUNDLE.name)
+        other = self.put(project / "Builds/other.zip")
+
+        def run(info):
+            return cleanup.sweep(True, finish=lambda r, _: lab.finish(project, r, ["*"], info))
+
+        self.assertEqual(run(None)["removed"], 0)
+        old = output.lstat()
+        self.put(output, b"changed")
+        self.assertEqual(run(old)["skipped"], 1)
+        rules = self.rules.read_bytes()
+        self.rules.write_text(json.dumps({**json.loads(rules), "keep": ["*.zip"]}))
+        self.assertEqual(run(output.lstat())["removed"], 0)
+        self.rules.write_bytes(rules)
+        self.assertEqual(run(output.lstat())["removed"], 1)
+        self.assertFalse(output.exists())
+        self.assertTrue(other.exists() and official.exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
