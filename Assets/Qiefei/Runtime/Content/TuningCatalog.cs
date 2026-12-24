@@ -8,7 +8,13 @@ namespace Qiefei
     {
         [SerializeField, HideInInspector] string snapshot, revision;
         public string Revision => revision;
-        public RoundTuning OpenRound() => JsonUtility.FromJson<RoundTuning>(snapshot);
+        // A pre-snow snapshot may still be open in the editor while the CSV is being migrated.
+        public RoundTuning OpenRound()
+        {
+            var profile = JsonUtility.FromJson<RoundTuning>(snapshot);
+            profile.Snow ??= new SnowTuning();
+            return profile;
+        }
         public static TuningCatalog Load() => Resources.Load<TuningCatalog>("RoundTuning") ??
             throw new InvalidOperationException("缺少数值目录。请在 Qiefei → 数值工作台生成配置。");
 #if UNITY_EDITOR

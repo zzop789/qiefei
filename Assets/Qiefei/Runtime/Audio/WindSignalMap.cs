@@ -16,7 +16,9 @@ namespace Qiefei
         [InspectorName("减速")] Brake = 4,
         [InspectorName("地表")] Ground = 5,
         [InspectorName("动作")] Actions = 6,
-        [InspectorName("搞笑")] Comic = 7
+        [InspectorName("搞笑")] Comic = 7,
+        // Keep saved Inspector solo indices stable when appending the airborne snow layer.
+        [InspectorName("掠雪")] Skim = 8
     }
 
     // Flow: committed motion and event impulses -> per-layer gain and pitch. The mapper owns
@@ -26,6 +28,7 @@ namespace Qiefei
         bool flying, sliding, tracking;
         float previousSpeed, previousTime, filteredAcceleration, launchSurge;
         float area, strength, spin, aligned, pulse, rise, fall, roughness;
+        float skim, horizontal;
 
         internal bool ClockRestarted(float time) => time < previousTime;
 
@@ -37,7 +40,7 @@ namespace Qiefei
         }
 
         internal void Sample(RunFrame f, bool impulse, AnimationCurve speedToIntensity, float speedFilterSeconds,
-            float speedScale = 1f)
+            float speedScale = 1f, SnowTuning snow = null)
         {
             flying = f.Phase == RunPhase.Flight;
             sliding = f.Phase == RunPhase.Slide || f.Phase == RunPhase.Stacked;
@@ -71,6 +74,11 @@ namespace Qiefei
             rise = Mathf.Max(launchSurge, Mathf.InverseLerp(0.65f, 10f, filteredAcceleration));
             fall = Mathf.InverseLerp(0.8f, 13f, -filteredAcceleration);
             roughness = f.Surface == SurfaceKind.Ice ? 0.48f : f.Surface == SurfaceKind.Powder ? 1.0f : 0.75f;
+            // Flow: altitude changes the nearby air, never the continuous high-altitude wind.
+            // A steep launch leaves the snow quickly. A fast low pass is audible even before touchdown.
+            horizontal = Mathf.Clamp01(Mathf.Abs(f.Vx) * speedScale / 28f);
+            skim = flying && snow != null ? snow.Proximity(f.Y) * Mathf.Sqrt(horizontal) *
+                Mathf.Lerp(1f, .18f, Mathf.InverseLerp(0f, 14f, f.Vy)) : 0f;
         }
 
         // Keep the public Inspector level in the original signal chain before the audio envelope.
@@ -101,6 +109,10 @@ namespace Qiefei
                 case WindLayer.Ground:
                     gain = sliding ? level * Mathf.Sqrt(strength) * roughness : 0f;
                     pitch = 0.63f + 0.48f * strength + (1f - roughness) * 0.28f;
+                    return;
+                case WindLayer.Skim:
+                    gain = level * skim;
+                    pitch = .76f + .42f * horizontal;
                     return;
                 default:
                     throw new System.ArgumentOutOfRangeException(nameof(layer), layer, "Expected a looping sound layer.");

@@ -88,3 +88,13 @@ schema,group,id,field,value
 1,Audio,Braking,Gain,0.37
 1,Audio,Ground,Gain,0.32
 1,Audio,Actions,Gain,0.75
+1,Snow,Default,ApproachMetres,240
+1,Snow,Default,MarkerOpacity,0.95
+1,Snow,Default,PassSeconds,1.6
+1,Snow,Default,SkimEnabled,1
+1,Snow,Default,SkimFullHeight,1.2
+1,Snow,Default,SkimGain,0.3
+1,Snow,Default,SkimResponseSeconds,0.065
+1,Snow,Default,SkimStartHeight,8
+1,Snow,Default,TrackEnabled,1
+1,Snow,Default,TrackLength,4.8

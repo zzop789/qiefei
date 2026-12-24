@@ -49,6 +49,8 @@ namespace Qiefei
                 yield return new Cell { Key = "Audio," + Layers[i] + ",Gain", Read = () => profile.Gains[slot],
                     Write = v => profile.Gains[slot] = v };
             }
+            // Append this group so the designer's existing CSV rows keep their order and values.
+            foreach (var row in Fields("Snow,Default", profile.Snow)) yield return row;
         }
 
         static IEnumerable<Cell> Points(string name, ZoomPoint[] points)
@@ -63,13 +65,14 @@ namespace Qiefei
         }
 
         // Numeric schema has no free-text columns. Accept Excel's quoted identifiers/numbers and UTF-8 BOM.
+        internal static string[] Columns(string s) => s.Split(',').Select(x => x.Trim().Trim('"')).ToArray();
+
         public static RoundTuning Parse(string source)
         {
             var profile = new RoundTuning();
             var cells = Cells(profile).ToDictionary(c => c.Key, StringComparer.Ordinal);
             var locations = new Dictionary<string, int>();
             string[] lines = source.TrimStart('\uFEFF').Replace("\r\n", "\n").TrimEnd('\n','\r').Split('\n');
-            string[] Columns(string s) => s.Split(',').Select(x => x.Trim().Trim('"')).ToArray();
             if (string.Join(",", Columns(lines[0])) != Header) throw new FormatException("第 1 行：需要列 " + Header);
             for (int i = 1; i < lines.Length; i++)
             {
@@ -86,8 +89,11 @@ namespace Qiefei
                     (col[1] == "Camera" && col[2].StartsWith("Acceleration", StringComparison.Ordinal));
                 if (v > 1000 || v < (signed ? -1000 : 0)) throw new FormatException($"第 {i+1} 行 {key} 的 value 超出范围。");
             }
+            // An old complete sheet may omit the entire extension. A partial group is always an error.
+            bool legacy = !locations.Keys.Any(key => key.StartsWith("Snow,", StringComparison.Ordinal));
             foreach (string key in cells.Keys)
-                if (!locations.ContainsKey(key)) throw new FormatException("缺少必填行 " + key);
+                if (!locations.ContainsKey(key) && !(legacy && key.StartsWith("Snow,", StringComparison.Ordinal)))
+                    throw new FormatException("缺少必填行 " + key);
             void Check(bool ok, string key, string message)
             {
                 if (!ok) throw new FormatException($"第 {locations[key]} 行 {key} 的 value：{message}");
@@ -120,6 +126,7 @@ namespace Qiefei
             Flight(f.StreamlineSpeed >= f.MaintainGlideSpeed && f.MaintainGlideSpeed > 0, "StreamlineSpeed", "进入速度须大于等于维持速度，且两者须为正。");
             Flight(f.EnterGlideDegrees <= f.ExitGlideDegrees && f.ExitGlideDegrees <= 90, "ExitGlideDegrees", "退出角在进入角与 90° 之间。");
             ValidateCamera(profile.Camera, Check);
+            if (!legacy) ValidateSnow(profile.Snow, Check);
             var c = profile.Course;
             Check(c.FirstMin >= 3 && c.FirstMin <= c.FirstMax, "Course,Default,FirstMin", "首只距离至少 3 米，下限须不大于上限。");
             Check(c.GapMin <= c.GapMax, "Course,Default,GapMax", "上限须不小于下限。");
@@ -142,6 +149,22 @@ namespace Qiefei
             Check(c.GapMin >= Math.Max(4f, 2f*reach + 1f), "Course,Default,GapMin", "区间需容纳启用动物的两侧接取区和巡跑范围。");
             for (int i=0; i<Layers.Length; i++) Check(profile.Gains[i] <= 1, "Audio,"+Layers[i]+",Gain", "增益为 0–1。");
             return profile;
+        }
+
+        // Distinguish a muted layer from a degenerate fade. Both toggle values must round-trip exactly.
+        static void ValidateSnow(SnowTuning s, Action<bool, string, string> check)
+        {
+            void Field(bool ok, string key, string error) => check(ok, "Snow,Default," + key, error);
+            Field(s.TrackEnabled == 0 || s.TrackEnabled == 1, nameof(s.TrackEnabled), "雪痕开关只能是 0 或 1。");
+            Field(s.SkimEnabled == 0 || s.SkimEnabled == 1, nameof(s.SkimEnabled), "掠雪声开关只能是 0 或 1。");
+            Field(s.ApproachMetres >= 1 && s.ApproachMetres <= 1000, nameof(s.ApproachMetres), "临近距离为 1–1000 米。");
+            Field(s.TrackLength >= 1 && s.TrackLength <= 12, nameof(s.TrackLength), "雪痕长度为 1–12 米。");
+            Field(s.MarkerOpacity <= 1, nameof(s.MarkerOpacity), "地面标记不透明度为 0–1。");
+            Field(s.PassSeconds <= 6, nameof(s.PassSeconds), "越过后的提示时长为 0–6 秒。");
+            Field(s.SkimStartHeight > 0 && s.SkimStartHeight <= 100, nameof(s.SkimStartHeight), "起声高度为 (0,100] 米。");
+            Field(s.SkimFullHeight < s.SkimStartHeight, nameof(s.SkimFullHeight), "最强高度须低于起声高度。");
+            Field(s.SkimGain <= 1, nameof(s.SkimGain), "掠雪声增益为 0–1。");
+            Field(s.SkimResponseSeconds >= .01f && s.SkimResponseSeconds <= 1, nameof(s.SkimResponseSeconds), "响应时间为 0.01–1 秒。");
         }
 
         // Reject ambiguous interpolation before a draft can be auditioned or published.

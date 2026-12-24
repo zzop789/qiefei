@@ -9,6 +9,8 @@ namespace Qiefei
         public FlightSettings Flight = new FlightSettings();
         public CourseSettings Course = new CourseSettings();
         public CameraZoomTuning Camera = new CameraZoomTuning();
+        // Presentation shares the published round boundary without changing any simulation inputs.
+        public SnowTuning Snow = new SnowTuning();
         public RelayProfile[] Animals = {
             new RelayProfile(30, 1.55f, 0.56f, 37, 137),
             new RelayProfile(20, 1.32f, 1.02f, 28, 128),

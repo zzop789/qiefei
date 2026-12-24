@@ -4,7 +4,7 @@ using UnityEngine.Scripting.APIUpdating;
 
 namespace Qiefei
 {
-    // Flow: fixed-step frames feed six independent looping sources. One-shot events align
+    // Flow: fixed-step frames feed independent looping sources. One-shot events align
     // impacts and releases without changing the flight simulation or reading the camera.
     [MovedFrom(true, sourceNamespace: "Qiefei", sourceAssembly: "Qiefei.View", sourceClassName: "WindSound")]
     public sealed class WindSound : MonoBehaviour
@@ -16,6 +16,8 @@ namespace Qiefei
         [SerializeField, Range(0f, 1f)] float actions = 0.75f;
 
         float speedScale = 1f;
+        // Proximity has its own level and time constant in the workbench. It does not change the ground bus gain.
+        SnowTuning snow = new SnowTuning();
 
         [Header("响应曲线与时间（秒）")]
         [SerializeField, Tooltip("横轴为参考空速（28 对应本局最大离棒速度），纵轴为相对强度（0–1）。")]
@@ -29,10 +31,12 @@ namespace Qiefei
         [System.Serializable] sealed class LoopClips
         {
             public AudioClip air = null, steady = null, roll = null, rise = null, brake = null, ground = null;
+            [InspectorName("掠雪声")] public AudioClip skim = null;
             public AudioClip For(WindLayer layer) => layer switch
             {
                 WindLayer.Air => air, WindLayer.Steady => steady, WindLayer.Roll => roll,
-                WindLayer.Rise => rise, WindLayer.Brake => brake, WindLayer.Ground => ground, _ => null
+                WindLayer.Rise => rise, WindLayer.Brake => brake, WindLayer.Ground => ground,
+                WindLayer.Skim => skim, _ => null
             };
         }
 
@@ -53,10 +57,10 @@ namespace Qiefei
         [Header("素材替换（留空使用随包的实录剪辑）")]
         [SerializeField] LoopClips loopClips = new LoopClips();
         [SerializeField] ActionClips actionClips = new ActionClips();
-        readonly AudioSource[] beds = new AudioSource[6];
+        readonly AudioSource[] beds = new AudioSource[WindClipLibrary.LoopCount];
         WindClipLibrary library;
         readonly WindSignalMap mix = new WindSignalMap();
-        readonly float[] gains = new float[6];
+        readonly float[] gains = new float[WindClipLibrary.LoopCount];
         AudioSource effects, comic;
         AudioClip comicClip;
         [SerializeField, Range(0f, 1f)] float comicGain = 0.38f;
@@ -73,9 +77,10 @@ namespace Qiefei
             library = new WindClipLibrary();
             for (int i = 0; i < beds.Length; i++)
             {
-                string bus = i < 2 ? "Wind" : i == 5 ? "Ground" : "Motion";
+                WindLayer layer = WindClipLibrary.Layer(i);
+                string bus = layer == WindLayer.Skim || layer == WindLayer.Ground ? "Ground" : i < 2 ? "Wind" : "Motion";
                 beds[i] = NewSource(true, bus);
-                beds[i].clip = GetLoop((WindLayer)i);
+                beds[i].clip = GetLoop(layer);
                 beds[i].Play();
             }
             effects = NewSource(false, "Contact");
@@ -99,11 +104,13 @@ namespace Qiefei
         }
 
         // Called by the round composition root after a complete tuning-table snapshot is loaded.
-        public void ApplyTuning(float[] levels, float launchReference = 28f)
+        public void ApplyTuning(float[] levels, float launchReference = 28f, SnowTuning proximity = null)
         {
             if (levels == null || levels.Length != 7) throw new System.ArgumentException("Expected seven audio gains.");
             // Retain the designer's speed curve while giving high-speed rounds the same dynamic range.
             speedScale = 28f / Mathf.Max(1f, launchReference);
+            snow = proximity ?? new SnowTuning();
+            gains[WindClipLibrary.Slot(WindLayer.Skim)] = 0f;
             air = Mathf.Clamp01(levels[0]);
             steady = Mathf.Clamp01(levels[1]);
             roll = Mathf.Clamp01(levels[2]);
@@ -139,7 +146,7 @@ namespace Qiefei
             master = Mathf.Clamp01(amount);
             if (!active) return;
             for (int i = 0; i < beds.Length; i++)
-                beds[i].volume = Audible((WindLayer)i) ? gains[i] * master * (1f - duck) : 0f;
+                beds[i].volume = Audible(WindClipLibrary.Layer(i)) ? gains[i] * master * (1f - duck) : 0f;
             effects.volume = Audible(WindLayer.Actions) ? actions * master : 0f;
             if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? master * comicGain : 0f;
         }
@@ -208,8 +215,8 @@ namespace Qiefei
                 }
             }
 
-            // Flow: sample the committed frame once, then apply the six Inspector levels to its targets.
-            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale);
+            // Flow: sample the same committed frame for high wind, the low pass and actual sliding.
+            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale, snow);
             float mixTime = Mathf.Clamp(dt, 0f, 0.12f);
             Apply(WindLayer.Air, air, mixTime);
             Apply(WindLayer.Steady, steady, mixTime);
@@ -217,12 +224,13 @@ namespace Qiefei
             Apply(WindLayer.Rise, acceleration, mixTime);
             Apply(WindLayer.Brake, braking, mixTime);
             Apply(WindLayer.Ground, ground, mixTime);
+            Apply(WindLayer.Skim, snow.SkimGain, mixTime);
         }
 
         void Apply(WindLayer layer, float level, float dt)
         {
             mix.GetTarget(layer, level, out float gain, out float pitch);
-            int index = (int)layer;
+            int index = WindClipLibrary.Slot(layer);
             var source = beds[index];
             AudioClip clip = GetLoop(layer);
             if (source.clip != clip)
@@ -233,6 +241,9 @@ namespace Qiefei
             // Fast roll pulses use their own response; leaving the layer uses the common release.
             float seconds = gain > gains[index] ? attackSeconds : releaseSeconds;
             if (layer == WindLayer.Roll && gain > 0f) seconds = rollPulseSeconds;
+            // End the air texture promptly on contact even with a very long designer-selected fade.
+            if (layer == WindLayer.Skim)
+                seconds = gain > 0 ? snow.SkimResponseSeconds : Mathf.Min(.055f, snow.SkimResponseSeconds);
             gains[index] = Mathf.Lerp(gains[index], gain, WindSignalMap.Response(dt, seconds));
             source.volume = Audible(layer) ? gains[index] * master * (1f - duck) : 0f;
             source.pitch = pitch;

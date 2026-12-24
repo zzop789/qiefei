@@ -18,16 +18,21 @@ namespace Qiefei
         public string Revision { get; private set; }
         RoundTuning practiceDraft;
         CameraZoomTuning activeZoom;
+        // Flow: accepted settings + previous settlement -> the stage, HUD and wind for one round.
+        LastStopStore stops;
+        SnowTuning activeSnow;
+        float nextTestStop;
         string draftHash;
 
         // The editor can audition a validated candidate in the same seeded layout without writing the CSV.
-        public void Audition(RoundTuning candidate, string hash)
+        public void Audition(RoundTuning candidate, string hash, float testStop = 0f)
         {
             if (round == null) return;
             practiceSeed = Seed;
             lockSeed = true;
             practiceDraft = candidate;
             draftHash = hash;
+            nextTestStop = testStop;
             round.Restart();
         }
         readonly KeyboardRunInput keyboard = new KeyboardRunInput();
@@ -65,6 +70,9 @@ namespace Qiefei
                 practiceSeed = Array.IndexOf(args, "-qiefei-all-relays") >= 0 ? 120 : 13;
                 lockSeed = true;
             }
+            // Both batch checks and editor Play Mode use an isolated, in-memory previous stop.
+            stops = new LastStopStore(!proofMode && !Application.isEditor);
+            if (proofMode) nextTestStop = PlayerProof.TestStop(args);
             BeginLayout();
             round = new RunFlow(course, activeFlight);
             round.StartingRound += BeginLayout;
@@ -74,7 +82,7 @@ namespace Qiefei
 
             stage = gameObject.AddComponent<ArcticStage>();
             stage.Initialize(course, activeFlight);
-            stage.BeginCameraRound(activeZoom);
+            BeginStage();
             Fact += stage.OnRunFact;
             hud = gameObject.AddComponent<FlightHud>();
             hud.Forecast = stage.Forecast;
@@ -99,6 +107,13 @@ namespace Qiefei
             }
         }
 
+        // Stage creation is deferred until after the first snapshot has been selected.
+        void BeginStage()
+        {
+            stage.BeginCameraRound(activeZoom);
+            stage.BeginSnowRound(activeSnow, stops.Target, activeFlight.PivotUp);
+        }
+
         // A retry changes layout and configuration together, before Rules resets its pivot.
         void BeginLayout()
         {
@@ -109,16 +124,23 @@ namespace Qiefei
             Seed = lockSeed ? practiceSeed : unchecked(++nextSeed);
             course.BeginRound(new ArcticCourse(Seed, profile));
             activeZoom = profile.Camera;
-            if (stage != null) stage.BeginCameraRound(activeZoom);
+            activeSnow = profile.Snow;
+            stops.Begin(activeFlight.PivotUp, nextTestStop);
+            nextTestStop = 0f;
+            if (stage != null) BeginStage();
             // Normalize the legacy wind curve once per trial so a fast cruise does not pin the bus.
-            sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed);
+            sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed, activeSnow);
             if (hud != null) hud.SetCourse(Seed, lockSeed);
         }
 
         void ToggleSeed()
         {
             lockSeed = !lockSeed;
-            if (round.Paused) recent?.ExcludeAttempt();
+            if (round.Paused)
+            {
+                recent?.ExcludeAttempt();
+                stops.ExcludeAttempt();
+            }
             if (lockSeed) practiceSeed = Seed;
             else practiceDraft = null;
             hud.SetCourse(Seed, lockSeed);
@@ -144,7 +166,10 @@ namespace Qiefei
             sound.Present(frame, round.Events, dt, false);
             foreach (var fact in round.Events) Fact?.Invoke(frame, fact);
             if (practiceDraft == null) record.RecordFinish(round.Previous, frame);
-            if (recent != null && recent.Observe(round.Previous, frame, !lockSeed && practiceDraft == null))
+            // A miss belongs to recent statistics but has no snow print. The two stores decide independently.
+            bool regular = !lockSeed && practiceDraft == null;
+            stops.Observe(round.Previous, frame, regular);
+            if (recent != null && recent.Observe(round.Previous, frame, regular))
                 PublishRecent();
         }
 
@@ -163,6 +188,9 @@ namespace Qiefei
             hud.ScoreOffsetPixels = stage.ScoreOffsetPixels;
             hud.BatterScreenPoint = stage.BatterScreenPoint;
             hud.PenguinScreenX = stage.PenguinScreenX;
+            // Keep distances, the crossing fade and the 3D print on the same paused/interpolated clock.
+            hud.Snow = stage.Snow;
+            hud.SettledMetres = activeSnow.TrackEnabled > 0 ? stops.SettledMetres : 0;
         }
 
         private void ResetPresentation()

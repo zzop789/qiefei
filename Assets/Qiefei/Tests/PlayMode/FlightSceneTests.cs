@@ -367,6 +367,105 @@ namespace Qiefei.Tests
             finally { game.Fact -= Observe; }
         }
 
+        // Inspect the pooled geometry at two close stops. The Rules frame remains untouched.
+        [UnityTest]
+        public IEnumerator CloseSnowTracksKeepBothNosesUntilTheStopsCoincide()
+        {
+            var stage = game.GetComponent<ArcticStage>();
+            var preset = new SnowTuning { TrackLength = 5 };
+            var frame = game.Frame;
+            frame.Phase = RunPhase.Finished;
+            frame.LaunchSpeed = 80;
+            frame.Y = .36f;
+            frame.Time = 5;
+            frame.X = 100;
+            frame.Distance = 100;
+            foreach (float mark in new[] { 103f, 97f, 100.02f })
+            {
+                stage.BeginSnowRound(preset, mark, 0);
+                stage.Present(frame);
+                var current = GameObject.Find("Settling snow print").transform;
+                var old = GameObject.Find("Previous snow print");
+                Assert.AreEqual(100, current.position.x);
+                if (mark == 100.02f)
+                {
+                    Assert.IsNull(old);
+                    Assert.AreEqual(5, current.localScale.x);
+                    continue;
+                }
+                Assert.IsNotNull(old);
+                Assert.AreEqual(mark, old.transform.position.x);
+                var lead = mark > 100 ? old.transform : current;
+                Assert.That(lead.localScale.x, Is.InRange(2f, 2.99f));
+            }
+            preset.TrackEnabled = 0;
+            stage.BeginSnowRound(preset, 103, 0);
+            stage.Present(frame);
+            Assert.IsNull(GameObject.Find("Previous snow print"));
+            Assert.IsNull(GameObject.Find("Settling snow print"));
+            Assert.Zero(stage.Snow.Target);
+            Assert.AreEqual(RunPhase.Ready, game.Frame.Phase);
+            yield return null;
+        }
+
+        // Flow: workbench audition -> real Space input -> stage and audio, with no pre-existing personal record.
+        [UnityTest]
+        public IEnumerator SnowPreviewCrossesOnceFreezesOnPauseAndClearsOnRetry()
+        {
+            var stage = game.GetComponent<ArcticStage>();
+            var draft = new RoundTuning();
+            draft.Snow.ApproachMetres = 60;
+            draft.Snow.PassSeconds = .6f;
+            draft.Snow.TrackLength = 6.5f;
+            draft.Snow.SkimStartHeight = 15;
+            draft.Snow.SkimFullHeight = 13;
+            game.Audition(draft, "snow-preview", 120);
+            yield return null;
+            Assert.Zero(stage.Snow.Target);
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+            yield return WaitForPhase(RunPhase.Charging);
+            yield return WaitForState(() => game.Frame.PhaseTime >= .96f, "test release");
+            Assert.Zero(stage.Snow.Target);
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForPhase(RunPhase.Drop);
+            Assert.Zero(stage.Snow.Target);
+            yield return WaitForState(() => stage.Snow.Approach > .86f, "old snow print approaching");
+            Assert.AreEqual(120, stage.Snow.Target);
+            Assert.False(stage.Snow.Passed);
+            var print = GameObject.Find("Previous snow print");
+            Assert.IsNotNull(print);
+            Assert.That(print.transform.position.x, Is.EqualTo(120 + draft.Flight.PivotUp).Within(.001f));
+            Assert.That(print.transform.localScale.x, Is.EqualTo(6.5f));
+            Assert.IsNull(print.GetComponent<Collider>());
+            yield return WaitForState(() => stage.Snow.Passed, "real first crossing");
+            var skim = System.Array.Find(game.GetComponents<AudioSource>(), s => s.clip && s.clip.name == "Skim");
+            Assert.IsNotNull(skim);
+            Assert.Greater(skim.volume, .01f);
+            yield return WaitForState(() => stage.Snow.Opacity < .95f, "the pass label starts fading");
+            game.GetComponent<FlightHud>().PauseRequested();
+            yield return null;
+            float paused = stage.Snow.Opacity;
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.AreEqual(paused, stage.Snow.Opacity);
+            game.GetComponent<FlightHud>().PauseRequested();
+            yield return WaitForState(() => stage.Snow.Opacity == 0, "pass fade finished");
+            Assert.True(stage.Snow.Passed);
+            game.GetComponent<FlightHud>().RestartRequested();
+            yield return null;
+            Assert.Zero(stage.Snow.Target);
+            Assert.Zero(skim.volume);
+            Assert.False(print.activeSelf);
+
+            // The editor's simulated distance is one-shot. Even a real flight after restart must not inherit it.
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+            yield return WaitForPhase(RunPhase.Charging);
+            yield return WaitForState(() => game.Frame.PhaseTime >= .96f, "second release");
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return WaitForState(() => game.Frame.Distance > 105, "second approach");
+            Assert.Zero(stage.Snow.Target);
+            Assert.False(print.activeSelf);
+        }
+
         IEnumerator WaitForPhase(RunPhase expected) =>
             WaitForState(() => game.Frame.Phase == expected, expected.ToString());
 

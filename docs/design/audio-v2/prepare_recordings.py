@@ -25,8 +25,9 @@ def emit(name, signal, rms):
     sf.write(OUT / (name + ".wav"), signal * gain, RATE, subtype="PCM_16")
 
 
-def loop(name, raw, start, low, high, rms):
-    size, overlap = RATE * 4, RATE // 4
+def loop(name, raw, start, low, high, rms, seconds=4):
+    # Keep the snow pass on a longer section of the original take than the other wind beds.
+    size, overlap = round(RATE * seconds), RATE // 4
     src = band(raw, low, high)[int(start * RATE):int(start * RATE) + size + overlap].copy()
     # Blend the final quarter-second into the start, then rotate to keep the circular seam continuous.
     fade = np.linspace(0, np.pi / 2, overlap)
@@ -50,6 +51,7 @@ if __name__ == "__main__":
         ("Air", 2, 80, 1700, .18), ("Steady", 11, 850, 3800, .18),
         ("Roll", 8, 105, 1200, .35), ("Rise", 14, 1750, 7500, .34),
         ("Brake", 18, 75, 670, .34), ("Ground", 3, 250, 2500, .25),
+        ("Skim", 5.6, 1550, 5800, .18, 5.7),
     ]:
         loop(recipe[0], wind, *recipe[1:])
     peaks, _ = find_peaks(abs(wood), height=.12 * max(abs(wood)), distance=int(.18 * RATE))
