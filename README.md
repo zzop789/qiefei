@@ -18,7 +18,15 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 翻转特技
+## 当前试玩 · 雪痕与掠雪声
+
+[离线审阅与原声对照](docs/design/大飞企鹅-雪痕与掠雪声审阅.html) · [工作台与开发记录](docs/design/snow-track.md) · [整局实录](docs/design/snow/flight.mp4) · [同种子开关对照](docs/design/snow/comparison.mp4) · [验证包](docs/design/snow/evidence.zip)
+
+上次自然滑停的位置会留下一道雪痕。靠近时显示还差多少米，落地后还可以继续追。回落时从风里听见掠过雪面的声音。整局最远成绩、特技、动物间距和镜头保持原有规则。
+
+运行 Flight 场景，打开 **Qiefei → 数值工作台 → 雪痕与掠雪声**。保留“仅试跑时模拟上局停点”的 320 米，点“同种子试跑草稿”即可提前体验。两组效果可单独开关。取消模拟可读取本次播放中真实留下的停点，点“保存并发布”后回到正常随机局生效。
+
+## 翻转特技
 
 [独立审阅页](docs/design/大飞企鹅-翻转特技审阅.html) · [同版 Markdown](docs/design/stunt-stage-1.md) · [三段同种子对照](docs/design/stunts/comparison.mp4) · [连续一局与原声](docs/design/stunts/flight.mp4) · [验证包](docs/design/stunts/evidence.zip)
 
@@ -30,7 +38,7 @@
 
 [动物间距离线预览](docs/design/大飞企鹅-动物间距审阅.html)与[规则和验证记录](docs/design/animal-spacing.md)保留 v3 改版样本。生成器只在第一只使用首只范围，之后全程均匀抽取间距，物种按权重独立抽取。仓库默认首只 52–71 米，后续 33–253 米，大象、奔跑野人、长颈鹿、接力企鹅的权重依次为 30、20、25、25。
 
-本次两版 Windows 包沿用本地调参，首只 20–53 米，后续 53–153 米，权重依次为 30、10、15、45。验证包内的 Tuning/local.csv 可复现实机配置。常规组 1,000 局自动输入的中位数为 1,898.03 米、38.09 秒，低于 120–180 秒的时长对照目标。
+本次两版 Windows 包沿用本地调参，首只 20–53 米，后续 53–153 米，权重依次为 30、10、15、45。[雪痕验证包](docs/design/snow/evidence.zip)内的 Tuning/local.csv 可复现实机配置。常规组 1,000 局自动输入的中位数为 1,898.03 米、38.09 秒，低于 120–180 秒的时长对照目标。
 
 在 **Qiefei → 数值工作台 → 动物间距** 调节距离与权重，输入种子试排前六只。可用草稿批量试跑，保存并发布后下局读取。修改 [Balance.csv](Assets/Qiefei/Tuning/Balance.csv) 后在工作台重新载入并发布。
 
@@ -51,7 +59,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-翻转特技-纯净版-Windows-x64.zip` 和 `大飞企鹅-翻转特技-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-雪痕与掠雪声-纯净版-Windows-x64.zip` 和 `大飞企鹅-雪痕与掠雪声-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可追逐这道雪痕。
 - 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A / D 调姿或翻转，满分时按空格或点橙色按钮发动特技。Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
