@@ -10,10 +10,12 @@
 
 归档输入为从作者公开试听源解码的 44.1 kHz、16-bit 立体声 FLAC。工程不依赖网络。转换脚本采用 NumPy、SciPy 和 SoundFile，先混至单声道，重采样至 24 kHz，输出 16-bit PCM。循环声长 4 秒，以 0.25 秒等功率叠接处理循环边界。将来加入单独的雪、冰滑擦素材时可替换 Ground 槽。
 
-在仓库根目录运行以下命令，从归档源重做十四条导入素材。
+掠雪声 `Skim.wav` 单独使用上述冬风从 5.6 秒开始的实录片段。保留 1,550–5,800 Hz，取 5.7 秒循环，另留 0.25 秒交叠。它按飞行高度和水平速度淡入，地表滑行仍使用 Ground。没有新增合成声。
+
+在仓库根目录运行以下命令，从归档源重做十五条导入素材。
 
 ```powershell
 py -3 docs/design/audio-v2/prepare_recordings.py
 ```
 
-特技另用三条单次音效。在这十四条素材生成后运行 `py -3 docs/design/audio-v2/prepare_stunts.py`。满分提示 StuntReady 用两段加快的 Catch 木敲声，扑翼 WingFlap 交叠 Release 和 Swing 的竹竿掠风，肚皮跳 BellyHop 将 Land 的低敲声与 Release 接合。它们走共享动作总线，搞笑版单独静音不影响这三条声音。
+特技另用三条单次音效。在这十五条素材生成后运行 `py -3 docs/design/audio-v2/prepare_stunts.py`。满分提示 StuntReady 用两段加快的 Catch 木敲声，扑翼 WingFlap 交叠 Release 和 Swing 的竹竿掠风，肚皮跳 BellyHop 将 Land 的低敲声与 Release 接合。它们走共享动作总线，搞笑版单独静音不影响这三条声音。

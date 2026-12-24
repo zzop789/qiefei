@@ -35,6 +35,9 @@ namespace Qiefei
             float t = Mathf.Clamp01(fraction);
             frame.X = Mathf.Lerp(previous.X, frame.X, t);
             frame.Y = Mathf.Lerp(previous.Y, frame.Y, t);
+            // Interpolate the actual high-water values as well, so the HUD and projected stop share one clock.
+            // Neither sample can change the committed score used for saving or settlement.
+            frame.Distance = Mathf.Lerp(previous.Distance, frame.Distance, t);
             frame.Time = Mathf.Lerp(previous.Time, frame.Time, t);
             frame.PhaseTime = Mathf.Lerp(changed ? 0f : previous.PhaseTime, frame.PhaseTime, t);
             frame.Swing = Mathf.Lerp(previous.Swing, frame.Swing, t);

@@ -4,13 +4,16 @@ using UnityEngine;
 namespace Qiefei
 {
     // Flow: App publishes the last simulation frame; this overlay only emits player intent.
-    public sealed class FlightHud : MonoBehaviour
+    public sealed partial class FlightHud : MonoBehaviour
     {
         public Action PrimaryPressed, PrimaryReleased, RestartRequested, PauseRequested;
         public Action<float> VolumeChanged;
         public Action SeedModeChanged;
         int seed;
         public RelayForecast Forecast { private get; set; }
+        // Flow: ArcticStage supplies the same signed distance that positions the groove in the ice.
+        public SnowReading Snow { private get; set; }
+        public float SettledMetres { private get; set; }
         int recentCount;
         float recentDistance, recentTime;
 
@@ -115,6 +118,8 @@ namespace Qiefei
                 GUI.BeginGroup(new Rect(ScoreOffsetPixels.x, ScoreOffsetPixels.y, Screen.width, Screen.height));
                 DrawScore();
                 GUI.EndGroup();
+                // The pennant uses world projection, not the temporary score displacement on impact.
+                if (Snow.MarkerAlpha > 0 && frame.LaunchSpeed > 0) DrawSnowPin();
                 if (Forecast != null && Forecast.Visible) DrawForecast();
             }
             if (!paused && !end)
@@ -159,11 +164,15 @@ namespace Qiefei
             bool striking = frame.Phase == RunPhase.Charging || frame.Phase == RunPhase.Drop;
             Label(Box(44, 30, 133, 25), striking ? "棒头至旋转中心" : "本次最远   /   米", 15, Quiet);
             Label(Box(173, 30, 74, 25), striking ? $"{frame.ShotTime:F2}s" : Duration(frame.Time), 16, Mint, true, true);
-            string reading = striking ? $"{frame.LineDegrees:F1}°" : frame.Distance.ToString("0.0");
+            // Align the score and the previous-stop countdown with the projected motion, including slow playback.
+            float metres = Snow.Target > 0 ? Snow.Metres : frame.Distance;
+            string reading = striking ? $"{frame.LineDegrees:F1}°" : metres.ToString("0.0");
             Label(Box(42, 52, 197, 53), reading, frame.Distance >= 100000f ? 31 : 39, Paper, true);
             string status = PhaseLabel();
             Fill(Box(26, 122, 225, 33), Ink);
             Label(Box(38, 125, 202, 26), status, 16, Mint);
+            // Never show a trace during the charge or descent from the starting perch.
+            if (!striking && Snow.Target > 0 && Snow.Opacity > 0) DrawSnowDistance();
             if (frame.LaunchSpeed > 0 && frame.Phase == RunPhase.Flight && frame.Swing > 0 &&
                 frame.Time < showStrikeUntil)
             {
@@ -171,6 +180,22 @@ namespace Qiefei
                 Label(Box(271, 28, 232, 26), $"按住 {lastHeld:F2} 秒   ·   触球 {lastPower * 100:F0}%", 15, Quiet);
                 Label(Box(270, 53, 233, 36), $"{lastDegrees:F1}°  /  {lastSpeed:F1} m/s", 20, Orange, true);
             }
+        }
+
+        // Use one quiet line under the score. Only the short approach counts down; the view never predicts a landing.
+        void DrawSnowDistance()
+        {
+            bool near = Snow.Approach > 0f;
+            Color saved = GUI.color;
+            GUI.color = new Color(saved.r, saved.g, saved.b, saved.a * Snow.Opacity);
+            var accent = Snow.Passed ? Mint : near ? Orange : Quiet;
+            Fill(Box(26, 160, 225, 35), Ink);
+            Label(Box(38, 163, 111, 25), Snow.Passed ? "越过雪痕" : near ? "距雪痕" : "上局雪痕", 15, accent, near);
+            // Match the score's precision without displaying zero before a crossing.
+            string value = near && !Snow.Passed ? $"{Mathf.Max(.1f, Snow.Remaining):F1} 米" : $"{Snow.Target:0.#} 米";
+            Label(Box(124, 163, 119, 25), value, 16, Paper, true, true);
+            if (near) Fill(Box(26, 192, 225 * Snow.Approach, 3), accent);
+            GUI.color = saved;
         }
 
         // Keep all markers under the ice line. Compression of a custom course never overlaps labels.
@@ -186,6 +211,13 @@ namespace Qiefei
             Fill(Box(left, y + 29, span, 2), Line);
             Fill(Box(left - 1, y + 26, 3, 8), Orange);
             for (int j = 1; j <= 3; j++) Fill(Box(left + span * j / 3, y + 26, 1, 7), Quiet);
+            // A tick above the strip preserves the animal names below and uses the existing metre scale.
+            if (Snow.Target > 0 && !Snow.Passed && Snow.Remaining <= RelayForecast.Range)
+            {
+                float mark = left + span * Snow.Remaining / RelayForecast.Range;
+                Fill(Box(mark - 1, y + 22, 2, 9), Orange);
+                Fill(Box(mark - 4, y + 22, 8, 3), Orange);
+            }
             float last = -100f;
             for (int i = 0; i < Forecast.Count; i++)
             {
@@ -359,7 +391,18 @@ namespace Qiefei
                 Label(Box(x + 14, y + 312, w - 28, 25), "仅统计最近 10 局随机赛道，含挥空，练习不计", 15, Quiet, false, true);
             }
             string heading = isPause ? "已暂停" : missed ? "这次挥空了" : "本次飞行结束";
-            Label(Box(x + 30, y + 20, w - 60, 58), heading, 33, Paper, true);
+            bool compare = !isPause && !missed && (Snow.Target > 0 || SettledMetres > 0);
+            Label(Box(x + 30, y + (compare ? 7 : 20), w - 60, 58), heading, 33, Paper, true);
+            // Compare the signed resting position with the old print. The score below remains the maximum.
+            if (compare)
+            {
+                float delta = -Snow.Remaining;
+                string relative = Mathf.Abs(delta) < SnowReading.SameStop ? "停在雪痕处" :
+                    delta > 0 ? $"越过 {delta:F1} 米" : $"还差 {-delta:F1} 米";
+                string note = Snow.Target > 0 ? $"上局雪痕  {Snow.Target:F1} 米     {relative}" :
+                    $"留下雪痕   {SettledMetres:F1} 米";
+                Label(Box(x + 32, y + 63, w - 64, 28), note, 17, Mint);
+            }
             string info = isPause ? "继续后回到当前飞行位置。" : missed
                 ? $"按住 {frame.ShotTime - frame.FallTime:F2} 秒     下落 {frame.FallTime:F2} 秒"
                 : $"本次最远   {frame.Distance:F1} 米     {Duration(frame.Time)}";

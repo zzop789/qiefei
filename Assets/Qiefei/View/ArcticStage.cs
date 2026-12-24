@@ -28,6 +28,9 @@ namespace Qiefei
         FlightSettings settings;
         ContentCatalog presentation;
         FlightCameraMotion cameraMotion;
+        // Jump: the goal is a world-space impression, sampled on the same frame as the live penguin.
+        SnowTrack snow;
+        public SnowReading Snow => snow.Reading;
         public Vector2 ScoreOffsetPixels { get; private set; }
         public FlightCameraPose CameraPose { get; private set; }
         public RelayForecast Forecast { get; } = new RelayForecast();
@@ -73,10 +76,13 @@ namespace Qiefei
             batter = new SnowBatterVisual(decor, actors);
             hero = new HeroPenguinVisual(this, decor, settings, actors);
             relayActors = new RelayActorPool(decor, course, actors);
+            snow = new SnowTrack(this, decor);
         }
 
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
         public void BeginCameraRound(CameraZoomTuning profile) => cameraMotion.BeginRound(profile);
+        public void BeginSnowRound(SnowTuning profile, float previousStop, float launchX) =>
+            snow.Begin(profile, previousStop, launchX);
         public void ObserveCamera(RunFrame committed) =>
             cameraMotion.Observe(committed);
 
@@ -94,6 +100,7 @@ namespace Qiefei
             BatterScreenPoint = new Vector2(anchor.x, Screen.height - anchor.y);
             PenguinScreenX = film.WorldToScreenPoint(V(f.X, f.Y, DollyLens.FlightPlaneZ)).x;
             PositionLandscape(pose.Lens);
+            snow.Present(f, pose.Lens);
             hero.Present(f, pose.ImpactOffset, wakeSettings);
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
             ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;

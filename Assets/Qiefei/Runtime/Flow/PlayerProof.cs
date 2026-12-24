@@ -54,6 +54,15 @@ namespace Qiefei
         private bool hit, finished, failed, relayReleased;
         private readonly Dictionary<string, float> peakLayerGain = new Dictionary<string, float>();
 
+        // Optional visual test fixture, read only when -qiefei-check has isolated persistence.
+        internal static float TestStop(string[] args)
+        {
+            int i = Array.IndexOf(args, "-qiefei-previous-stop");
+            if (i < 0 || i + 1 >= args.Length) return 0f;
+            return float.TryParse(args[i+1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+                && value > 0 && value < float.PositiveInfinity ? value : 0f;
+        }
+
         public static string OutputDirectory()
         {
             string[] args = Environment.GetCommandLineArgs();

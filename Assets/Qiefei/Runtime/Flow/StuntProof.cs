@@ -27,6 +27,8 @@ namespace Qiefei
             Time.captureFramerate = 50;
             yield return null;
             if (!StartRecording()) yield break;
+            // Optional diagnostic reads the same frames, without asking for an extra simulation step.
+            var snow = TestStop(Environment.GetCommandLineArgs()) > 0 ? new SnowCapture(game) : null;
             int catches = 0, launches = 0, ready = 0, flaps = 0, hops = 0;
             int air = 0, slide = 0, tail = 0;
             bool retained = false;
@@ -79,6 +81,7 @@ namespace Qiefei
                     yield return end;
                     if (soundtrack != null) CaptureMedia();
                     var frame = game.Frame;
+                    snow?.Sample(this, frame);
                     var s = frame.Stunts;
                     if (s.TurnFraction > .55f && s.Turns == 0) Still("turn");
                     if (launches == 1 && catches == 1) partial = Mathf.Max(partial, s.TurnFraction);
@@ -94,6 +97,7 @@ namespace Qiefei
             finally
             {
                 EndRecording();
+                snow?.Save(directory);
                 InputSystem.onBeforeUpdate -= Next;
                 game.Fact -= Observe;
             }

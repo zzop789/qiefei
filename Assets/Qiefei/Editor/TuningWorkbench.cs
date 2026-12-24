@@ -18,6 +18,8 @@ namespace Qiefei
         string loaded, filter = "", message = "", preview = "";
         string[] lines = Array.Empty<string>();
         CameraPointTable cameraPoints;
+        // The audition landmark lives only in the window. The published table contains presentation settings.
+        readonly SnowWorkbench snow = new SnowWorkbench();
         Vector2 scroll;
         int previewSeed = 13;
         int stuntSeed = 51;
@@ -32,7 +34,7 @@ namespace Qiefei
         {
             if (!File.Exists(Sheet)) return;
             loaded = File.ReadAllText(Sheet);
-            lines = loaded.Replace("\r\n","\n").TrimEnd('\r','\n').Split('\n');
+            lines = SnowWorkbench.Extend(loaded.Replace("\r\n","\n").TrimEnd('\r','\n').Split('\n'));
             cameraPoints = CameraPointTable.Bind(lines);
             message = preview = "";
         }
@@ -109,6 +111,10 @@ namespace Qiefei
                 if (GUILayout.Button("动物间距")) { filter = "Course"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("全部")) { filter = preview = ""; scroll = Vector2.zero; }
             }
+            // Keep both effects and the two independent switches accessible in a narrow dock.
+            if (GUILayout.Button(SnowWorkbench.Title)) { filter = SnowWorkbench.Title; preview = ""; scroll = Vector2.zero; }
+            bool snowPanel = filter == SnowWorkbench.Title;
+            if (snowPanel) snow.DrawTrial();
             if (filter == "Camera") EditorGUILayout.HelpBox(
                 "速度与有符号加速度相加后，响应限制在 0–1。越大取景越远，减速时拉近。挥棒特写和低速放大比例在 QiefeiContent 的镜头设置中调整。", MessageType.Info);
             if (filter == "特技")
@@ -178,7 +184,9 @@ namespace Qiefei
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUI.BeginChangeCheck();
             var points = filter == "Camera" ? cameraPoints : null;
-            for (int i=1; i<lines.Length; i++)
+            // The dedicated view and the general search edit the very same draft.
+            if (snowPanel) SnowWorkbench.DrawRows(lines);
+            for (int i=1; !snowPanel && i<lines.Length; i++)
             {
                 if (points != null && points.Contains(i)) continue;
                 int comma = lines[i].LastIndexOf(',');
@@ -223,6 +231,7 @@ namespace Qiefei
         {
             string[] parts = key.Split(',');
             if (parts.Length != 4) return key;
+            if (parts[1] == "Snow") return SnowWorkbench.Label(parts[3]);
             if (parts[1] == "Camera" && parts[2] != "Default")
             {
                 bool accel = parts[2].StartsWith("Acceleration", StringComparison.Ordinal);
@@ -252,8 +261,11 @@ namespace Qiefei
                 var game = FindFirstObjectByType<DemoGame>();
                 if (!game || !game.HasFrame) throw new InvalidOperationException("请先运行 Flight 场景。");
                 var candidate = useDraft ? TuningSheet.Parse(string.Join("\n", lines)) : null;
-                game.Audition(candidate, useDraft ? TuningSheet.Hash(candidate) : null);
+                // Both A/B buttons use the same optional landmark and actual course.
+                float mark = filter == SnowWorkbench.Title ? snow.TrialMetres : 0;
+                game.Audition(candidate, useDraft ? TuningSheet.Hash(candidate) : null, mark);
                 message = "练习种子 " + game.Seed + " · 配置 " + game.Revision.Substring(0,12);
+                if (mark > 0) message += $" · 模拟上局 {mark:0.#} 米";
             }
             catch (Exception e) { message = e.Message; }
         }
