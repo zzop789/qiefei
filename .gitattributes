@@ -30,3 +30,6 @@ docs/design/strike-speed/*.csv -text whitespace=cr-at-eol
 docs/design/大飞企鹅-翻转特技审阅.html binary
 docs/design/stunts/*.mp4 binary
 docs/design/stunts/*.zip binary
+docs/design/大飞企鹅-雪痕与掠雪声审阅.html binary
+docs/design/snow/*.mp4 binary
+docs/design/snow/*.zip binary
