@@ -1,0 +1,46 @@
+{
+  "browser": "159.0.8154.113",
+  "file": "b21c6c2043dab9201c7ea62eb08cf57be58df69dffd0ec279ef098bd974ff989",
+  "report": [
+    "visible Chinese titles, text, stage links and local images",
+    "real-time playback, chapter seeking, comparison and time preservation",
+    "7 full-speed close videos, frame/clip toggle, chapter jump, native playback and pause",
+    "50 Unity role stills across 6 templates, dialog, Escape",
+    "all 7 rescue frames and 126 base-five combinations, spacing edit and reset",
+    "offline video, proof and UTF-8 feedback downloads match",
+    "12 widths tested",
+    "no external requests, overflows, missing illustrations or browser errors"
+  ],
+  "widths": [
+    1920,
+    1366,
+    1152,
+    1051,
+    1024,
+    800,
+    768,
+    540,
+    430,
+    390,
+    360,
+    320
+  ],
+  "art": [
+    "6 prefabs",
+    "44 action frames",
+    "6 contact frames",
+    "7 videos"
+  ],
+  "evidenceSha256": "f0d3ed79e64b2136465f2b257bb208723e2ac97e82af175c3fe4109edeb2108e",
+  "mainVideoSha256": "da3d51714e3b78cddf9f3dcac2d76356cfa47e542ab039c7d616fbd2fdcf03e7",
+  "comparisonSha256": "6038c9d6e282c8e668c45ad432e3d9e043de0702eaa7cd65e5759d37de653877",
+  "boardSha256": "9f32381a99fe96a2c9dc79c6d11b2852f0aadc13d07b206866c2b146bbe5b018",
+  "editorRevisions": [
+    "d084f17",
+    "88a635c"
+  ],
+  "playerRevisions": [
+    "512f9c9",
+    "b65a0c9"
+  ]
+}
