@@ -18,13 +18,17 @@
 - **美术**　[换装说明](docs/design/大飞企鹅-美术使用说明.html) · [Markdown](docs/design/actor-art-guide.md) · [Blender 源文件](ArtSource/Penguin/Penguin.blend) · [Unity 模板与 FBX](Assets/Qiefei/Actors/HeroPenguin/Standard) · [独立导入包](docs/design/actor-template/StandardPenguin.unitypackage)
 - **程序**　[代码接入说明](docs/design/大飞企鹅-角色模板开发说明.html) · [Markdown](docs/design/actor-code-guide.md)。动作选择由表现层负责，模板保存映射与挂点，特殊控制组件按模型选配。
 
-## 当前试玩 · 雪痕与掠雪声
+## 当前试玩 · 雪痕追逐与全速冲刺
 
-[离线审阅与原声对照](docs/design/大飞企鹅-雪痕与掠雪声审阅.html) · [工作台与开发记录](docs/design/snow-track.md) · [整局实录](docs/design/snow/flight.mp4) · [同种子开关对照](docs/design/snow/comparison.mp4) · [验证包](docs/design/snow/evidence.zip)
+[离线实机审阅](docs/design/大飞企鹅-雪痕追逐与全速冲刺审阅.html) · [调参与验证记录](docs/design/snow-chase.md) · [原速实机](docs/design/snow-chase/flight.mp4) · [同种子对照](docs/design/snow-chase/comparison.mp4) · [验证包](docs/design/snow-chase/evidence.zip)
 
-上次自然滑停的位置会留下一道雪痕。靠近时显示还差多少米，落地后还可以继续追。回落时从风里听见掠过雪面的声音。整局最远成绩、特技、动物间距和镜头保持原有规则。
+平飞时企鹅随气流轻轻左右摆动。右上角小地图用本局最远距离追逐上一局的真实停点，左边的齿轮控制音量。进度达到 95% 时，金色大字显示剩余米数。越过雪痕的瞬间获得一次全速飞行，蓝白尾流和风声随速度接上。全程原速。
 
-运行 Flight 场景，打开 **Qiefei → 数值工作台 → 雪痕与掠雪声**。保留“仅试跑时模拟上局停点”的 320 米，点“同种子试跑草稿”即可提前体验。两组效果可单独开关。取消模拟可读取本次播放中真实留下的停点，点“保存并发布”后回到正常随机局生效。
+**马上试一棒**　完整解压 Windows 包，双击 `320米追逐试飞.cmd`。重开仍追 320 米，正式成绩与上局停点不受影响。正常游戏直接运行 `Qiefei.exe`，自然滑停后下一局就能追逐这道雪痕。
+
+**在 Unity 中对照**　运行 Flight 场景，打开 **Qiefei → 数值工作台 → 雪痕追逐、冲刺与掠雪声**，勾选「仅试跑时模拟上局停点」。设好距离，用「同种子试跑草稿」调整摆幅、倒数、冲刺和风声。对照已发布值，确认后点「保存并发布」。取消模拟可以追逐本次播放中真实留下的停点。
+
+视觉参考见[最初的 HTML 预演](docs/design/大飞企鹅-雪痕追逐与全速冲刺演示.html)。上一版的地面印痕和掠雪声见[设计记录](docs/design/snow-track.md)及[实机审阅](docs/design/大飞企鹅-雪痕与掠雪声审阅.html)。
 
 ## 翻转特技
 
@@ -38,7 +42,7 @@
 
 [动物间距离线预览](docs/design/大飞企鹅-动物间距审阅.html)与[规则和验证记录](docs/design/animal-spacing.md)保留 v3 改版样本。生成器只在第一只使用首只范围，之后全程均匀抽取间距，物种按权重独立抽取。仓库默认首只 52–71 米，后续 33–253 米，大象、奔跑野人、长颈鹿、接力企鹅的权重依次为 30、20、25、25。
 
-本次两版 Windows 包沿用本地调参，首只 20–53 米，后续 53–153 米，权重依次为 30、10、15、45。[雪痕验证包](docs/design/snow/evidence.zip)内的 Tuning/local.csv 可复现实机配置。常规组 1,000 局自动输入的中位数为 1,898.03 米、38.09 秒，低于 120–180 秒的时长对照目标。
+本次两版 Windows 包沿用本地调参，首只 20–53 米，后续 53–153 米，权重依次为 30、10、15、45。[追逐验证包](docs/design/snow-chase/evidence.zip)中的 `Tuning/local.csv` 可复现实机配置。常规组每组 1,000 局自动输入，无历史目标时中位数为 1,898.03 米、38.09 秒，连续继承上局停点时为 2,320.00 米、42.67 秒。中位时长仍低于 120–180 秒的调参目标。
 
 在 **Qiefei → 数值工作台 → 动物间距** 调节距离与权重，输入种子试排前六只。可用草稿批量试跑，保存并发布后下局读取。修改 [Balance.csv](Assets/Qiefei/Tuning/Balance.csv) 后在工作台重新载入并发布。
 
@@ -47,7 +51,7 @@
 以下影像和航程数据基于旧版动物布局，保留作镜头与击球手感的历史对照。打开[独立审阅页](docs/design/大飞企鹅-连续蓄力与触球审阅.html)或[同版 Markdown](docs/design/live-strike.md)。在同一条轨迹上看[开局与接力实录](docs/design/swing-camera/speed-flight.mp4)和[新旧镜头对照](docs/design/swing-camera/comparison.mp4)。离线页也可以自己试一棒、切换同一位置的近远景、标注帧号和导出反馈。[验证包](docs/design/swing-camera/evidence.zip)收录逐步运动、镜头记录、航程样本与复测脚本。历史数据见[透视变焦与万米飞行](docs/design/dolly-range.md)、[蓄力与变速镜头](docs/design/strike-speed.md)和[第二阶段试玩记录](docs/design/phase-2-review.md)。
 
 - 基线版（纯净版）使用 `main`，搞笑增量版使用 `funny-incremental`。蓄力和起挥前保持待机取景，挥棒拉近，击飞加速时拉远，减速时收近。接力再抛同样响应速度。固定地平线与企鹅横向位置，旋转中心最高到屏幕 70%。
-- **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位**、**特技** 和 **动物间距**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
+- **Qiefei → 数值工作台** 可调 **蓄力与击球**、**镜头点位**、**特技**、**动物间距** 和 **雪痕追逐、冲刺与掠雪声**。改草稿后可试算三次离棒或批量试跑航程。**Qiefei → 航程试跑** 可以直接对发布值跑 100、500 或 1,000 局，导出 CSV。脚本试跑结果和真人试玩记录分开评估。
 - **Qiefei → 项目导航 → 调节拖尾、尾流环与镜头** 可调挥棒特写、退出时长、低速放大和前后景透视强度。**Qiefei → 飞行遥测** 可观察开局计时、连线角、离棒角、空速、镜头倍率、可见宽度、视场角与机距。早期[拖尾回放](docs/design/flight-wake.html)和[验收记录](docs/design/flight-wake.md)保留作历史对照。
 - 飞行时左下预览前方 150 米。在准备、暂停或结算界面点击种子条可锁住赛道。结算页显示最近十局随机赛道的距离与时长中位数，挥空计零，练习和中途重开不计。搞笑版用 F8 独立切换漫画音效。
 
@@ -59,7 +63,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-雪痕与掠雪声-纯净版-Windows-x64.zip` 和 `大飞企鹅-雪痕与掠雪声-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可追逐这道雪痕。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-雪痕追逐与全速冲刺-纯净版-Windows-x64.zip` 和 `大飞企鹅-雪痕追逐与全速冲刺-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可追逐这道雪痕。
 - 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A / D 调姿或翻转，满分时按空格或点橙色按钮发动特技。Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
