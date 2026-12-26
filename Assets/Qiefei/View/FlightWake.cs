@@ -29,9 +29,8 @@ namespace Qiefei
         readonly Vector3[] positions = new Vector3[FlightWakeLines.TrailPoints];
         readonly float[] strengths = new float[FlightWakeLines.TrailPoints];
         int nextSlot, count, nextTick;
-        float startTime, ringLength;
-        bool released;
-        RunPhase lastPhase;
+        // 每段自由飞行各自留迹，接住时彻底断开，放手后从新的挂点起算。
+        float startTime;
         Sample head;
         FlightWakeSettings settings;
 
@@ -52,7 +51,6 @@ namespace Qiefei
             {
                 if (count > 0) lines.Hide();
                 count = 0;
-                lastPhase = frame.Phase;
                 return;
             }
 
@@ -62,16 +60,14 @@ namespace Qiefei
                 Speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy)
             };
             float dt = current.Time - head.Time;
-            if (count == 0 || dt < -.05f || dt > Mathf.Max(1.4f, values.RingHistorySeconds))
+            // 时间跳跃、重开或新接力不应跨过这些空档连接旧轨迹。
+            if (count == 0 || dt < -.05f || dt > FlightWakeSettings.MaxHistorySeconds)
             {
-                released = lastPhase == RunPhase.Held || lastPhase == RunPhase.Stacked;
                 startTime = current.Time;
                 nextTick = 1;
-                ringLength = 0;
                 count = 0;
                 Store(current);
                 head = current;
-                lastPhase = RunPhase.Flight;
                 lines.Hide();
                 return;
             }
@@ -90,21 +86,16 @@ namespace Qiefei
                 head = current;
             }
 
-            // Pausing freezes the clock and history but keeps Inspector edits visible.
+            // 先取真实尾挂点历史，再在表现层叠加柔和偏移。刚离手时没有的那段历史不能冒出竖线。
+            float span = Mathf.Min(values.TrailSeconds, head.Time - startTime);
             for (int i = 0; i < positions.Length; i++)
             {
-                float age = values.TrailSeconds * i / (positions.Length - 1);
+                float age = span * i / (positions.Length - 1);
                 var point = SampleAt(head.Time - age);
                 positions[i] = point.Position;
                 strengths[i] = Mathf.Clamp01(point.Speed / values.FullSpeed);
             }
-            lines.DrawTrail(positions, strengths, values);
-
-            float targetLength = released || frame.PhaseTime >= values.RingDelay ? Mathf.Clamp(head.Speed * .16f, .6f, 4.2f) : 0;
-            bool hadRings = ringLength > 0;
-            ringLength = Mathf.MoveTowards(ringLength, targetLength, dt * (targetLength > ringLength ? 5f : 3.5f));
-            if (ringLength > 0) DrawRings(strengths[0], values);
-            else if (hadRings) lines.HideRings();
+            lines.DrawTrail(positions, strengths, head.Time, values);
         }
 
         void Store(Sample sample)
@@ -129,21 +120,5 @@ namespace Qiefei
             return newer;
         }
 
-        void DrawRings(float strength, in FlightWakeSettings.Values values)
-        {
-            for (int i = 0; i < FlightWakeLines.RingCount; i++)
-            {
-                float phase = Mathf.Repeat((head.Time - startTime) / values.RingPeriod + i / (float)FlightWakeLines.RingCount, 1f);
-                float distance = (.15f + .85f * phase) * ringLength;
-                // Retain the long climb/dive silhouette inside the short, metre-scaled wake.
-                var past = SampleAt(head.Time - phase * values.RingHistorySeconds);
-                var center = head.Position;
-                center.x = Mathf.MoveTowards(center.x, past.Position.x, distance);
-                center.y = Mathf.Lerp(center.y, past.Position.y, values.RingHeightRatio * strength);
-                float opacity = strength * Mathf.Clamp01(ringLength) * Mathf.Sin(Mathf.PI * phase);
-                float radius = (.2f + .64f * phase) * strength;
-                lines.DrawRing(i, center, radius, opacity);
-            }
-        }
     }
 }

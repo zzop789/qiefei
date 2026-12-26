@@ -369,42 +369,90 @@ namespace Qiefei.Tests
 
         // Inspect the pooled geometry at two close stops. The Rules frame remains untouched.
         [UnityTest]
-        public IEnumerator CloseSnowTracksKeepBothNosesUntilTheStopsCoincide()
+        public IEnumerator CompanionStaysBuriedUntilStrictCrossingThenLeavesWithoutColliding()
         {
             var stage = game.GetComponent<ArcticStage>();
-            var preset = new SnowTuning { TrackLength = 5 };
-            var frame = game.Frame;
-            frame.Phase = RunPhase.Finished;
-            frame.LaunchSpeed = 80;
-            frame.Y = .36f;
-            frame.Time = 5;
-            frame.X = 100;
-            frame.Distance = 100;
-            foreach (float mark in new[] { 103f, 97f, 100.02f })
+            var preset = new SnowTuning();
+            var f = new RunFrame { Phase=RunPhase.Flight, LaunchSpeed=80, Time=5, X=96, Y=4,
+                Distance=96, HolderIndex=-1, Vx=60 };
+            stage.BeginSnowRound(preset,100,0);
+            stage.Present(f);
+            var pit = GameObject.Find("Rescue pit");
+            var companion = GameObject.Find("Rescue partner");
+            Assert.NotNull(companion);
+            Assert.AreEqual(100,pit.transform.position.x);
+            Assert.AreEqual(100,companion.transform.position.x);
+            Assert.IsNull(pit.GetComponentInChildren<Collider>());
+            Assert.IsNull(companion.GetComponentInChildren<Collider>());
+            var model = companion.GetComponentInChildren<ActorArtTemplate>();
+            Assert.AreEqual("HeroPenguin",model.role);
+            Assert.Less(model.transform.parent.localRotation.eulerAngles.z,310f);
+            Assert.Greater(model.transform.parent.localRotation.eulerAngles.z,280f);
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            int kick = skin.sharedMesh.GetBlendShapeIndex("KickLeft");
+            if (kick >= 0)
             {
-                stage.BeginSnowRound(preset, mark, 0);
-                stage.Present(frame);
-                var current = GameObject.Find("Settling snow print").transform;
-                var old = GameObject.Find("Previous snow print");
-                Assert.AreEqual(100, current.position.x);
-                if (mark == 100.02f)
-                {
-                    Assert.IsNull(old);
-                    Assert.AreEqual(5, current.localScale.x);
-                    continue;
-                }
-                Assert.IsNotNull(old);
-                Assert.AreEqual(mark, old.transform.position.x);
-                var lead = mark > 100 ? old.transform : current;
-                Assert.That(lead.localScale.x, Is.InRange(2f, 2.99f));
+                float first = skin.GetBlendShapeWeight(kick);
+                stage.Present(f);
+                Assert.AreEqual(first,skin.GetBlendShapeWeight(kick));
+                f.Time += .16f;
+                stage.Present(f);
+                Assert.AreNotEqual(first,skin.GetBlendShapeWeight(kick));
             }
-            preset.TrackEnabled = 0;
-            stage.BeginSnowRound(preset, 103, 0);
-            stage.Present(frame);
-            Assert.IsNull(GameObject.Find("Previous snow print"));
-            Assert.IsNull(GameObject.Find("Settling snow print"));
+            f.Distance=f.X=100;
+            stage.Present(f);
+            Assert.IsFalse(stage.Snow.Passed);
+            f.Distance=f.X=100.01f;
+            stage.Present(f);
+            Assert.IsTrue(stage.Snow.Passed);
+            f.Time+=.4f;
+            stage.Present(f);
+            Assert.Greater(companion.transform.position.y,2);
+            Assert.Less(companion.transform.position.x,f.X);
+            Assert.AreEqual(100,pit.transform.position.x);
+            // 高水位不回退，伙伴不会被重新埋回去。
+            f.X=99;
+            f.Time+=preset.PassSeconds;
+            stage.Present(f);
+            Assert.IsFalse(companion.activeSelf);
+            Assert.IsTrue(stage.Snow.Passed);
+            preset.TrackEnabled=0;
+            stage.BeginSnowRound(preset,103,0);
+            stage.Present(f);
+            Assert.False(pit.activeSelf || companion.activeSelf);
             Assert.Zero(stage.Snow.Target);
-            Assert.AreEqual(RunPhase.Ready, game.Frame.Phase);
+            Assert.AreEqual(RunPhase.Ready,game.Frame.Phase);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FlagPickupAndPanelRemainInStepAcrossReplayPauseAndCarry()
+        {
+            var hud = game.GetComponent<FlightHud>();
+            var f = new RunFrame { Phase=RunPhase.Flight, LaunchSpeed=80, Time=5, Distance=2499.99f };
+            hud.BeginChase(new ChaseTuning(),new SnowTuning());
+            hud.ShowFlight(f,default);
+            Assert.AreEqual(4,hud.Nodes.Pennants);
+            f.Time+=.02f;
+            f.Distance=2500;
+            hud.ShowFlight(f,default);
+            Assert.AreEqual(5,hud.Nodes.Count);
+            Assert.AreEqual(1,hud.Nodes.Pennants);
+            Assert.AreEqual(1,hud.PickupRank);
+            Assert.AreEqual(1,hud.Nodes.AtRank(hud.PickupRank));
+            float at = hud.PickupAge;
+            hud.ShowFlight(f,default);
+            Assert.AreEqual(at,hud.PickupAge);
+            f.Time+=.5f;
+            f.X-=12;
+            hud.ShowFlight(f,default);
+            Assert.That(hud.PickupAge,Is.EqualTo(at+.5f).Within(.001f));
+            hud.BeginChase(new ChaseTuning {NodeSpacing=100},new SnowTuning());
+            Assert.AreEqual(0,hud.Nodes.Count);
+            hud.ShowFlight(f,default);
+            Assert.AreEqual(25,hud.Nodes.Count);
+            Assert.AreEqual(2,hud.PickupRank);
+            Assert.AreEqual(1,hud.Nodes.AtRank(2));
             yield return null;
         }
 
@@ -436,15 +484,15 @@ namespace Qiefei.Tests
             InputSystem.QueueStateEvent(keys, new KeyboardState());
             yield return WaitForPhase(RunPhase.Drop);
             Assert.Zero(stage.Snow.Target);
-            yield return WaitForState(() => stage.Snow.Approach > .86f, "old snow print approaching");
+            yield return WaitForState(() => stage.Snow.Approach > .86f, "rescue partner approaching");
             Assert.AreEqual(120, stage.Snow.Target);
             Assert.True(hud.Chase.HasGoal && hud.Chase.Visible);
             Assert.False(hud.Chase.Passed);
             Assert.False(stage.Snow.Passed);
-            var print = GameObject.Find("Previous snow print");
+            var print = GameObject.Find("Rescue pit");
             Assert.IsNotNull(print);
             Assert.That(print.transform.position.x, Is.EqualTo(120 + draft.Flight.PivotUp).Within(.001f));
-            Assert.That(print.transform.localScale.x, Is.EqualTo(6.5f));
+            Assert.IsNotNull(GameObject.Find("Rescue partner"));
             Assert.IsNull(print.GetComponent<Collider>());
             yield return WaitForState(() => stage.Snow.Passed, "real first crossing");
             Assert.AreEqual(1, boosts);

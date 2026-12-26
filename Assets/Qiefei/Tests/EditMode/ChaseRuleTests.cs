@@ -44,10 +44,12 @@ namespace Qiefei.Tests
             var tuning = new ChaseTuning();
             var run = new PenguinRun(new Lane(), new FlightSettings(), new ChaseGoal(320, tuning));
             tuning.BoostSpeed = 1;
-            tuning.BoostSeconds = 5;
+            // 越线前调整工作台也不影响已经抽好的这一棒。
+            float expected = new ChaseGoal(320, new ChaseTuning()).Seconds;
+            tuning.BoostMinSeconds = tuning.BoostMaxSeconds = .08f;
             var control = new PenguinRun(new Lane(), new FlightSettings());
             int bursts = 0, active = 0;
-            for (int i = 0; i < 520; i++)
+            for (int i = 0; i < 780; i++)
             {
                 var previous = run.Frame;
                 run.Step(.02f, Input(i));
@@ -65,7 +67,7 @@ namespace Qiefei.Tests
                     Assert.LessOrEqual(previous.Distance, 320);
                     Assert.Greater(f.Distance, 320);
                     Assert.That(f.Chase.StartedAt, Is.EqualTo(f.Chase.CrossedAt));
-                    Assert.That(f.Chase.Duration, Is.EqualTo(.85f));
+                    Assert.That(f.Chase.Duration, Is.EqualTo(expected));
                 }
                 Assert.That(f.Time - previous.Time, Is.EqualTo(.02f).Within(.0001f));
                 Assert.That(f.LaunchSpeed, Is.EqualTo(control.Frame.LaunchSpeed));
@@ -73,7 +75,7 @@ namespace Qiefei.Tests
                 Assert.That(Speed(f), Is.EqualTo(132f).Within(.002f));
                 active++;
             }
-            Assert.That(active, Is.InRange(42, 43));
+            Assert.That(active*.02f, Is.EqualTo(expected).Within(.025f));
             Assert.AreEqual(1, bursts);
             Assert.False(run.Frame.Chase.Active(run.Frame.Time));
             Assert.Greater(run.Frame.Distance, control.Frame.Distance + 40);
@@ -132,7 +134,7 @@ namespace Qiefei.Tests
         }
 
         [Test]
-        public void SlideReentersFlightAndASecondContactEndsThrustWithoutRearming()
+        public void SlideReentersFlightAndRealContactsDoNotConsumeOrRenewTheRemainingReward()
         {
             var goal = new ChaseGoal(35, new ChaseTuning());
             var f = new RunFrame { Phase = RunPhase.Slide, Distance = 35, Time = 4, Vx = 3, Angle = .32f };
@@ -143,15 +145,61 @@ namespace Qiefei.Tests
             Assert.AreEqual(.32f, f.Angle);
             Assert.AreEqual(RunPhase.Flight, f.Phase);
             Assert.That(Speed(f), Is.EqualTo(132).Within(.001f));
+            // 同一笔推进遇到真实接住、放手和着陆时可分段用完，绝不重置已用额度。
             SnowChase.Interrupt(ref f, 4.12f);
-            Assert.False(f.Chase.Active(4.13f));
+            f.Phase = RunPhase.Stacked;
+            f.Time = 5.12f;
+            f.Vx = 11;
+            Assert.False(f.Chase.Active(f.Time));
             SnowChase.Interrupt(ref f, 5f);
-            Assert.That(f.Chase.Duration, Is.EqualTo(.12f).Within(.00001f));
+            Assert.AreEqual(goal.Seconds, f.Chase.Duration);
+            Assert.That(f.Chase.Elapsed(f.Time), Is.EqualTo(.12f).Within(.00001f));
             Assert.Zero(f.Chase.ContactFade(4.3f));
+            Assert.False(SnowChase.Commit(ref f, goal));
+            Assert.AreEqual(11, f.Vx);
+            f.Phase = RunPhase.Flight;
+            Assert.False(SnowChase.Commit(ref f, goal));
+            Assert.That(Speed(f), Is.EqualTo(132).Within(.001f));
+            Assert.That(f.Chase.Remaining(f.Time), Is.EqualTo(goal.Seconds - .12f).Within(.00001f));
+            SnowChase.Interrupt(ref f, 5.2f);
+            f.Phase = RunPhase.Slide;
+            f.Time = 5.203f;
+            f.Vy = 0;
+            Assert.False(SnowChase.Commit(ref f, goal));
+            Assert.AreEqual(RunPhase.Flight, f.Phase);
+            Assert.AreEqual(8, f.Vy);
+            Assert.That(f.Chase.Elapsed(f.Time), Is.EqualTo(.2f).Within(.00001f));
+            f.Time += goal.Seconds;
+            SnowChase.Interrupt(ref f, f.Time);
+            f.Phase = RunPhase.Slide;
+            Assert.False(SnowChase.Commit(ref f, goal));
+            Assert.AreEqual(RunPhase.Slide, f.Phase);
             f.Distance = 26;
             Assert.False(SnowChase.Commit(ref f, goal));
             f.Distance = 50;
             Assert.False(SnowChase.Commit(ref f, goal));
+        }
+
+        // 同种子只取一次，足够多种子覆盖整段。时长不能被进度、重试次数或目标距离调制。
+        [Test]
+        public void IndependentRewardDurationCoversBothEndsAndReplaysAcrossRestarts()
+        {
+            var c = new ChaseTuning();
+            double sum = 0;
+            var bins = new int[10];
+            for (int i = -5000; i < 5000; i++)
+            {
+                float t = new ChaseGoal(320, c, i).Seconds;
+                Assert.AreEqual(t, new ChaseGoal(5500, c, i).Seconds);
+                Assert.That(t, Is.InRange(3f, 5f));
+                bins[Math.Min(9, (int)((t - 3f)*5))]++;
+                sum += t;
+            }
+            Assert.That(sum / 10000, Is.EqualTo(4).Within(.03));
+            foreach (int count in bins) Assert.That(count, Is.InRange(850, 1150));
+            c.BoostMaxSeconds = c.BoostMinSeconds = 4.1f;
+            Assert.AreEqual(4.1f, new ChaseGoal(1, c, int.MinValue).Seconds);
+            Assert.AreEqual(4.1f, new ChaseGoal(1, c, int.MaxValue).Seconds);
         }
 
         [Test]

@@ -1,4 +1,4 @@
-// Flow: FlightHud 提供同一插值帧的路线、尾挂点和计时。两遍绘制都不读 _Time，不接触相机投影。
+// Flow: FlightHud 提供同一插值帧的路线、尾挂点和计时。三遍绘制都不读 _Time，不接触相机投影。
 Shader "Qiefei/ChaseIce"
 {
     Properties { _MainTex("追逐图集", 2D) = "white" {} }
@@ -10,7 +10,7 @@ Shader "Qiefei/ChaseIce"
         CGINCLUDE
         #include "UnityCG.cginc"
         sampler2D _MainTex;
-        float4 _Route, _MapState, _Burst, _Bird, _Trail;
+        float4 _Route, _MapState, _Burst, _Bird, _Trail, _Flag, _Partner;
 
         struct Pixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
         Pixel vert(appdata_img v)
@@ -22,8 +22,12 @@ Shader "Qiefei/ChaseIce"
         }
         // IMGUI 的屏幕后备缓冲按显示颜色混合。图集先还原到 sRGB，避免再次压暗底色。
         half3 OutputColour(half3 rgb) { return saturate(rgb); }
-        float Band(float d, float r) { return 1.0 - smoothstep(r-.8, r+.8, abs(d)); }
-        // 与 ChaseRoute.Y() 同一条曲线。缩放以旧旗子为锚点，先看全程再看最后一段。
+        float Band(float d, float r)
+        {
+            float edge = max(.8, .54*fwidth(d));
+            return 1.0 - smoothstep(r-edge, r+edge, abs(d));
+        }
+        // 与 ChaseRoute.Y() 同一条曲线。缩放以伙伴为锚点，先看全程再看最后一段。
         float TrailHeight(float x)
         {
             float a = 1.0 + (x - _Route.x) * _Route.z / 352.0;
@@ -143,42 +147,25 @@ Shader "Qiefei/ChaseIce"
             Over(result,float3(.84,1,1),rays*.89*flash);
             Over(result,float3(.75,.97,1),Ice(uv,t,44)*flash*.65);
 
-            // 冲击环只前进一次。中心的白光收在企鹅周围，地平线与相机不抖动。
-            float arc = saturate(t/.58);
-            float2 q = hero+float2(_Bird.w*.06*arc,0);
-            float radial = length(q/float2(.068+.32*arc,.08+.75*arc));
-            float ring = Line(radial-1.0,(.001+.008*(1.0-arc))/(.093+.47*arc),aa*9);
+            // 起始白光和周边速度线负责冲击感。尾流只用开放的羽状气丝，贴着真实尾挂点。
             Over(result,float3(.9,1,1),flash*pulse*(.17+.48*exp2(-dot(hero,hero)*6.2)));
-            Over(result,float3(.94,1,1),flash*ring*(1.0-arc)*(1.0-arc));
-            // 由实际模型尾挂点出发，沿运动方向拉出三层有不同频率的气流。
             float2 tail = (uv-_Trail.xy)*screen;
             tail.y -= tail.x*_Trail.z;
-            float back = saturate(-tail.x/max(.01,_Bird.x*_Bird.w));
-            float wobble = .098*sin(t*11.6-back*16.0)*back+.028*cos(t*20.0-back*13.0);
-            float w = r*(.25+.54*back)*(.94+.09*sin(t*10.4-back*15.0)+.04*sin(t*25.0-back*41.0));
-            float across = abs(tail.y-r*wobble)/max(w,.001);
-            float jet = saturate(.48-tail.x/(.59*r))*(.54+.46*smoothstep(0,.14,t));
-            Over(result,float3(.1,.48,1),jet*(1-smoothstep(1.05,1.18,across))*.62);
-            Over(result,float3(.03,.82,1),jet*(1-smoothstep(.79,.87,across))*.9);
-            Over(result,float3(.49,1,1),jet*(1-smoothstep(.38,.46,across)));
-            Over(result,float3(1,1,1),jet*(1-smoothstep(.18,.23,across)));
-            // 弓形激波与连续的小尾环均使用当前模型尺寸，冲刺时绕过主体。
-            float2 local = hero/r;
-            local.y -= local.x*_Trail.z;
-            float bow = local.x + local.y*local.y*.97 - 1.17;
-            float mask = smoothstep(-3.1,-.92,local.x);
-            Over(result,float3(.2,1,1),Line(bow-.16,.062,.065)*mask*.68);
-            Over(result,float3(.95,1,1),Line(local.x+local.y*local.y*.68-1.24,.044,.073)*mask*.48);
-            Over(result,float3(.92,1,1),Line(bow,.044,.044)*mask);
-            for(int j=0;j<4;j++)
+            float b = saturate(-tail.x/max(.01,_Trail.x*_Bird.w));
+            float jet = (1-smoothstep(-.16*r,.08*r,tail.x)) * (.62+.38*smoothstep(0,.13,t));
+            float ridge = tail.y/r - b*(.21*sin(t*4.9-b*6.6)+.095*cos(t*7.8-b*9.1));
+            float mist = ridge/(.27+.59*b);
+            Over(result,float3(.11,.68,.98),jet*exp2(-mist*mist)*.6);
+            Over(result,float3(.51,.96,1),jet*exp2(-mist*mist*3.2)*.48);
+            Over(result,float3(.93,1,1),jet*exp2(-mist*mist*22)*(.92-.68*b));
+            [unroll] for(int j=0;j<3;j++)
             {
-                float age = (t-j*.16)/.83;
-                float a = saturate(age);
-                float2 origin = local - float2(.41-a*2.18,0);
-                float radius = .28+1.89*(2*a-a*a);
-                float rr = length(origin*float2(2.56,1))-radius;
-                float e = (1.0-a)*(1.0-a)*step(0,age);
-                Over(result,float3(.81,1,1),Line(rr,.056,.036)*e*flash);
+                float k = (float)j;
+                float gust = t*(5.7+.94*k)+k*2.19;
+                float spread = b*(1.0-.65*b);
+                float arc = spread*((k-1)*.84+.71*sin(gust-b*7.9)+.22*cos(gust*1.6-b*13.4));
+                float thread = Line(r*(ridge-arc),r*(.022+.022*(1-b)),aa);
+                Over(result,float3(.92,1,1),jet*thread*(.79-.51*b));
             }
             // 白色冰晶以相同时间源向外飞散，避免系统时间穿透暂停。
             float2 stars = hero + float2(.24*_Bird.w*t*t,0);
@@ -186,12 +173,29 @@ Shader "Qiefei/ChaseIce"
             float k = floor(sector);
             float magnitude = length(stars);
             float starX = (frac(sector)-.5)*.1745*magnitude;
-            float starY = magnitude-(.047+(.21+.64*Rand(k*19.42))*t);
+            float starY = magnitude-(.035+.08*Rand(k*2.72)+(.17+.78*Rand(k*19.42))*t);
             float flake = sqrt(abs(starX)) + sqrt(abs(starY));
             float crystal = 1.0-smoothstep(.093,.14,flake+.14*t+.036*Rand(k*3.05));
             Over(result,float3(.93,1,1),crystal*flash*saturate(1.0-t/.84));
-            float hole = smoothstep(.66,1.08,length(hero)/r);
+            // 主角与刚救出的伙伴都需要保留轮廓。逐渐退去周边光，避免硬边暗圈。
+            float hole = smoothstep(.61,1.76,length(hero)/r);
+            float2 other = (uv-_Partner.xy)*screen;
+            hole *= lerp(1,smoothstep(.51,1.78,length(other)/r),_Partner.z);
             return half4(OutputColour(result.rgb/max(result.a,.001)),saturate(result.a*strength)*hole);
+        }
+        // 旗杆侧固定，越靠外缘越自由。所有场合读取同一个本局时钟和同一张 RGBA 旗面。
+        half4 FlagPixel(Pixel i) : SV_Target
+        {
+            float2 p = i.uv;
+            float phase = _Flag.x * 5.6 + _Flag.y;
+            p.y += p.x*(.038*sin(phase-5.4*p.x)+.012*sin(1.61*phase-8.0*p.x));
+            p.x += p.x*p.x*.012*cos(phase-4*p.x);
+            half4 ink = tex2D(_MainTex,float2(p.x,1-p.y));
+            #if !defined(UNITY_COLORSPACE_GAMMA)
+                ink.rgb = LinearToGammaSpace(ink.rgb);
+            #endif
+            ink.a *= _Flag.z * step(0,p.y)*step(p.y,1)*step(p.x,1);
+            return ink;
         }
         ENDCG
         Pass
@@ -210,6 +214,15 @@ Shader "Qiefei/ChaseIce"
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment BurstPixel
+            ENDCG
+        }
+        Pass
+        {
+            Name "NodeFlag"
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment FlagPixel
             ENDCG
         }
     }

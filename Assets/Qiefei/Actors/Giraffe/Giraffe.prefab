@@ -122,6 +122,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Qiefei.View::Qiefei.ActorReachDriver
   constraint: 3
+  onlyWhileHolding: 1
   tip: {fileID: 1687667283689618246}
   first: {fileID: 5562983009608113850}
   shoulder: {x: 0.38, y: 1.68, z: 0}

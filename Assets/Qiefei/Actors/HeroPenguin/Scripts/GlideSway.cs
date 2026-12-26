@@ -17,8 +17,7 @@ namespace Qiefei
             AirSize = 1f;
             if (tuning == null || f.Phase != RunPhase.Flight) return;
 
-            // 高空剪影独立于速度、视场角和机距。在接力高度和触球时还原模板原寸。
-            // 参数为 1 时只保留姿态，不做高空轮廓修正。
+            // 默认全航程保持模板原寸，由透视镜头自然拉近。只有作者明确调高倍率才放大高空剪影。
             AirSize = Mathf.Lerp(1, tuning.AirSize, Ramp(4.5f, 9.8f, f.Y) * Ramp(.10f, .52f, f.PhaseTime));
             if (tuning.SwayAmount <= 0 || f.LockRemaining > 0) return;
 
@@ -37,7 +36,8 @@ namespace Qiefei
                 (9.2f + 4.7f * Mathf.Sin(1.52f * t)) * a,
                 (2.7f + 1.85f * Mathf.Sin(1.11f * t) + .64f * Mathf.Sin(4.2f * t)) * a);
             Offset = new Vector3(.16f * Mathf.Sin(1.52f * t + .4f),
-                .31f * Mathf.Sin(1.05f * t) + .12f * Mathf.Sin(.34f * t + 1f), 0) * a;
+                // 工作台可单独调上下起伏，左右摆幅归零时整体回到模板动作。
+                tuning.SwayHeight * (.31f * Mathf.Sin(1.05f * t) + .12f * Mathf.Sin(.34f * t + 1f)), 0) * a;
         }
 
         static float Ramp(float a, float b, float v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, v));

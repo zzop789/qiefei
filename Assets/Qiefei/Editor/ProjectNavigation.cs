@@ -52,7 +52,10 @@ namespace Qiefei
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("试玩场景", EditorStyles.boldLabel);
             if (GUILayout.Button("定位场景中的飞行与声音参数")) SelectSceneEntry();
-            if (GUILayout.Button("调节拖尾、尾流环与镜头")) SelectAsset(CatalogPath);
+            // 美术侧的自然尾流和镜头参数共用内容资源入口。
+            if (GUILayout.Button("调节拖尾、自然气流与镜头")) SelectAsset(CatalogPath);
+            if (GUILayout.Button("替换节点旗面与救援标志")) SelectAsset(CatalogPath);
+            if (GUILayout.Button("查看节点旗原图")) SelectAsset(ProjectRoot + "Runtime/Content/NodeFlags");
             if (GUILayout.Button("打开数值工作台")) TuningWorkbench.Open();
             if (GUILayout.Button("批量试跑已发布航程")) RangeStudyWindow.Open();
             if (GUILayout.Button("查看飞行与变焦遥测")) FlightTelemetryWindow.Open();

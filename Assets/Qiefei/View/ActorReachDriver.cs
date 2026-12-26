@@ -9,6 +9,8 @@ namespace Qiefei
     {
         public enum Constraint { Pin, Aim, TwoLinks, Neck }
         public Constraint constraint;
+        [Tooltip("接力时才对齐挂点。未接住、抛出和恢复阶段由模板动画摆放末端。需要模板的非接触动作包含末端曲线。")]
+        public bool onlyWhileHolding;
         [Tooltip("末端控制对象。Pin 可用任意嵌套层级，其余模式为沿 +X 制作的平级控制对象。")]
         public Transform tip;
         public Transform first;
@@ -35,6 +37,8 @@ namespace Qiefei
 
         public override void Apply(in ActorContact c)
         {
+            // 有待机曲线的象鼻、长颈和手臂只在接住时求解。球棒和原有自定义控制器依旧独立。
+            if (onlyWhileHolding && !c.Holding) return;
             switch (constraint)
             {
                 case Constraint.Pin:

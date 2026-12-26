@@ -3,17 +3,18 @@ using UnityEngine;
 
 namespace Qiefei
 {
-    // Flow: 最远进度 -> 小地图局部坐标。旗与头像用相同的投影，越线时一定相遇。
+    // Flow: 伙伴、节点旗和头像共用路线比例尺。救援点也可以正好位于节点上。
     internal readonly struct ChaseRoute
     {
-        internal readonly float Flag, Bird, Span;
+        internal readonly float Flag, Bird, Span, MetresPerUnit;
 
-        internal ChaseRoute(ChaseReading r)
+        internal ChaseRoute(ChaseReading r, float spacing = 500)
         {
             if (!r.HasGoal)
             {
                 // 一局尚无停点时只展示经过的轨迹，不编一个百分比或目标。
                 Span = .45f;
+                MetresPerUnit = 4 * spacing / 352;
                 Flag = 468 + Mathf.Sin(r.Clock * .25f) * 36;
                 Bird = 155;
                 return;
@@ -21,16 +22,17 @@ namespace Qiefei
             float move = Mathf.SmoothStep(0, 1, r.PassedFor / 1.9f);
             float follow = Mathf.InverseLerp(.6f, 1f, r.Ratio);
             Span = Mathf.Max(.14f, 1f - .86f * follow);
-            // 很短的上一局也要看得清越线。通过之后逐渐放宽比例尺，避免旗子每秒扫过几十屏。
             float distance = r.Ratio - 1f;
+            float delta = distance*352/Span;
+            Bird = 376 - move * .49f * 352 + Mathf.Min(0,delta);
+            MetresPerUnit = r.Target * Span / 352;
             if (r.Passed)
             {
-                float ahead = distance * Mathf.Min(1, r.Target / 900f);
-                distance = .45f * (1 - Mathf.Exp(-ahead/.45f));
+                // 越过后把短程特写切回附近节点。远处伙伴离开画面后限制路线偏移，避免浮点抖动。
+                MetresPerUnit = Mathf.Lerp(Mathf.Max(.36f,MetresPerUnit), 4*spacing / 352, move);
+                delta = distance*r.Target/MetresPerUnit;
             }
-            float dx = distance * 352 / Span;
-            Bird = 376 - move * .49f * 352 + Mathf.Min(0,dx);
-            Flag = Bird - dx;
+            Flag = Mathf.Max(-1150,Bird-delta);
         }
 
         // Jump: ChaseIce.shader 的 TrailHeight 同步使用这一坐标曲线。
@@ -48,6 +50,7 @@ namespace Qiefei
         internal readonly Texture2D Sheet = GameAssets.ChaseArt;
         readonly Material material = new Material(GameAssets.ChaseIce) { hideFlags = HideFlags.HideAndDontSave };
         static readonly int Route = Shader.PropertyToID("_Route"), State = Shader.PropertyToID("_MapState"),
+            Cloth = Shader.PropertyToID("_Flag"), Partner = Shader.PropertyToID("_Partner"),
             Burst = Shader.PropertyToID("_Burst"), Bird = Shader.PropertyToID("_Bird"), Trail = Shader.PropertyToID("_Trail");
 
         // GUI 的左上角坐标统一转换为图集 UV，切片边缘留出半个像素避免双线性采到相邻图。
@@ -61,10 +64,20 @@ namespace Qiefei
             GUI.color = saved;
         }
 
+        // 同一级的旗布由统一的资源与回合时间驱动。翩动只作用于旗布，不挪动基座。
+        internal void Pennant(Rect at, int rank, float clock, float alpha)
+        {
+            if (at.width <= 0 || alpha <= 0 || Event.current.type != EventType.Repaint) return;
+            var texture = GameAssets.NodeFlag(rank);
+            material.SetVector(Cloth, new Vector4(clock,rank*1.87f,Mathf.Clamp01(alpha),0));
+            Graphics.DrawTexture(at, texture, new Rect(0,0,1,1),0,0,0,0,Color.white,material,2);
+        }
+
         // 航线、扫光、虚实段在同一次绘制中完成。图集只提供静态山景。
         internal void Map(Rect padded, ChaseReading r, ChaseRoute route, ChaseTuning c)
         {
-            float amount = r.Hot ? .67f + .22f * Mathf.Sin(9.1f * r.Clock) : r.Glow;
+            // 地图收回先撤掉边缘亮光。全屏加速效果仍只看实际推进状态。
+            float amount = r.Hot ? .67f + .22f * Mathf.Sin(9.1f * r.Clock) : r.Glow * r.Expansion;
             if (c.SoftFlash > 0) amount *= .48f;
             material.SetVector(Route, new Vector4(route.Flag,route.Bird,route.Span,r.HasGoal ? 1 : 0));
             material.SetVector(State, new Vector4(r.Clock, r.Hot ? 1 : 0, r.Passed ? 1 : 0, amount));
@@ -76,11 +89,13 @@ namespace Qiefei
         {
             float intensity = c.BurstIntensity * r.Glow;
             if (intensity < .004f || r.BurstAge < 0 || anchor.BodyUnit <= 0) return;
-            float age = r.BurstAge, phase = (age - .113f) / .111f;
+            // 持续气流用飞行秒数，起始亮光只跟首次越线时刻，接力途中不再补闪。
+            float age = r.BurstAge, phase = (r.Clock - f.Chase.StartedAt - .113f) / .111f;
             float slope = Mathf.Clamp(-f.Vy / Mathf.Max(1, f.Vx), -.36f, .36f);
             material.SetVector(Burst, new Vector4(age, intensity, c.SoftFlash > 0 ? .46f : 1f, Mathf.Exp(-phase*phase)));
             material.SetVector(Bird, new Vector4(anchor.Body.x, 1-anchor.Body.y, anchor.BodyUnit,
                 Screen.width / (float)Mathf.Max(1,Screen.height)));
+            material.SetVector(Partner, new Vector4(anchor.Partner.x,1-anchor.Partner.y,anchor.Partner.z>0 ? 1 : 0,0));
             material.SetVector(Trail, new Vector4(anchor.Trail.x, 1-anchor.Trail.y, slope, 0));
             Graphics.DrawTexture(new Rect(0,0,Screen.width,Screen.height), Sheet, new Rect(0,0,1,1), 0, 0, 0, 0, Color.white, material, 1);
         }

@@ -8,7 +8,7 @@ namespace Qiefei
     {
         // The two binary fields stay numeric so the shared five-column table can round-trip them.
         public float TrackEnabled = 1f, ApproachMetres = 240f, TrackLength = 4.8f, PassSeconds = 1.6f;
-        // Zero hides only the projected pennant. The groove and distance readout stay available.
+        // TrackLength 与 PassSeconds 沿用旧表键，现控制伙伴飞出距离和时间。MarkerOpacity 只影响求救气泡。
         public float MarkerOpacity = .95f;
         public float SkimEnabled = 1f, SkimStartHeight = 8f, SkimFullHeight = 1.2f;
         public float SkimGain = .30f, SkimResponseSeconds = .065f;

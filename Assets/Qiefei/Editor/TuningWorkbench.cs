@@ -111,9 +111,14 @@ namespace Qiefei
                 if (GUILayout.Button("动物间距")) { filter = "Course"; preview = ""; scroll = Vector2.zero; }
                 if (GUILayout.Button("全部")) { filter = preview = ""; scroll = Vector2.zero; }
             }
-            // Keep both effects and the two independent switches accessible in a narrow dock.
-            if (GUILayout.Button(SnowWorkbench.Title)) { filter = SnowWorkbench.Title; preview = ""; scroll = Vector2.zero; }
+            // 同一份草稿的两个入口。平飞动作可单独试跑，无须设置模拟伙伴位置。
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(SnowWorkbench.GlideTitle)) { filter = SnowWorkbench.GlideTitle; preview = ""; scroll = Vector2.zero; }
+                if (GUILayout.Button(SnowWorkbench.Title)) { filter = SnowWorkbench.Title; preview = ""; scroll = Vector2.zero; }
+            }
             bool snowPanel = filter == SnowWorkbench.Title;
+            bool glidePanel = filter == SnowWorkbench.GlideTitle;
             if (snowPanel) snow.DrawTrial();
             if (filter == "Camera") EditorGUILayout.HelpBox(
                 "速度与有符号加速度相加后，响应限制在 0–1。越大取景越远，减速时拉近。挥棒特写和低速放大比例在 QiefeiContent 的镜头设置中调整。", MessageType.Info);
@@ -184,9 +189,10 @@ namespace Qiefei
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUI.BeginChangeCheck();
             var points = filter == "Camera" ? cameraPoints : null;
-            // The dedicated view and the general search edit the very same draft.
+            // 始终使用与搜索表格相同的 CSV 行，切换面板不丢失草稿。
             if (snowPanel) SnowWorkbench.DrawRows(lines);
-            for (int i=1; !snowPanel && i<lines.Length; i++)
+            if (glidePanel) SnowWorkbench.DrawGlide(lines);
+            for (int i=1; !snowPanel && !glidePanel && i<lines.Length; i++)
             {
                 if (points != null && points.Contains(i)) continue;
                 int comma = lines[i].LastIndexOf(',');

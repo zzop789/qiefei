@@ -25,8 +25,11 @@ namespace Qiefei
             this.course = course;
         }
 
-        internal void Present(RunFrame frame, float center, float halfWidth, Vector3 contact)
+        // 可见范围和每只动物的朝向共用实际相机投影，换屏宽或回放不依赖额外时钟。
+        internal void Present(RunFrame frame, in DollyLens lens, Vector3 contact)
         {
+            float center = lens.FocusX + lens.ShiftX;
+            float halfWidth = lens.HalfWidth * lens.ScaleAt(1.5f);
             visible.Clear();
             if (frame.Time < previousTime || (frame.Phase == RunPhase.Ready && previousPhase != RunPhase.Ready)) ReleaseInvisible();
             previousPhase = frame.Phase;
@@ -38,14 +41,14 @@ namespace Qiefei
             {
                 var spec = course.ActorAt(index, frame.Time);
                 if (spec.Kind == AnimalKind.None || (end == int.MaxValue && spec.X > right + 16)) break;
-                if (spec.X >= center - halfWidth - 5 && spec.X <= right) Show(spec, frame, contact);
+                if (spec.X >= center - halfWidth - 5 && spec.X <= right) Show(spec, frame, contact, lens);
             }
             if ((frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked) && !visible.Contains(frame.HolderIndex))
-                Show(course.ActorAt(frame.HolderIndex, frame.Time), frame, contact);
+                Show(course.ActorAt(frame.HolderIndex, frame.Time), frame, contact, lens);
             ReleaseInvisible();
         }
 
-        void Show(ActorSpec spec, RunFrame frame, Vector3 contact)
+        void Show(ActorSpec spec, RunFrame frame, Vector3 contact, in DollyLens lens)
         {
             if (spec.Kind == AnimalKind.None) return;
             visible.Add(spec.Index);
@@ -57,7 +60,8 @@ namespace Qiefei
                 ArcticStage.Toggle(visual.Root, true);
             }
             var profile = course is IRelayCourse tuned ? tuned.Profile(spec.Kind) : defaults.Animal(spec.Kind);
-            visual.Sample(spec, frame, profile.HoldSeconds, contact);
+            // Jump: RelayActorVisual 在采样手脚之前安放外层，模板内精确追踪挂点。
+            visual.Sample(spec, frame, profile.HoldSeconds, contact, lens);
         }
 
         void ReleaseInvisible()

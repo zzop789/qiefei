@@ -116,7 +116,10 @@ namespace Qiefei
 
             // 先画冲刺，再画读数与交互。暂停时保留同一帧背景，不会重播气爆。
             if (!end && Event.current.type == EventType.Repaint && frame.LaunchSpeed > 0)
+            {
                 painter.Flight(display, projection, Chase, tuning);
+                DrawGroundFlags();
+            }
             if (frame.Phase == RunPhase.Ready && !paused)
                 DrawIntro();
             else if (!paused && !end)
@@ -124,7 +127,7 @@ namespace Qiefei
                 GUI.BeginGroup(new Rect(ScoreOffsetPixels.x, ScoreOffsetPixels.y, Screen.width, Screen.height));
                 DrawScore();
                 GUI.EndGroup();
-                // The pennant uses world projection, not the temporary score displacement on impact.
+                // 伙伴头顶的标记使用真实地面投影。
                 if (Snow.MarkerAlpha > 0 && frame.LaunchSpeed > 0) DrawSnowPin();
                 if (Forecast != null && Forecast.Visible) DrawForecast();
             }
@@ -157,7 +160,7 @@ namespace Qiefei
             Label(Box(53, 91, 358, 31), lastPower >= 0
                 ? $"上棒   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
                 : "接力飞行，挑战最远距离。", 18, Quiet);
-            Label(Box(53, 127, 342, 26), TrialMetres > 0 ? $"追逐试飞   {TrialMetres:0.#} 米   ·   不存档" :
+            Label(Box(53, 127, 342, 26), TrialMetres > 0 ? $"救援试飞   {TrialMetres:0.#} 米   ·   不存档" :
                 "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
             // Explain the trade before the run. This disappears on the charge edge.
             Fill(Box(26, 179, 396, 66), Ink);
@@ -381,7 +384,7 @@ namespace Qiefei
             if (!isPause)
             {
                 Fill(Box(x, y + 278, w, 65), Ink);
-                string summary = TrialMetres > 0 ? $"追逐试飞   ·   模拟上局 {TrialMetres:0.#} 米" : recentCount == 0 ? "完成随机赛道后可查看最近成绩"
+                string summary = TrialMetres > 0 ? $"救援试飞   ·   模拟救援点 {TrialMetres:0.#} 米" : recentCount == 0 ? "完成随机赛道后可查看最近成绩"
                     : $"最近 {recentCount} 局中位数    {recentDistance:F0} 米    {Duration(recentTime)}";
                 Label(Box(x + 14, y + 282, w - 28, 29), summary, 18, Mint, true, true);
                 Label(Box(x + 14, y + 312, w - 28, 25), TrialMetres > 0
@@ -395,15 +398,16 @@ namespace Qiefei
             if (compare)
             {
                 float delta = -Snow.Remaining;
-                string relative = Mathf.Abs(delta) < SnowReading.SameStop ? "停在雪痕处" :
+                string relative = Mathf.Abs(delta) < SnowReading.SameStop ? "停在伙伴身边" :
                     delta > 0 ? $"越过 {delta:F1} 米" : $"还差 {-delta:F1} 米";
-                string note = Snow.Target > 0 ? $"上局雪痕  {Snow.Target:F1} 米     {relative}" :
-                    $"留下雪痕   {SettledMetres:F1} 米";
+                if (Snow.Passed) relative = "伙伴获救";
+                string note = Snow.Target > 0 ? $"救援点  {Snow.Target:F1} 米     {relative}" :
+                    $"下局救援点   {SettledMetres:F1} 米";
                 Label(Box(x + 32, y + 63, w - 64, 28), note, 17, Mint);
             }
             string info = isPause ? "继续后回到当前飞行位置。" : missed
                 ? $"按住 {frame.ShotTime - frame.FallTime:F2} 秒     下落 {frame.FallTime:F2} 秒"
-                : $"本次最远   {frame.Distance:F1} 米     {Duration(frame.Time)}";
+                : $"本局航程   {frame.Distance:F1} 米     {Duration(frame.Time)}";
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
             string result = TrialMetres > 0 ? $"试飞最远   {best:F1} 米" : $"最远纪录   {best:F1} 米";
             if (!isPause && !missed) result += $"     离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s";

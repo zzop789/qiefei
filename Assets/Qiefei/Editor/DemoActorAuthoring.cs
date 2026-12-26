@@ -89,6 +89,8 @@ namespace Qiefei
             {
                 var driver = root.AddComponent<ActorReachDriver>();
                 driver.constraint = type;
+                // 象鼻、长颈和野人手臂在自由阶段均有独立动画，接住后才交给挂点。
+                driver.onlyWhileHolding = type == ActorReachDriver.Constraint.TwoLinks || type == ActorReachDriver.Constraint.Neck;
                 driver.tip = t.Find(tip);
                 driver.first = first != null ? t.Find(first) : null;
                 return driver;
@@ -157,6 +159,7 @@ namespace Qiefei
                 Body(role)(atlas);
                 Mesh mesh = atlas.Finish(role + " body");
                 RigBody(mesh, skin, hips, spine, wing, penguin);
+                if (role == "HeroPenguin") DemoHeroPenguinRecipe.AddStruggle(mesh, palette);
                 skin.sharedMesh = Store(mesh, dir + "Body.asset");
                 skin.localBounds = new Bounds(skin.sharedMesh.bounds.center, skin.sharedMesh.bounds.size * 1.65f);
 
@@ -223,7 +226,7 @@ namespace Qiefei
             return value;
         }
 
-        static void RigBody(Mesh mesh, SkinnedMeshRenderer skin, Transform hips, Transform spine, Transform wing, bool penguin)
+        internal static void RigBody(Mesh mesh, SkinnedMeshRenderer skin, Transform hips, Transform spine, Transform wing, bool penguin)
         {
             var bones = new[] { hips, spine, wing };
             var poses = new Matrix4x4[bones.Length];

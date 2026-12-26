@@ -18,7 +18,8 @@ namespace Qiefei
             motion = new ActorAnimator(role, parent, catalog);
         }
 
-        internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds, Vector3 contact)
+        // 角色外层只读透视镜头，模板内部的录制姿态与接触动作仍可替换。
+        internal void Sample(ActorSpec actor, RunFrame frame, float holdSeconds, Vector3 contact, in DollyLens lens)
         {
             bool held = frame.HolderIndex == actor.Index &&
                 (frame.Phase == RunPhase.Held || frame.Phase == RunPhase.Stacked);
@@ -32,6 +33,12 @@ namespace Qiefei
             if (held && Kind == AnimalKind.Penguin)
                 position = Vector3.Lerp(position, V(frame.X, 0) + motion.Template.heldOffset, Mathf.Clamp01(frame.PhaseTime / .13f));
             Root.localPosition = position + motion.Template.offset;
+            // 偏轴透视下相机位于主角正侧面。以每只动物自身的水平视线朝向镜头，不能俯仰脚底。
+            Vector3 point = Root.localPosition;
+            // 离轴水平投影宽度增加 1/cos(yaw)。用逆因子抵消，屏幕边缘也与正侧面同宽。
+            var normal = new Vector3(point.x - lens.FocusX, 0, point.z - lens.CameraZ).normalized;
+            Root.localRotation = Quaternion.LookRotation(normal);
+            Root.localScale = new Vector3(normal.z, 1f, 1f);
             if (held)
             {
                 if (progress < .2f) motion.Sample(ActorAction.Catch, progress / .2f);

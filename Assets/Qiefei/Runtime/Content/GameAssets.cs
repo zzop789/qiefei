@@ -38,6 +38,9 @@ namespace Qiefei
         public static Texture2D ChaseArt => Require(Catalog.ChaseArt, nameof(ContentCatalog.ChaseArt));
         public static Shader ChaseIce => Require(Catalog.ChaseIce, nameof(ContentCatalog.ChaseIce));
 
+        public static Texture2D RescueBadge => Require(Catalog.RescueBadge, nameof(ContentCatalog.RescueBadge));
+        public static Texture2D NodeFlag(int rank) => Require(Catalog.NodeFlag(rank), nameof(ContentCatalog.NodeFlag));
+
         private static T Require<T>(T asset, string field) where T : UnityEngine.Object
         {
             if (!asset) throw new InvalidOperationException(CatalogKey + ".asset is missing " + field + ".");
