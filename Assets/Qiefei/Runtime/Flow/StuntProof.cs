@@ -28,7 +28,7 @@ namespace Qiefei
             yield return null;
             if (!StartRecording()) yield break;
             // Optional diagnostic reads the same frames, without asking for an extra simulation step.
-            var snow = TestStop(Environment.GetCommandLineArgs()) > 0 ? new SnowCapture(game) : null;
+            var snow = game.PreviousStop > 0 ? new SnowCapture(game) : null;
             int catches = 0, launches = 0, ready = 0, flaps = 0, hops = 0;
             int air = 0, slide = 0, tail = 0;
             bool retained = false;

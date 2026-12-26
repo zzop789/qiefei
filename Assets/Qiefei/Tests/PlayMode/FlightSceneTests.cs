@@ -419,6 +419,13 @@ namespace Qiefei.Tests
             draft.Snow.TrackLength = 6.5f;
             draft.Snow.SkimStartHeight = 15;
             draft.Snow.SkimFullHeight = 13;
+            var hud = game.GetComponent<FlightHud>();
+            int boosts = 0;
+            void Watch(RunFrame f, RunEvent e)
+            {
+                if (e.Kind == EventKind.SnowBurst) boosts++;
+            }
+            game.Fact += Watch;
             game.Audition(draft, "snow-preview", 120);
             yield return null;
             Assert.Zero(stage.Snow.Target);
@@ -431,6 +438,8 @@ namespace Qiefei.Tests
             Assert.Zero(stage.Snow.Target);
             yield return WaitForState(() => stage.Snow.Approach > .86f, "old snow print approaching");
             Assert.AreEqual(120, stage.Snow.Target);
+            Assert.True(hud.Chase.HasGoal && hud.Chase.Visible);
+            Assert.False(hud.Chase.Passed);
             Assert.False(stage.Snow.Passed);
             var print = GameObject.Find("Previous snow print");
             Assert.IsNotNull(print);
@@ -438,6 +447,10 @@ namespace Qiefei.Tests
             Assert.That(print.transform.localScale.x, Is.EqualTo(6.5f));
             Assert.IsNull(print.GetComponent<Collider>());
             yield return WaitForState(() => stage.Snow.Passed, "real first crossing");
+            Assert.AreEqual(1, boosts);
+            Assert.True(game.Frame.Chase.Active(game.Frame.Time));
+            Assert.True(hud.Chase.Passed && hud.Chase.Boosting);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
             var skim = System.Array.Find(game.GetComponents<AudioSource>(), s => s.clip && s.clip.name == "Skim");
             Assert.IsNotNull(skim);
             Assert.Greater(skim.volume, .01f);
@@ -445,8 +458,13 @@ namespace Qiefei.Tests
             game.GetComponent<FlightHud>().PauseRequested();
             yield return null;
             float paused = stage.Snow.Opacity;
+            var pausedJet = hud.Chase;
+            var anchor = stage.ChaseProjection;
             for (int i = 0; i < 4; i++) yield return null;
             Assert.AreEqual(paused, stage.Snow.Opacity);
+            Assert.AreEqual(pausedJet, hud.Chase);
+            Assert.That(Vector2.Distance(anchor.Body, stage.ChaseProjection.Body), Is.LessThan(.0001f));
+            Assert.That(Vector2.Distance(anchor.Trail, stage.ChaseProjection.Trail), Is.LessThan(.0001f));
             game.GetComponent<FlightHud>().PauseRequested();
             yield return WaitForState(() => stage.Snow.Opacity == 0, "pass fade finished");
             Assert.True(stage.Snow.Passed);
@@ -454,6 +472,7 @@ namespace Qiefei.Tests
             yield return null;
             Assert.Zero(stage.Snow.Target);
             Assert.Zero(skim.volume);
+            Assert.False(hud.Chase.Boosting || hud.Chase.Visible);
             Assert.False(print.activeSelf);
 
             // The editor's simulated distance is one-shot. Even a real flight after restart must not inherit it.
@@ -461,8 +480,12 @@ namespace Qiefei.Tests
             yield return WaitForPhase(RunPhase.Charging);
             yield return WaitForState(() => game.Frame.PhaseTime >= .96f, "second release");
             InputSystem.QueueStateEvent(keys, new KeyboardState());
-            yield return WaitForState(() => game.Frame.Distance > 105, "second approach");
+            yield return WaitForState(() => game.Frame.Distance > 145, "second approach");
             Assert.Zero(stage.Snow.Target);
+            Assert.AreEqual(1, boosts);
+            Assert.True(hud.Chase.Visible && !hud.Chase.HasGoal);
+            Assert.False(game.Frame.Chase.Started);
+            game.Fact -= Watch;
             Assert.False(print.activeSelf);
         }
 

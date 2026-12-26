@@ -13,19 +13,27 @@ namespace Qiefei
         internal static void Mountains(ArcticMesh m,bool distant,int variant)
         {
             float dx = variant==0 ? 0 : 2.9f;
-            int shadow = distant ? 0xa8c9d1 : 0x83adbc;
-            int light = distant ? 0xc9dbdd : 0xbad3d8;
+            // 冰蓝侧面与白色积雪分层，保持原有地平线、拼接宽度和深度。
+            int shadow = distant ? 0x8cb4cd : 0x6597b4;
+            int light = distant ? 0xb5d4df : 0x96c4dc;
             int cap = distant ? 0xe8e9df : 0xe7f0e9;
-            int capBlue = distant ? 0xd2dddc : 0xc2d9db;
+            int capBlue = distant ? 0xb9d5df : 0xaed4df;
             for(int k=0;k<4;k++)
             {
                 float x = k*10.8f-1.7f+(k%2==0?dx:-dx);
-                float y = distant ? 4.1f+(k%3)*1.56f : 1.65f+(k%3)*1.02f;
+                float y = distant ? 5.15f+(k%3)*1.63f : 1.74f+(k%3)*1.15f;
                 float w = 7.4f+k%2*2.2f;
                 Vector3 top=V(x,y), left=V(x-w,-.32f), right=V(x+w,-.32f);
                 Vector3 fold=V(x+w*.23f,-.32f,-.14f);
                 m.Face(left,top,fold,light,Front);
                 m.Face(top,right,fold,shadow,Front);
+                // 山体折面使变焦时的前后景移动清晰，又不会增加新的实体或碰撞体。
+                Vector3 foldA = Vector3.Lerp(top,fold,.58f) + V(0,0,-.05f);
+                Vector3 foldB = Vector3.Lerp(top,right,.49f) + V(0,0,-.11f);
+                Vector3 foldC = Vector3.Lerp(top,left,.61f) + V(0,0,-.12f);
+                m.Face(foldA,right+V(0,0,-.15f),foldB,distant ? 0x9bc3d7 : 0x77b0ce,Front);
+                m.Face(foldC,foldA,left+V(0,0,-.08f),distant ? 0xa4cddd : 0x85bdd4,Front);
+                m.Face(foldA,foldC,fold+V(0,0,-.05f),distant ? 0x9bc3d7 : 0x72a9c6,Front);
                 Vector3 lc=Vector3.Lerp(top,left,.42f), rc=Vector3.Lerp(top,right,.38f);
                 Vector3 mid=Vector3.Lerp(top,fold,.52f)+V(0,0,-.08f);
                 Vector3 tooth=Vector3.Lerp(top,left,.28f)+V(w*.15f,-.23f,-.06f);
@@ -45,14 +53,14 @@ namespace Qiefei
 
         internal static void Clouds(ArcticMesh m)
         {
-            const int cloud=0xffead0, soft=0xe8e8da;
+            const int cloud=0xaaccd4, soft=0x98c5d1;
             for(int k=0;k<6;k++)
             {
                 float x = k*8.6f-14f, y=6.7f+Mathf.Sin(k*4.9f)*1.52f;
                 float w=2.4f+k%3*.85f;
-                m.Stone(V(x,y,.02f),V(w,.13f,.075f),soft,0,9,4);
-                m.Stone(V(x+w*.12f,y+.15f,0),V(w*.69f,.24f,.15f),cloud,0,9,4);
-                m.Stone(V(x-w*.12f,y+.22f,-.04f),V(w*.31f,.25f,.12f),cloud,0,9,4);
+                m.Stone(V(x,y,.02f),V(w,.085f,.055f),soft,0,9,4);
+                m.Stone(V(x+w*.12f,y+.15f,0),V(w*.69f,.16f,.12f),cloud,0,9,4);
+                m.Stone(V(x-w*.12f,y+.22f,-.04f),V(w*.31f,.11f,.09f),cloud,0,9,4);
             }
         }
 
@@ -80,8 +88,8 @@ namespace Qiefei
             int edge=ice?0x72bdc8:soft?0xd7c7ba:0xb8d6d8;
             // At 100 m/s two-metre repeated teeth advance a whole period per physics step.
             // Keep surface cues at the lip, with broad low-contrast irregular facets underneath.
-            int wall=ice?0x659eb1:soft?0x779fab:0x6fa2b2;
-            int facet=ice?0x7eafbd:soft?0x90b1b8:0x83b1bf;
+            int wall=ice?0x63a5c4:soft?0x78abbe:0x6ca7bc;
+            int facet=ice?0x85bad0:soft?0x98bfc8:0x8abbd1;
             for(int k=0;k<6;k++)
             {
                 float x=k*2f, xn=x+2;

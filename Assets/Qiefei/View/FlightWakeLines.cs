@@ -8,10 +8,11 @@ namespace Qiefei
         internal const int TrailPoints = 8, RingCount = 6;
         const int RingSegments = 24;
 
-        static readonly Color LowSpeed = new Color32(61, 143, 163, 255);
-        static readonly Color MidSpeed = new Color32(61, 179, 202, 255);
-        static readonly Color RingColor = new Color32(45, 153, 177, 255);
-        static readonly Color Halo = new Color32(14, 114, 148, 255);
+        // 实速提亮白芯和浅蓝尾环，冲刺时由同挂点的屏幕尾流接续。
+        static readonly Color LowSpeed = new Color32(97, 182, 208, 255);
+        static readonly Color MidSpeed = new Color32(207, 247, 253, 255);
+        static readonly Color RingColor = new Color32(226, 254, 255, 255);
+        static readonly Color Halo = new Color32(177, 246, 255, 255);
 
         readonly LineRenderer core, glow;
         readonly LineRenderer[] rings = new LineRenderer[RingCount];
@@ -111,7 +112,7 @@ namespace Qiefei
             color.a = .8f * strength;
             ring.startColor = color;
             ring.endColor = color;
-            ring.widthMultiplier = Mathf.Lerp(.022f, .045f, strength);
+            ring.widthMultiplier = Mathf.Lerp(.028f, .057f, strength);
         }
     }
 }

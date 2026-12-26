@@ -51,6 +51,8 @@ namespace Qiefei
             }
             // Append this group so the designer's existing CSV rows keep their order and values.
             foreach (var row in Fields("Snow,Default", profile.Snow)) yield return row;
+            // 雪痕追逐整组向后兼容，和已有雪痕、音频及动物行各自独立。
+            foreach (var row in Fields("Chase,Default", profile.Chase)) yield return row;
         }
 
         static IEnumerable<Cell> Points(string name, ZoomPoint[] points)
@@ -91,8 +93,10 @@ namespace Qiefei
             }
             // An old complete sheet may omit the entire extension. A partial group is always an error.
             bool legacy = !locations.Keys.Any(key => key.StartsWith("Snow,", StringComparison.Ordinal));
+            bool preChase = !locations.Keys.Any(key => key.StartsWith("Chase,", StringComparison.Ordinal));
             foreach (string key in cells.Keys)
-                if (!locations.ContainsKey(key) && !(legacy && key.StartsWith("Snow,", StringComparison.Ordinal)))
+                if (!locations.ContainsKey(key) && !(legacy && key.StartsWith("Snow,", StringComparison.Ordinal)) &&
+                    !(preChase && key.StartsWith("Chase,", StringComparison.Ordinal)))
                     throw new FormatException("缺少必填行 " + key);
             void Check(bool ok, string key, string message)
             {
@@ -127,6 +131,7 @@ namespace Qiefei
             Flight(f.EnterGlideDegrees <= f.ExitGlideDegrees && f.ExitGlideDegrees <= 90, "ExitGlideDegrees", "退出角在进入角与 90° 之间。");
             ValidateCamera(profile.Camera, Check);
             if (!legacy) ValidateSnow(profile.Snow, Check);
+            if (!preChase) ValidateChase(profile.Chase, Check);
             var c = profile.Course;
             Check(c.FirstMin >= 3 && c.FirstMin <= c.FirstMax, "Course,Default,FirstMin", "首只距离至少 3 米，下限须不大于上限。");
             Check(c.GapMin <= c.GapMax, "Course,Default,GapMax", "上限须不小于下限。");
@@ -152,6 +157,24 @@ namespace Qiefei
         }
 
         // Distinguish a muted layer from a degenerate fade. Both toggle values must round-trip exactly.
+        // 正在玩的局不会读到未发布的半组参数。错误定位到实际 CSV 行。
+        static void ValidateChase(ChaseTuning c, Action<bool, string, string> check)
+        {
+            void Field(bool ok, string key, string error) => check(ok, "Chase,Default," + key, error);
+            Field(c.BoostEnabled == 0 || c.BoostEnabled == 1, nameof(c.BoostEnabled), "冲刺开关只能是 0 或 1。");
+            Field(c.SoftFlash == 0 || c.SoftFlash == 1, nameof(c.SoftFlash), "柔和闪光只能是 0 或 1。");
+            Field(c.CountdownPercent >= 1 && c.CountdownPercent < 100, nameof(c.CountdownPercent), "起始百分比须在 [1,100)。");
+            Field(c.DigitBounce <= 1.5f, nameof(c.DigitBounce), "数字弹跳为 0–1.5。");
+            Field(c.BurstIntensity <= 1.5f, nameof(c.BurstIntensity), "冲刺特效为 0–1.5。");
+            Field(c.BoostSpeed >= 1 && c.BoostSpeed <= 250, nameof(c.BoostSpeed), "目标速度为 1–250 米/秒。");
+            Field(c.LiftSpeed > 0 && c.LiftSpeed <= Math.Min(40, c.BoostSpeed), nameof(c.LiftSpeed), "离地速度须大于 0，不超过目标速度和 40 米/秒。");
+            Field(c.BoostSeconds >= .05f && c.BoostSeconds <= 5, nameof(c.BoostSeconds), "全速时长为 0.05–5 秒。");
+            Field(c.RushGain <= 1, nameof(c.RushGain), "附加冲刺风声增益为 0–1。");
+            Field(c.AirSize >= 1 && c.AirSize <= 2, nameof(c.AirSize), "高空外观倍率为 1–2。");
+            Field(c.SwayAmount <= 2, nameof(c.SwayAmount), "平飞摆幅为 0–2。");
+            Field(c.SwayRate >= .1f && c.SwayRate <= 3, nameof(c.SwayRate), "摆动频率倍率为 0.1–3。");
+        }
+
         static void ValidateSnow(SnowTuning s, Action<bool, string, string> check)
         {
             void Field(bool ok, string key, string error) => check(ok, "Snow,Default," + key, error);

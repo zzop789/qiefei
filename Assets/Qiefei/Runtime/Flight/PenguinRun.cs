@@ -15,6 +15,8 @@ namespace Qiefei
         readonly PenguinMotion motion;
         readonly AnimalRelay relay;
         readonly RunDistance distance = new RunDistance();
+        // 上局目标属于当前回合，只有重开时才能换目标。
+        ChaseGoal goal;
         RunFrame f;
         bool swinging;
         double heldSeconds, fallSeconds;
@@ -25,12 +27,20 @@ namespace Qiefei
         public RunFrame Frame => f;
         public IReadOnlyList<RunEvent> Events => events;
 
-        public PenguinRun(ICourse course, FlightSettings settings)
+        public PenguinRun(ICourse course, FlightSettings settings, ChaseGoal goal = default)
         {
             this.course = course ?? throw new ArgumentNullException(nameof(course));
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             motion = new PenguinMotion(settings);
             relay = new AnimalRelay(course, settings, motion);
+            this.goal = goal;
+            Reset();
+        }
+
+        // Flow: RunFlow 完成新一局的存档读取后，与赛道一并重置。
+        public void Reset(ChaseGoal next)
+        {
+            goal = next;
             Reset();
         }
 
@@ -163,7 +173,15 @@ namespace Qiefei
 
             f.Surface = course.SurfaceAt(f.X);
             if (f.Phase != RunPhase.Charging && f.Phase != RunPhase.Drop && f.Phase != RunPhase.Miss)
+            {
                 f.Distance = distance.Record(f.X);
+                // ResolveTravel 已裁掉碰撞以外的预测路径，只按真正达成的最远点判线。
+                if (SnowChase.Commit(ref f, goal))
+                {
+                    restTime = 0;
+                    Emit(EventKind.SnowBurst);
+                }
+            }
         }
 
         // The falling penguin stays head down. Find the earliest event within this substep,
@@ -269,6 +287,8 @@ namespace Qiefei
                 f.Angle = a0 + (f.Angle - a0) * best;
                 // Commit the contact before the carrier can bring P back inside this very substep.
                 f.Distance = distance.Record(f.X);
+                // 接力优先于推进，禁止携带期间重新获得水平推力。
+                SnowChase.Interrupt(ref f, t0 + h * best);
                 f.Stunts.OnCatch(tilt);
                 Catch(course.ActorAt(caught.Index, t0 + h * best));
                 // The capture origin is the real contact, rather than a forward snap to the anchor.
@@ -279,6 +299,8 @@ namespace Qiefei
             {
                 f.X = x0 + (f.X - x0) * ground;
                 f.Distance = distance.Record(f.X);
+                // 着地后继续使用地表摩擦，不从冲刺余辉继承动力。
+                SnowChase.Interrupt(ref f, t0 + h * ground);
                 f.Y = motion.FloorY(f.Angle);
                 f.Omega = f.Vy = f.LockRemaining = 0;
                 f.GravityFree = false;

@@ -84,7 +84,9 @@ namespace Qiefei
             if (target > 0)
             {
                 // First crossing is latched even if an animal subsequently carries the penguin back a little.
-                if (crossedAt < 0 && gap <= 0) crossedAt = f.Time;
+                // 最远成绩可能在两个渲染帧间越线又被带回，线的位置仍取真实旋转中心。
+                if (f.Chase.Crossed) crossedAt = Mathf.Min(f.Time, f.Chase.CrossedAt);
+                else if (crossedAt < 0 && (f.Distance > target || gap < 0)) crossedAt = f.Time;
                 Reading = new SnowReading(target, gap, crossedAt < 0 ? -1f : f.Time - crossedAt, settings, lens, f);
                 float left = lens.ShiftX - lens.HalfWidth;
                 float right = lens.ShiftX + lens.HalfWidth;

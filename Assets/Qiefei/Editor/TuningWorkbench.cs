@@ -231,7 +231,8 @@ namespace Qiefei
         {
             string[] parts = key.Split(',');
             if (parts.Length != 4) return key;
-            if (parts[1] == "Snow") return SnowWorkbench.Label(parts[3]);
+            // 小地图与越线参数在全局过滤时仍显示工作台的中文名和单位。
+            if (parts[1] == "Snow" || parts[1] == "Chase") return SnowWorkbench.Label(parts[3]);
             if (parts[1] == "Camera" && parts[2] != "Default")
             {
                 bool accel = parts[2].StartsWith("Acceleration", StringComparison.Ordinal);

@@ -39,6 +39,16 @@ namespace Qiefei
             // Neither sample can change the committed score used for saving or settlement.
             frame.Distance = Mathf.Lerp(previous.Distance, frame.Distance, t);
             frame.Time = Mathf.Lerp(previous.Time, frame.Time, t);
+            // 跨线的固定帧内，显示位置还没到旗子时不能抢跑。接力后同样按释放时刻显示。
+            bool beforeLine = frame.Chase.Crossed && !previous.Chase.Crossed && frame.Distance <= frame.Chase.Target;
+            bool beforeRelease = frame.Chase.Started && !previous.Chase.Started && previous.Chase.Crossed &&
+                frame.Time < frame.Chase.StartedAt;
+            if (beforeLine || beforeRelease)
+            {
+                frame.Chase = previous.Chase;
+                frame.Vx = previous.Vx;
+                frame.Vy = previous.Vy;
+            }
             frame.PhaseTime = Mathf.Lerp(changed ? 0f : previous.PhaseTime, frame.PhaseTime, t);
             frame.Swing = Mathf.Lerp(previous.Swing, frame.Swing, t);
             // Never average a contact measurement with an earlier point on the wave.

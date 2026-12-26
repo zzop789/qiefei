@@ -18,10 +18,13 @@ namespace Qiefei
         internal IReadOnlyList<RunEvent> Events => run.Events;
         internal event Action PresentationReset;
         internal event Action StartingRound;
+        // BeginLayout 在 Restart 时准备下一局目标。取消一次蓄力仍用同一局的目标。
+        internal ChaseGoal NextGoal { private get; set; }
 
-        internal RunFlow(ICourse course, FlightSettings settings)
+        internal RunFlow(ICourse course, FlightSettings settings, ChaseGoal goal = default)
         {
-            run = new PenguinRun(course, settings);
+            NextGoal = goal;
+            run = new PenguinRun(course, settings, goal);
             Previous = run.Frame;
         }
 
@@ -50,7 +53,7 @@ namespace Qiefei
         {
             StartingRound?.Invoke();
             primaryDown = false;
-            run.Reset();
+            run.Reset(NextGoal);
             Paused = false;
             ResetInputAndPresentation();
         }

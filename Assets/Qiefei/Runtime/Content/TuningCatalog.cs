@@ -13,6 +13,8 @@ namespace Qiefei
         {
             var profile = JsonUtility.FromJson<RoundTuning>(snapshot);
             profile.Snow ??= new SnowTuning();
+            // 兼容未带追逐组的整份旧快照，新值在数值工作台重新发布时固化。
+            profile.Chase ??= new ChaseTuning();
             return profile;
         }
         public static TuningCatalog Load() => Resources.Load<TuningCatalog>("RoundTuning") ??

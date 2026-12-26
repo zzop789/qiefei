@@ -34,6 +34,9 @@ namespace Qiefei
         public static Material StageMaterial => Require(Catalog.StageMaterial, nameof(ContentCatalog.StageMaterial));
         public static Material WakeMaterial => Require(Catalog.WakeMaterial, nameof(ContentCatalog.WakeMaterial));
         public static Font HudFont => Require(Catalog.HudFont, nameof(ContentCatalog.HudFont));
+        // Calls: 只共享导入资源。运行时材质由使用它的 HUD 创建和释放。
+        public static Texture2D ChaseArt => Require(Catalog.ChaseArt, nameof(ContentCatalog.ChaseArt));
+        public static Shader ChaseIce => Require(Catalog.ChaseIce, nameof(ContentCatalog.ChaseIce));
 
         private static T Require<T>(T asset, string field) where T : UnityEngine.Object
         {

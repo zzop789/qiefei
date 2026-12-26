@@ -14,14 +14,14 @@ namespace Qiefei
 
         [Header("滑翔拖尾")]
         [InspectorName("拖尾历史（秒）"), Range(.02f, 1f)]
-        public float TrailSeconds = .09f;
+        public float TrailSeconds = .138f;
         [InspectorName("核心基础宽度（米）"), Range(.005f, .3f)]
         [Tooltip("满格空速下，线头宽度为基础宽度的 1.5 倍。")]
-        public float CoreWidth = .064f;
+        public float CoreWidth = .11f;
         [InspectorName("光晕宽度倍率"), Range(1f, 8f)]
         public float GlowWidthMultiplier = 4f;
         [InspectorName("光晕相对透明度"), Range(0f, 1f)]
-        public float GlowAlpha = .37f;
+        public float GlowAlpha = .28f;
 
         [Header("尾流环")]
         [InspectorName("尾流历史（秒）"), Range(.1f, MaxHistorySeconds)]
@@ -46,10 +46,10 @@ namespace Qiefei
             public Values(FlightWakeSettings source)
             {
                 FullSpeed = source.EffectiveFullSpeed;
-                TrailSeconds = Bounded(source.TrailSeconds, .02f, 1f, .09f);
-                CoreWidth = Bounded(source.CoreWidth, .005f, .3f, .064f);
+                TrailSeconds = Bounded(source.TrailSeconds, .02f, 1f, .138f);
+                CoreWidth = Bounded(source.CoreWidth, .005f, .3f, .11f);
                 GlowWidthMultiplier = Bounded(source.GlowWidthMultiplier, 1f, 8f, 4f);
-                GlowAlpha = Bounded(source.GlowAlpha, 0f, 1f, .37f);
+                GlowAlpha = Bounded(source.GlowAlpha, 0f, 1f, .28f);
                 RingHistorySeconds = Bounded(source.RingHistorySeconds, .1f, MaxHistorySeconds, 1.4f);
                 RingHeightRatio = Bounded(source.RingHeightRatio, 0f, 1f, .5f);
                 RingDelay = Bounded(source.RingDelay, 0f, 5f, .6f);

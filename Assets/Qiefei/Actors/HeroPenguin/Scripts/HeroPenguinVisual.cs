@@ -13,6 +13,11 @@ namespace Qiefei
         // Visual accents share the stage lifetime and sample the same immutable clock as the hero.
         private readonly StuntAccents stunts;
         private readonly ActorAnimator motion;
+        // 外层模板允许更换模型。冲刺以实时躯干挂点取景，不读取具体骨名。
+        internal ChaseTuning Glide { get; set; }
+        internal float Silhouette => coat.localScale.x;
+        internal Vector3 Body => motion.Template.bodyOrigin ? motion.Template.bodyOrigin.position : coat.position;
+        internal Vector3 Tail => motion.Template.trail ? motion.Template.trail.position : Body;
         // Sample after the hero pose. Only the receiving rig consumes this visual contact, never the simulation.
         internal Vector3 ReceiverTarget(RunFrame frame)
         {
@@ -40,8 +45,12 @@ namespace Qiefei
             // The dolly holds this real pivot at the same scale for every focal length.
             hero.localPosition=V(f.X,f.Y,DollyLens.FlightPlaneZ);
             hero.localRotation=Quaternion.Euler(0,0,f.Angle*Mathf.Rad2Deg);
-            // Keep the simulated pivot and its trail in place. Only the rendered model recoils.
-            coat.localPosition=motion.Template.offset - motion.BodyOffset + V(-settings.PivotForward,-settings.PivotUp)
+            // 在模板自身躯干中心摆动。旋转中心、受击偏移和接力挂点各自独立。
+            var sway = new GlideSway(f, Glide);
+            coat.localRotation = sway.Rotation;
+            coat.localScale = Vector3.one * sway.AirSize;
+            coat.localPosition=motion.Template.offset - sway.Rotation * (motion.BodyOffset * sway.AirSize) + sway.Offset +
+                V(-settings.PivotForward,-settings.PivotUp)
                 + Quaternion.Inverse(hero.localRotation) * (Vector3)impactOffset;
             // Reuse the six template actions. A hop extends out of compression, a flap sweeps the
             // optional wing rig over the glide clip while the physical pivot keeps rotating.
@@ -73,7 +82,8 @@ namespace Qiefei
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
             wake.Settings = wakeSettings;
             var trail = motion.Template.trail;
-            Vector3 start = trail ? hero.parent.InverseTransformPoint(trail.position) : V(f.X, f.Y);
+            Vector3 start = trail ? hero.parent.InverseTransformPoint(trail.position) :
+                V(f.X, f.Y) + hero.localRotation * sway.Offset;
             wake.Present(f, start);
             ArcticStage.Toggle(impact,f.Impact>.35f);
             impact.localPosition=V(f.X,f.Y,-.6f);
