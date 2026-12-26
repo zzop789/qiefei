@@ -35,7 +35,8 @@ namespace Qiefei
                 case "Tumble": return new Vector4(22+11*w,0, 10*w,-29+8*w);
                 case "Glide": return new Vector4(0,26+4*w, 2*w,16+3*w);
                 case "Caught": return new Vector4(72-36*t,0,-7+3*t,-18);
-                case "Slide": return new Vector4(34+3*w,0,-4,9);
+                // 接地后维持躯干厚度。只有真实击打和肚皮跳调用 Impact 的短促挤压。
+                case "Slide": return new Vector4(2+w,18+2*w,1+.6f*w,11+2*w);
                 case "Charge": return new Vector4(68*t,0,-14*t,0);
                 case "Swing": return new Vector4(68*(1-t),38*p,-14+30*t,0);
                 case "Miss": return new Vector4(28*p,16*(1-t),16*(1-t),0);

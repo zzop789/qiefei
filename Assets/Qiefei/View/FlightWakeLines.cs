@@ -3,50 +3,31 @@ using UnityEngine.Rendering;
 
 namespace Qiefei
 {
+    // Flow: 尾挂点历史 -> 贴着航迹的柔光带和三条开放细丝。所有绘制对象随舞台创建和释放。
     internal sealed class FlightWakeLines
     {
-        internal const int TrailPoints = 8, RingCount = 6;
-        const int RingSegments = 24;
-
-        // 实速提亮白芯和浅蓝尾环，冲刺时由同挂点的屏幕尾流接续。
-        static readonly Color LowSpeed = new Color32(97, 182, 208, 255);
-        static readonly Color MidSpeed = new Color32(207, 247, 253, 255);
-        static readonly Color RingColor = new Color32(226, 254, 255, 255);
-        static readonly Color Halo = new Color32(177, 246, 255, 255);
-
+        internal const int TrailPoints = 32;
+        const int Keys = 8;
+        static readonly Color Mist = new Color32(217, 248, 255, 255);
+        static readonly Color Ice = new Color32(166, 235, 255, 255);
         readonly LineRenderer core, glow;
-        readonly LineRenderer[] rings = new LineRenderer[RingCount];
-        readonly Vector3[] unitRing = new Vector3[RingSegments];
-        readonly Vector3[] ringPositions = new Vector3[RingSegments];
-        readonly Gradient coreGradient = new Gradient(), glowGradient = new Gradient();
-        readonly GradientColorKey[] colors = new GradientColorKey[TrailPoints];
-        readonly GradientColorKey[] haloColors = { new GradientColorKey(Halo, 0), new GradientColorKey(Halo, 1) };
-        readonly GradientAlphaKey[] coreAlphas = new GradientAlphaKey[TrailPoints];
-        readonly GradientAlphaKey[] glowAlphas = new GradientAlphaKey[TrailPoints];
+        readonly LineRenderer[] threads = new LineRenderer[3];
+        readonly Vector3[] ribbon = new Vector3[TrailPoints], strand = new Vector3[TrailPoints];
+        readonly Gradient gradient = new Gradient();
+        readonly GradientColorKey[] colours = new GradientColorKey[Keys];
+        readonly GradientAlphaKey[] alphas = new GradientAlphaKey[Keys];
 
         internal FlightWakeLines(Transform parent, Material material)
         {
             Transform root = ArcticStage.Group(parent, "Flight wake");
-            glow = MakeLine(root, "Trail glow", material, TrailPoints, 1);
-            core = MakeLine(root, "Trail core", material, TrailPoints, 2);
-            var taper = AnimationCurve.Linear(0, 1, 1, .12f);
-            glow.widthCurve = taper;
-            core.widthCurve = taper;
-
-            for (int i = 0; i < RingSegments; i++)
-            {
-                float angle = 2f * Mathf.PI * i / RingSegments;
-                unitRing[i] = new Vector3(.32f * Mathf.Cos(angle), Mathf.Sin(angle), 0);
-            }
-            for (int i = 0; i < rings.Length; i++)
-            {
-                var ring = MakeLine(root, "Wake ring " + (i + 1), material, RingSegments, 0);
-                ring.loop = true;
-                rings[i] = ring;
-            }
+            glow = MakeLine(root, "Trail glow", material, 1, .26f);
+            core = MakeLine(root, "Trail core", material, 2, .16f);
+            for (int i = 0; i < threads.Length; i++)
+                threads[i] = MakeLine(root, "Air filament " + (i+1), material, 3, .48f);
         }
 
-        static LineRenderer MakeLine(Transform parent, string name, Material material, int points, int order)
+        // 同一条材质利用宽度方向的 UV 淡出两侧。开放线段在尾端自然消失。
+        static LineRenderer MakeLine(Transform parent, string name, Material material, int order, float endWidth)
         {
             var line = ArcticStage.Group(parent, name).gameObject.AddComponent<LineRenderer>();
             line.enabled = false;
@@ -55,64 +36,81 @@ namespace Qiefei
             line.receiveShadows = false;
             line.useWorldSpace = true;
             line.alignment = LineAlignment.View;
+            line.textureMode = LineTextureMode.Stretch;
             line.sortingOrder = order;
-            line.positionCount = points;
+            line.positionCount = TrailPoints;
+            line.widthCurve = AnimationCurve.Linear(0,1,1,endWidth);
             return line;
         }
 
         internal void Hide()
         {
-            core.enabled = false;
-            glow.enabled = false;
-            HideRings();
+            core.enabled = glow.enabled = false;
+            foreach (var line in threads) line.enabled = false;
         }
 
-        internal void HideRings()
+        // 时间取自已显示的快照。反复绘制同一个暂停帧既不改变形状，也不消耗随机状态。
+        internal void DrawTrail(Vector3[] path, float[] speeds, float time, in FlightWakeSettings.Values settings)
         {
-            foreach (var ring in rings) ring.enabled = false;
-        }
+            float t = time * settings.DriftRate;
+            float span = Vector3.Distance(path[0], path[TrailPoints-1]);
+            float gain = Mathf.SmoothStep(0,1,Mathf.Clamp01(speeds[0]*1.34f));
+            float drift = settings.DriftMetres * gain * Mathf.Clamp01(span*.27f);
+            float width = settings.CoreWidth * Mathf.Lerp(.74f, 1.55f, gain);
 
-        internal void DrawTrail(Vector3[] positions, float[] strengths, in FlightWakeSettings.Values settings)
-        {
-            for (int i = 0; i < TrailPoints; i++)
+            // 低频中心线缓缓偏移，尾端延后。第一点始终锁在当前挂点，贴地掠过不往雪面下画。
+            for (int i=0; i<TrailPoints; i++)
             {
-                float along = i / (float)(TrailPoints - 1);
-                float speed = strengths[i];
-                Color color = speed < .65f
-                    ? Color.Lerp(LowSpeed, MidSpeed, Mathf.InverseLerp(.25f, .65f, speed))
-                    : Color.Lerp(MidSpeed, Color.white, Mathf.InverseLerp(.65f, .95f, speed));
-                float alpha = Mathf.SmoothStep(0f, 1f, speed) * (1f - along);
-                colors[i] = new GradientColorKey(color, along);
-                coreAlphas[i] = new GradientAlphaKey(alpha, along);
-                glowAlphas[i] = new GradientAlphaKey(alpha * settings.GlowAlpha, along);
+                float p = i / (TrailPoints - 1f);
+                float offset = .68f*p*Mathf.Sin(t*1.72f-4.9f*p) + .22f*p*Mathf.Sin(t*2.7f-7.5f*p);
+                ribbon[i] = FloatAt(path[i], drift*offset);
             }
-            coreGradient.SetKeys(colors, coreAlphas);
-            // A cool edge keeps the full-speed white core visible against snow and bright sky.
-            glowGradient.SetKeys(haloColors, glowAlphas);
-            core.colorGradient = coreGradient;
-            glow.colorGradient = glowGradient;
-            core.widthMultiplier = Mathf.Lerp(settings.CoreWidth, 1.5f * settings.CoreWidth, strengths[0]);
-            glow.widthMultiplier = settings.GlowWidthMultiplier * core.widthMultiplier;
-            core.SetPositions(positions);
-            glow.SetPositions(positions);
-            core.enabled = true;
-            glow.enabled = settings.GlowAlpha > 0f;
+            Draw(glow,ribbon,width*settings.GlowWidthMultiplier,Ice,settings.GlowAlpha,speeds);
+            Draw(core,ribbon,width,Mist,.62f,speeds);
+
+            // 三条错相曲线沿运动历史向后展开。幅度与透明度分别衰减，避免等距脉冲。
+            for (int k=0; k<threads.Length; k++)
+            {
+                float sign=k==0 ? 0 : k==1 ? 1 : -1;
+                float phase=t*(1.63f+.32f*k)+k*2.05f;
+                float first=sign*.82f + .41f*Mathf.Sin(phase);
+                float second=1.16f*Mathf.Sin(phase-2.1f)+.16f*sign;
+                float last=sign*.39f+Mathf.Sin(phase-4.2f);
+                for (int i=0; i<TrailPoints; i++)
+                {
+                    float p=i/(TrailPoints-1f), q=1-p;
+                    float spread=3*q*q*p*first+3*q*p*p*second+p*p*p*last;
+                    float ripple=.21f*Mathf.Sin(2.2f*phase-10*p)*p;
+                    strand[i]=FloatAt(ribbon[i],drift*(spread+ripple));
+                }
+                Draw(threads[k], strand, width*(k==0 ? .28f : .23f),Color.white,
+                    settings.FilamentAlpha*(k==0 ? .98f : .78f),speeds);
+            }
         }
 
-        internal void DrawRing(int index, Vector3 center, float radius, float strength)
+        static Vector3 FloatAt(Vector3 point, float offset)
         {
-            var ring = rings[index];
-            ring.enabled = strength > .001f && radius > 0;
-            if (!ring.enabled) return;
+            point.y += offset * Mathf.Clamp01((point.y-.05f)*2f);
+            return point;
+        }
 
-            for (int i = 0; i < RingSegments; i++)
-                ringPositions[i] = center + radius * unitRing[i];
-            ring.SetPositions(ringPositions);
-            var color = RingColor;
-            color.a = .8f * strength;
-            ring.startColor = color;
-            ring.endColor = color;
-            ring.widthMultiplier = Mathf.Lerp(.028f, .057f, strength);
+        // Unity 曲线最多八个颜色键。几何按更密的 32 点绘制，颜色取同段的历史空速。
+        void Draw(LineRenderer line, Vector3[] path, float width, Color tint, float opacity, float[] speeds)
+        {
+            line.enabled = opacity > 0 && speeds[0] > .01f;
+            if (!line.enabled) return;
+            for(int i=0;i<Keys;i++)
+            {
+                float p=i/(Keys-1f);
+                float speed=speeds[Mathf.RoundToInt(p*(TrailPoints-1))];
+                float flow=Mathf.SmoothStep(0,1,Mathf.Clamp01(speed*1.34f));
+                colours[i]=new GradientColorKey(Color.Lerp(tint,Color.white,.29f*(1-p)),p);
+                alphas[i]=new GradientAlphaKey(opacity*flow*(1-p*p*(3f-2f*p)),p);
+            }
+            gradient.SetKeys(colours,alphas);
+            line.colorGradient=gradient;
+            line.widthMultiplier=width;
+            line.SetPositions(path);
         }
     }
 }

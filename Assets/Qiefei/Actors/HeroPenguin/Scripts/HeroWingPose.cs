@@ -8,6 +8,29 @@ namespace Qiefei
     {
         public Transform wing;
 
+        SkinnedMeshRenderer skin;
+        int left, right, far;
+        bool ready;
+
+        // 仅在雪坑中的副本调用。替换模型没有附加形变时仍可沿用正常扑翼与下落片段。
+        public override void ApplyRescue(float time, float strength)
+        {
+            if (!ready)
+            {
+                ready = true;
+                skin = GetComponentInChildren<SkinnedMeshRenderer>();
+                if (!skin || !skin.sharedMesh) { skin = null; return; }
+                left = skin.sharedMesh.GetBlendShapeIndex("KickLeft");
+                right = skin.sharedMesh.GetBlendShapeIndex("KickRight");
+                far = skin.sharedMesh.GetBlendShapeIndex("FarWing");
+            }
+            if (!skin) return;
+            float kick = Mathf.Sin(time*10.3f+.4f*Mathf.Sin(time*3.47f));
+            if (left >= 0) skin.SetBlendShapeWeight(left,(69+25*kick)*strength);
+            if (right >= 0) skin.SetBlendShapeWeight(right,(89-11*kick)*strength);
+            if (far >= 0) skin.SetBlendShapeWeight(far,(84+14*Mathf.Sin(7.7f*time))*strength);
+        }
+
         // Apply an absolute pose, never accumulating rotations on a paused or repeated display frame.
         public override void Apply(in ActorContact contact)
         {

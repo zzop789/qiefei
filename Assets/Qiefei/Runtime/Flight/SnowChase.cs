@@ -21,15 +21,15 @@ namespace Qiefei
                 state.Target = goal.Metres;
             }
 
-            if (state.Started || goal.Seconds <= 0 ||
-                (frame.Phase != RunPhase.Flight && frame.Phase != RunPhase.Slide)) return false;
-            if (frame.Phase == RunPhase.Slide)
+            if (goal.Seconds <= 0 || (frame.Phase != RunPhase.Flight && frame.Phase != RunPhase.Slide))
+                return false;
+            // 已经领过的只允许续推，不能让事件、镜头和起音重新触发。
+            if (state.Started)
             {
-                // 地面也能赢下一次起飞。保护角度、积分、接力资格和原有控制锁。
-                frame.Phase = RunPhase.Flight;
-                frame.PhaseTime = 0;
-                frame.Vy = goal.Lift;
+                Resume(ref frame, goal);
+                return false;
             }
+            if (frame.Phase == RunPhase.Slide) Lift(ref frame, goal);
             state.Started = true;
             state.StartedAt = frame.Time;
             state.Speed = goal.Speed;
@@ -47,14 +47,33 @@ namespace Qiefei
             frame.Vx = Math.Max(forward, frame.Vx);
         }
 
-        // 触地或被接住后，推进结束，余辉从真实交接时刻起算，越线资格不再重置。
+        // 运动先确认地面或动物接触。停表使用真正的相交时刻，不能把接力时间算进奖励。
         internal static void Interrupt(ref RunFrame frame, float contactAt)
         {
             ref ChaseState state = ref frame.Chase;
             if (!state.Started || state.Contacted) return;
             state.Contacted = true;
             state.ContactAt = contactAt;
-            state.Duration = Clamp(contactAt - state.StartedAt, 0, state.Duration);
+        }
+
+        // Calls: 接力释放或落地处理完毕。未用尽时只补回剩余的自由飞行时间，接住期间不推着动物跑。
+        internal static void Resume(ref RunFrame frame, ChaseGoal goal)
+        {
+            ref ChaseState state = ref frame.Chase;
+            if (!state.Contacted || state.Remaining(frame.Time) <= 0 ||
+                (frame.Phase != RunPhase.Flight && frame.Phase != RunPhase.Slide)) return;
+            state.HeldSeconds += Math.Max(0f, frame.Time - state.ContactAt);
+            state.Contacted = false;
+            if (frame.Phase == RunPhase.Slide) Lift(ref frame, goal);
+            Sustain(ref frame);
+        }
+
+        // 独滑和冲刺期间的真实触地均先结算地面，再以数值表中的离地速度继续飞行。
+        static void Lift(ref RunFrame frame, ChaseGoal goal)
+        {
+            frame.Phase = RunPhase.Flight;
+            frame.PhaseTime = 0;
+            frame.Vy = goal.Lift;
         }
     }
 }

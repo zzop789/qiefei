@@ -22,8 +22,11 @@ namespace Qiefei.Tests
                 var root = host.transform.Find("Expedition diorama/Flight wake");
                 var core = root.Find("Trail core").GetComponent<LineRenderer>();
                 var glow = root.Find("Trail glow").GetComponent<LineRenderer>();
-                var ring = root.Find("Wake ring 1").GetComponent<LineRenderer>();
-                Assert.That(root.GetComponentsInChildren<LineRenderer>().Length, Is.EqualTo(8));
+                var filament = root.Find("Air filament 2").GetComponent<LineRenderer>();
+                var trails = root.GetComponentsInChildren<LineRenderer>();
+                Assert.AreEqual(5, trails.Length);
+                foreach (var line in trails) Assert.IsFalse(line.loop);
+                Assert.IsNull(root.Find("Wake ring 1"));
                 Assert.That(core.sharedMaterial.shader.isSupported, Is.True);
 
                 // Cruise-scale motion must consume the authored trail history at real game speed.
@@ -33,22 +36,22 @@ namespace Qiefei.Tests
                     frame.Time = frame.PhaseTime = tick * .02f;
                     frame.X = frame.Vx * frame.Time;
                     stage.Present(frame);
-                    if (tick == 15) Assert.That(ring.enabled, Is.False);
                 }
-                Assert.That(ring.enabled, Is.True);
-                Assert.That(core.positionCount, Is.EqualTo(8));
-                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * tuning.FlightWake.TrailSeconds).Within(.001f));
-                Assert.That(glow.widthMultiplier, Is.EqualTo(core.widthMultiplier * 4f).Within(.0001f));
-                Vector3 pausedVertex = ring.GetPosition(0);
+                Assert.That(filament.enabled, Is.True);
+                Assert.That(core.positionCount, Is.EqualTo(32));
+                Assert.That(core.GetPosition(0).x - core.GetPosition(31).x, Is.EqualTo(frame.Vx * tuning.FlightWake.TrailSeconds).Within(.001f));
+                Assert.That(glow.widthMultiplier, Is.EqualTo(core.widthMultiplier * tuning.FlightWake.GlowWidthMultiplier).Within(.0001f));
+                Assert.AreNotEqual(core.GetPosition(17), filament.GetPosition(17));
+                Vector3 pausedVertex = filament.GetPosition(17);
                 yield return null;
                 stage.Present(frame);
-                Assert.That(ring.GetPosition(0), Is.EqualTo(pausedVertex));
+                Assert.That(filament.GetPosition(17), Is.EqualTo(pausedVertex));
 
                 // A designer can change the profile while looking at the very same snapshot.
                 tuning.FlightWake.TrailSeconds = .25f;
                 tuning.FlightWake.GlowAlpha = 0f;
                 stage.Present(frame);
-                Assert.That(core.GetPosition(0).x - core.GetPosition(7).x, Is.EqualTo(frame.Vx * .25f).Within(.001f));
+                Assert.That(core.GetPosition(0).x - core.GetPosition(31).x, Is.EqualTo(frame.Vx * .25f).Within(.001f));
                 Assert.That(glow.enabled, Is.False);
                 var model = hero.transform;
                 Vector3 previousModel = model.position;
@@ -66,7 +69,7 @@ namespace Qiefei.Tests
 
                 frame.Phase = RunPhase.Held;
                 stage.Present(frame);
-                Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
+                Assert.That(core.enabled || glow.enabled || filament.enabled, Is.False);
                 frame.Phase = RunPhase.Flight;
                 frame.Time += .02f;
                 frame.PhaseTime = 0;
@@ -76,11 +79,11 @@ namespace Qiefei.Tests
                 frame.PhaseTime = .02f;
                 frame.X += .4f;
                 stage.Present(frame);
-                Assert.That(core.GetPosition(7).x, Is.EqualTo(60f).Within(.001f));
-                Assert.That(ring.enabled, Is.True, "A relay release can form a wake before 0.6 s.");
+                Assert.That(core.GetPosition(31).x, Is.EqualTo(60f).Within(.001f));
+                Assert.That(filament.enabled, Is.True, "A relay release can form a wake before 0.6 s.");
                 frame = new RunFrame { Phase = RunPhase.Ready, HolderIndex = -1 };
                 stage.Present(frame);
-                Assert.That(core.enabled || glow.enabled || ring.enabled, Is.False);
+                Assert.That(core.enabled || glow.enabled || filament.enabled, Is.False);
             }
             finally
             {

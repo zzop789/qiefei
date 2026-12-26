@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Qiefei.Content::Qiefei.ActorPrefabCatalog
   actors:
   - id: HeroPenguin
-    prefab: {fileID: 8755516913715021019, guid: be265b8f62d051a46b91c3add021e248, type: 3}
+    prefab: {fileID: 5291303777098445811, guid: cdc80ad4ea62d734c9d8e9826c2b32fa, type: 3}
   - id: SnowBatter
-    prefab: {fileID: 5073606139913005376, guid: bf11724664b2bda49a352eaf21e28a6b, type: 3}
+    prefab: {fileID: 7096167474502042362, guid: a77932cdf51af3449bf84db407319d04, type: 3}
   - id: Elephant
-    prefab: {fileID: 7806700479196476901, guid: 89becc432f60cfa47ad711cd1c62677e, type: 3}
+    prefab: {fileID: 1082990992598441132, guid: 508b2035ba107ff4f833644d8ae68da1, type: 3}
   - id: Giraffe
-    prefab: {fileID: 2149528333881215396, guid: f9de81b06b98a8045a8ff7403f86d100, type: 3}
+    prefab: {fileID: 2945226309100592602, guid: 22d285dc5d1ad3e43a997d7afd6cf0d1, type: 3}
   - id: Runner
-    prefab: {fileID: 1029839575321541081, guid: 890a81cd033c4154396c23019ecf67fc, type: 3}
+    prefab: {fileID: 2069304751795187537, guid: 23196e71197a8e14ea305c493a8e9c80, type: 3}
   - id: RelayPenguin
-    prefab: {fileID: 4316223414470014802, guid: 55c7a53e6f6657e4394a67730d013279, type: 3}
+    prefab: {fileID: 8147092035539086253, guid: 00e7b0cc8c5e4a1419bedefe68e81c6b, type: 3}

@@ -12,7 +12,7 @@ namespace Qiefei
         // Keep enough overlapping tiles for the widest supported view and the receding depth layers.
         const int TerrainSlots=23, RidgeSlots=9, ShelfPatterns=5;
         readonly Dictionary<string,Mesh> meshes = new Dictionary<string,Mesh>();
-        readonly Transform[] terrain=new Transform[TerrainSlots], markers=new Transform[TerrainSlots];
+        readonly Transform[] terrain=new Transform[TerrainSlots];
         readonly Transform[] backRidges=new Transform[RidgeSlots], nearRidges=new Transform[RidgeSlots];
         readonly Mesh[,] groundMeshes=new Mesh[3,ShelfPatterns];
         RelayActorPool relayActors;
@@ -28,7 +28,7 @@ namespace Qiefei
         FlightSettings settings;
         ContentCatalog presentation;
         FlightCameraMotion cameraMotion;
-        // Jump: the goal is a world-space impression, sampled on the same frame as the live penguin.
+        // Jump: the partner is anchored in world space, sampled on the same frame as the live penguin.
         SnowTrack snow;
         public SnowReading Snow => snow.Reading;
         public Vector2 ScoreOffsetPixels { get; private set; }
@@ -71,14 +71,11 @@ namespace Qiefei
             for(int i=0;i<TerrainSlots;i++)
             {
                 terrain[i]=FromMesh(decor,"Floe",groundMeshes[0,0]);
-                markers[i]=Part(decor,"Survey peg",ArcticLandscape.Marker);
             }
-            var flag=Part(decor,"Start pennant",ArcticLandscape.StartFlag);
-            flag.localPosition=V(-3.55f,0,.72f);
             batter = new SnowBatterVisual(decor, actors);
             hero = new HeroPenguinVisual(this, decor, settings, actors);
             relayActors = new RelayActorPool(decor, course, actors);
-            snow = new SnowTrack(this, decor);
+            snow = new SnowTrack(this, decor, actors);
         }
 
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
@@ -107,11 +104,13 @@ namespace Qiefei
             snow.Present(f, pose.Lens);
             hero.Present(f, pose.ImpactOffset, wakeSettings);
             ChaseProjection = new ChaseProjection(film.WorldToViewportPoint(hero.Body),
-                film.WorldToViewportPoint(hero.Tail), hero.Silhouette * .5f / pose.HalfHeight);
+                film.WorldToViewportPoint(hero.Tail), hero.Silhouette * .5f / pose.HalfHeight,
+                pose.Lens, f.X - settings.PivotUp, snow.Project(film));
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
             ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;
             batter.Present(f);
-            relayActors.Present(f, pose.CenterX, pose.Lens.HalfWidth * pose.Lens.ScaleAt(1.5f), hero.ReceiverTarget(f));
+            // 当前投影只给接力模型做侧视校正，动物的站位和接球仍由同一赛道决定。
+            relayActors.Present(f, pose.Lens, hero.ReceiverTarget(f));
             // The preview consumes this same interpolated clock, including moving animal anchors.
             Forecast.Sample(course, f, presentation.FlightCamera.ShowForecast);
             palette.Upload();
@@ -219,14 +218,11 @@ namespace Qiefei
                 float x=index*width;
                 bool active=x+width>=center-halfWidth-2 && x<=center+halfWidth+2;
                 Toggle(terrain[i],active);
-                // At kilometre speeds a flag every 24 m flickers. Reserve survey flags for 120 m intervals.
-                Toggle(markers[i],active && index>0 && index%10==0);
                 if (!active) continue;
                 terrain[i].localPosition=V(x,0);
                 var filter=terrain[i].GetComponent<MeshFilter>();
                 Mesh mesh=groundMeshes[(int)course.SurfaceAt(x+width*.5f),(index%ShelfPatterns+ShelfPatterns)%ShelfPatterns];
                 if (filter.sharedMesh!=mesh) filter.sharedMesh=mesh;
-                markers[i].localPosition=V(x,0,1.15f);
             }
         }
 
@@ -291,6 +287,7 @@ namespace Qiefei
             // Projection matrices outlive the script when the authored camera is reused by a scene.
             if (film) film.ResetProjectionMatrix();
             hero?.Dispose();
+            snow?.Dispose();
             batter?.Dispose();
             relayActors?.Dispose();
             foreach(var mesh in meshes.Values) Destroy(mesh);

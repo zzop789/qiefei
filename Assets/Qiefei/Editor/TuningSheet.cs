@@ -69,6 +69,50 @@ namespace Qiefei
         // Numeric schema has no free-text columns. Accept Excel's quoted identifiers/numbers and UTF-8 BOM.
         internal static string[] Columns(string s) => s.Split(',').Select(x => x.Trim().Trim('"')).ToArray();
 
+        // Flow: 工作台和直接导入共用一条迁移路径。只有完整旧组可升级，混填、缺行或重复仍交给校验器报错。
+        internal static string[] MigrateChase(string[] source)
+        {
+            const string prefix = "1,Chase,Default,";
+            var owned = source.Select((s,i) => (row: Columns(s), i))
+                .Where(x => x.row.Length >= 2 && x.row[1] == "Chase").ToArray();
+            if (!owned.Any(x => x.row.Length == 5 && x.row[3] == "BoostSeconds")) return source;
+            var oldKeys = new HashSet<string> { "AirSize", "BoostEnabled", "BoostSeconds", "BoostSpeed",
+                "BurstIntensity", "CountdownPercent", "DigitBounce", "LiftSpeed", "RushGain", "SoftFlash",
+                "SwayAmount", "SwayRate" };
+            int slot = -1;
+            float fixedTime = 0;
+            foreach (var entry in owned)
+            {
+                var c = entry.row;
+                if (c.Length != 5 || c[0] != "1" || c[2] != "Default" || !oldKeys.Remove(c[3]) ||
+                    !float.TryParse(c[4], NumberStyles.Float, Inv, out float value) || float.IsNaN(value) || float.IsInfinity(value))
+                    return source;
+                if (c[3] == "BoostSeconds") { slot = entry.i; fixedTime = value; }
+            }
+            if (oldKeys.Count != 0 || slot < 0 || fixedTime < .05f || fixedTime > 5) return source;
+            var lines = source.ToList();
+            // 未改过的旧默认值跟随新手感。保留明确手调过的固定时长、倍率和摆幅。
+            var defaults = new ChaseTuning();
+            foreach (var entry in owned)
+            {
+                var c = entry.row;
+                float value = float.Parse(c[4], Inv);
+                if (c[3] == "AirSize" && value == 1.65f) lines[entry.i] = prefix+"AirSize,"+defaults.AirSize.ToString("R", Inv);
+                if (c[3] == "SwayAmount" && value == 1f) lines[entry.i] = prefix+"SwayAmount,"+defaults.SwayAmount.ToString("R", Inv);
+            }
+            var low = fixedTime == .85f ? defaults.BoostMinSeconds : fixedTime;
+            var high = fixedTime == .85f ? defaults.BoostMaxSeconds : fixedTime;
+            lines[slot] = prefix+"BoostMaxSeconds,"+high.ToString("R", Inv);
+            lines.Insert(slot+1, prefix+"BoostMinSeconds,"+low.ToString("R", Inv));
+            lines.Add(prefix+"NodeSpacing,"+defaults.NodeSpacing.ToString("R", Inv));
+            lines.Add(prefix+"SwayHeight,"+defaults.SwayHeight.ToString("R", Inv));
+            // 新版地图参数随同完整旧组迁移，手调间距和其余字段原样保留。
+            lines.Add(prefix+"MapRestDivisor,"+defaults.MapRestDivisor.ToString("R", Inv));
+            lines.Add(prefix+"MapExpandPercent,"+defaults.MapExpandPercent.ToString("R", Inv));
+            lines.Add(prefix+"MapReturnSeconds,"+defaults.MapReturnSeconds.ToString("R", Inv));
+            return lines.ToArray();
+        }
+
         public static RoundTuning Parse(string source)
         {
             var profile = new RoundTuning();
@@ -76,6 +120,8 @@ namespace Qiefei
             var locations = new Dictionary<string, int>();
             string[] lines = source.TrimStart('\uFEFF').Replace("\r\n", "\n").TrimEnd('\n','\r').Split('\n');
             if (string.Join(",", Columns(lines[0])) != Header) throw new FormatException("第 1 行：需要列 " + Header);
+            // 旧版单时长字段只在整组存在时转成上下限。
+            lines = MigrateChase(lines);
             for (int i = 1; i < lines.Length; i++)
             {
                 var col = Columns(lines[i]);
@@ -89,7 +135,7 @@ namespace Qiefei
                 cell.Write(v);
                 bool signed = col[3] == "ViewBottom" || col[3].StartsWith("Pivot") || col[3] == "LaunchDegrees" ||
                     (col[1] == "Camera" && col[2].StartsWith("Acceleration", StringComparison.Ordinal));
-                if (v > 1000 || v < (signed ? -1000 : 0)) throw new FormatException($"第 {i+1} 行 {key} 的 value 超出范围。");
+                if (v > (key == "Chase,Default,NodeSpacing" ? 100000 : 1000) || v < (signed ? -1000 : 0)) throw new FormatException($"第 {i+1} 行 {key} 的 value 超出范围。");
             }
             // An old complete sheet may omit the entire extension. A partial group is always an error.
             bool legacy = !locations.Keys.Any(key => key.StartsWith("Snow,", StringComparison.Ordinal));
@@ -164,24 +210,32 @@ namespace Qiefei
             Field(c.BoostEnabled == 0 || c.BoostEnabled == 1, nameof(c.BoostEnabled), "冲刺开关只能是 0 或 1。");
             Field(c.SoftFlash == 0 || c.SoftFlash == 1, nameof(c.SoftFlash), "柔和闪光只能是 0 或 1。");
             Field(c.CountdownPercent >= 1 && c.CountdownPercent < 100, nameof(c.CountdownPercent), "起始百分比须在 [1,100)。");
+            // 地图的展开点与倒数开始时间分开，互不影响得分和奖励。
+            Field(c.MapRestDivisor >= 1 && c.MapRestDivisor <= 4, nameof(c.MapRestDivisor), "常态缩小倍数为 1–4。");
+            Field(c.MapExpandPercent < 100, nameof(c.MapExpandPercent), "展开起点须在 [0,100)。");
+            Field(c.NodeSpacing >= 1 && c.NodeSpacing <= 100000, nameof(c.NodeSpacing), "节点间距为 1–100000 米。");
+            Field(c.MapReturnSeconds >= .1f && c.MapReturnSeconds <= 12, nameof(c.MapReturnSeconds), "地图收回时间为 0.1–12 秒。");
             Field(c.DigitBounce <= 1.5f, nameof(c.DigitBounce), "数字弹跳为 0–1.5。");
             Field(c.BurstIntensity <= 1.5f, nameof(c.BurstIntensity), "冲刺特效为 0–1.5。");
             Field(c.BoostSpeed >= 1 && c.BoostSpeed <= 250, nameof(c.BoostSpeed), "目标速度为 1–250 米/秒。");
             Field(c.LiftSpeed > 0 && c.LiftSpeed <= Math.Min(40, c.BoostSpeed), nameof(c.LiftSpeed), "离地速度须大于 0，不超过目标速度和 40 米/秒。");
-            Field(c.BoostSeconds >= .05f && c.BoostSeconds <= 5, nameof(c.BoostSeconds), "全速时长为 0.05–5 秒。");
+            // 两端相等可复核固定时长。拒绝反向区间，不在运行时暗中调整草稿。
+            Field(c.BoostMinSeconds >= .05f && c.BoostMinSeconds <= 10, nameof(c.BoostMinSeconds), "最短时长为 0.05–10 秒。");
+            Field(c.BoostMaxSeconds >= c.BoostMinSeconds && c.BoostMaxSeconds <= 10, nameof(c.BoostMaxSeconds), "最长时长不能小于最短时长，且不得超过 10 秒。");
             Field(c.RushGain <= 1, nameof(c.RushGain), "附加冲刺风声增益为 0–1。");
             Field(c.AirSize >= 1 && c.AirSize <= 2, nameof(c.AirSize), "高空外观倍率为 1–2。");
             Field(c.SwayAmount <= 2, nameof(c.SwayAmount), "平飞摆幅为 0–2。");
+            Field(c.SwayHeight <= 2, nameof(c.SwayHeight), "起伏倍率为 0–2。");
             Field(c.SwayRate >= .1f && c.SwayRate <= 3, nameof(c.SwayRate), "摆动频率倍率为 0.1–3。");
         }
 
         static void ValidateSnow(SnowTuning s, Action<bool, string, string> check)
         {
             void Field(bool ok, string key, string error) => check(ok, "Snow,Default," + key, error);
-            Field(s.TrackEnabled == 0 || s.TrackEnabled == 1, nameof(s.TrackEnabled), "雪痕开关只能是 0 或 1。");
+            Field(s.TrackEnabled == 0 || s.TrackEnabled == 1, nameof(s.TrackEnabled), "伙伴标记开关只能是 0 或 1。");
             Field(s.SkimEnabled == 0 || s.SkimEnabled == 1, nameof(s.SkimEnabled), "掠雪声开关只能是 0 或 1。");
             Field(s.ApproachMetres >= 1 && s.ApproachMetres <= 1000, nameof(s.ApproachMetres), "临近距离为 1–1000 米。");
-            Field(s.TrackLength >= 1 && s.TrackLength <= 12, nameof(s.TrackLength), "雪痕长度为 1–12 米。");
+            Field(s.TrackLength >= 1 && s.TrackLength <= 12, nameof(s.TrackLength), "救援飞出距离为 1–12 米。");
             Field(s.MarkerOpacity <= 1, nameof(s.MarkerOpacity), "地面标记不透明度为 0–1。");
             Field(s.PassSeconds <= 6, nameof(s.PassSeconds), "越过后的提示时长为 0–6 秒。");
             Field(s.SkimStartHeight > 0 && s.SkimStartHeight <= 100, nameof(s.SkimStartHeight), "起声高度为 (0,100] 米。");

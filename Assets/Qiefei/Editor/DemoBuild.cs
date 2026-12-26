@@ -108,6 +108,10 @@ namespace Qiefei
             if (!catalog.ChaseArt || catalog.ChaseArt.width != 1024 || catalog.ChaseArt.height != 1024 ||
                 !catalog.ChaseIce || ShaderUtil.ShaderHasError(catalog.ChaseIce))
                 throw new BuildFailedException("检查 QiefeiContent 的追逐图集与着色器。");
+            if (!catalog.RescueBadge || catalog.FlagKinds < 2)
+                throw new BuildFailedException("QiefeiContent 需要伙伴救援标志以及普通和进阶旗面。");
+            for (int rank = 0; rank < catalog.FlagKinds; rank++)
+                if (!catalog.NodeFlag(rank)) throw new BuildFailedException($"第 {rank+1} 级节点旗面未设置。");
 
             // A preview scene inspects the saved file without switching the user's open scene or saving it.
             var preview = EditorSceneManager.OpenPreviewScene(ScenePath);

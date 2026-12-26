@@ -299,7 +299,7 @@ namespace Qiefei
             {
                 f.X = x0 + (f.X - x0) * ground;
                 f.Distance = distance.Record(f.X);
-                // 着地后继续使用地表摩擦，不从冲刺余辉继承动力。
+                // 着地先处理真实冲击和余步摩擦。Jump: SnowChase.Commit 只在尚有推进时间时重新离地。
                 SnowChase.Interrupt(ref f, t0 + h * ground);
                 f.Y = motion.FloorY(f.Angle);
                 f.Omega = f.Vy = f.LockRemaining = 0;
@@ -331,6 +331,8 @@ namespace Qiefei
             f = relay.Detach(f, kind);
             restTime = 0;
             Enter(RunPhase.Flight);
+            // 即使交接恰在物理子步的起点，第一段自由飞行也能用完同一份奖励。
+            SnowChase.Resume(ref f, goal);
             events.Add(new RunEvent(EventKind.Release, kind));
         }
 

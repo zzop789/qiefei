@@ -71,6 +71,10 @@ namespace Qiefei
             if (binding.layer > 0) animator.SetLayerWeight(binding.layer, 1f);
             animator.Play(binding.statePath, binding.layer, time01);
             animator.Update(0);
+            // 速度为零仍会重写控制骨。对象池复用时 Unity 可能重建图，按当前实例关闭自动求值。
+            var graph = animator.playableGraph;
+            if (graph.IsValid() && graph.GetTimeUpdateMode() != DirectorUpdateMode.Manual)
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
         }
 
 #if UNITY_EDITOR
@@ -87,13 +91,19 @@ namespace Qiefei
 #endif
 
         // Pass optional post-clip motion to prefab drivers without imposing a bone layout on replacements.
-        internal void Contact(Vector3 target, Vector3 origin, float progress, bool holding, float wingStroke = 0)
+        internal void Contact(Vector3 target, Vector3 origin, float progress, bool holding, float wingStroke = 0, float gripFade = 0)
         {
             if (drivers.Length == 0) return;
             Vector3 Local(Vector3 p) => Template.transform.InverseTransformPoint(Root.parent.TransformPoint(p));
-            var contact = new ActorContact(Local(target), Local(origin), progress, holding, wingStroke);
+            var contact = new ActorContact(Local(target), Local(origin), progress, holding, wingStroke, gripFade);
             foreach (var driver in drivers)
                 if (driver.isActiveAndEnabled) driver.Apply(contact);
+        }
+
+        internal void Rescue(float clock, float buried)
+        {
+            foreach (var driver in drivers)
+                if (driver.isActiveAndEnabled) driver.ApplyRescue(clock, buried);
         }
 
         internal void ResetPose()

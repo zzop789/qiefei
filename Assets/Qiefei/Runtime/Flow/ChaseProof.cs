@@ -24,7 +24,7 @@ namespace Qiefei
             int ticks = at >= 0 && at+1 < args.Length && int.TryParse(args[at+1],out int n) ? n : 52;
             int boosts = 0;
             var rows = new List<string> {
-                "frame,time,phase,distance,target,percent10,hot,remainingOrLead,crossed,burstAge,active,glow,speed,bodyX,bodyY,tailX,tailY,pivotX,pivotY,horizon,field,zoom"
+                "frame,time,phase,distance,target,percent10,hot,remainingOrLead,crossed,burstAge,active,glow,speed,bodyX,bodyY,tailX,tailY,pivotX,pivotY,horizon,field,zoom,duration,spent,reserved,held,mapScale,nodeCount,nodeRank,flags,pickupAge,partnerGap,partnerAlpha,spacing"
             };
             // 和成对输入对照使用相同的动态键盘回调，只送按键，不设置角色位置和速度。
             void Next()
@@ -56,11 +56,13 @@ namespace Qiefei
                     var pivot = filmCamera.WorldToViewportPoint(new Vector3(f.X,f.Y,DollyLens.FlightPlaneZ));
                     var ice = filmCamera.WorldToViewportPoint(new Vector3(f.X,0,DollyLens.FlightPlaneZ));
                     rows.Add(FormattableString.Invariant(
-                        $"{i},{f.Time:R},{f.Phase},{f.Distance:R},{r.Target:R},{r.Tenths},{r.Hot},{r.Metres},{r.Passed},{r.BurstAge:R},{r.Boosting},{r.Glow:R},{speed:R},{body.Body.x:R},{body.Body.y:R},{body.Trail.x:R},{body.Trail.y:R},{pivot.x:R},{pivot.y:R},{ice.y:R},{pose.Lens.FieldOfView:R},{pose.ZoomFraction:R}"));
+                        $"{i},{f.Time:R},{f.Phase},{f.Distance:R},{r.Target:R},{r.Tenths},{r.Hot},{r.Metres},{r.Passed},{r.BurstAge:R},{r.Boosting},{r.Glow:R},{speed:R},{body.Body.x:R},{body.Body.y:R},{body.Trail.x:R},{body.Trail.y:R},{pivot.x:R},{pivot.y:R},{ice.y:R},{pose.Lens.FieldOfView:R},{pose.ZoomFraction:R},{f.Chase.Duration:R},{f.Chase.Elapsed(f.Time):R},{f.Chase.Remaining(f.Time):R},{f.Chase.Contacted},{r.MapSize:R},{hud.Nodes.Count},{hud.PickupRank},{hud.Nodes.Pennants},{hud.PickupAge:R},{stage.Snow.Remaining:R},{stage.Snow.Opacity:R},{hud.Nodes.Spacing:R}"));
                     if (i==0) Still("ready");
                     if (f.Phase==RunPhase.Charging && f.PhaseTime>.56f) Still("charging");
                     if (f.LaunchSpeed>0 && f.PhaseTime>.56f && f.Phase==RunPhase.Flight) Still("flying");
                     if (r.HasGoal && !r.Passed && r.Ratio>.80f) Still("pursuit");
+                    if (!r.Passed && r.Ratio>=.90f) Still("expand");
+                    if (r.HasGoal && !r.Passed && stage.Snow.Remaining>0 && stage.Snow.Remaining<9) Still("partner");
                     if (r.Hot) Still("countdown");
                     if (r.Hot && r.Metres<=13) Still("flag");
                     if (r.Boosting) Still("boost");
@@ -68,7 +70,13 @@ namespace Qiefei
                     if (r.Boosting && r.BurstAge>.24f) Still("jet");
                     if (r.Boosting && r.BurstAge>.62f) Still("sustain");
                     if (r.Passed && r.BurstAge>1.62f) Still("lead");
-                    if (r.Passed && r.BurstAge>2.88f) Still("after");
+                    if (r.Boosting && r.BurstAge>2) Still("reward-2s");
+                    if (r.Passed && r.PassedFor>2.44f) Still("compact");
+                    if (r.Passed && r.BurstAge>f.Chase.Duration+.44f) Still("after");
+                    if (f.Distance>hud.Nodes.Spacing-9 && hud.Nodes.Count==0) Still("first-pole");
+                    if (hud.Nodes.Count==1 && hud.PickupAge>=.105f) Still("first-flag");
+                    if (hud.Nodes.Count==4 && f.Distance>hud.Nodes.Spacing*5-9) Still("fifth-pole");
+                    if (hud.Nodes.Count==5 && hud.PickupAge>=.105f) Still("fifth-flag");
                 }
             }
             finally

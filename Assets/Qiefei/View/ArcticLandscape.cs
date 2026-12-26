@@ -156,23 +156,5 @@ namespace Qiefei
             m.Rod(p+V(.11f,height*.66f),p+V(.15f,height),height*.18f,.005f,0xc7ece6,5);
         }
 
-        // Physical course furniture gives the launch line a recognizable silhouette without HUD text.
-        internal static void StartFlag(ArcticMesh m)
-        {
-            m.Rod(V(0,0),V(0,2.77f),.051f,.042f,0x566777);
-            m.Stone(V(0,2.80f),V(.14f,.14f,.15f),ArcticCast.Gold);
-            m.Quad(V(0,2.65f),V(.71f,2.58f),V(.66f,2.18f),V(0,2.24f),ArcticCast.Red,Front);
-            m.Face(V(.67f,2.58f),V(1.06f,2.42f),V(.65f,2.18f),ArcticCast.DarkRed,Front);
-            m.Quad(V(.17f,2.57f,-.01f),V(.22f,2.57f,-.01f),V(.44f,2.28f,-.01f),V(.33f,2.30f,-.01f),ArcticCast.Shell,Front);
-            m.Stone(V(.07f,.03f),V(.72f,.20f,.55f),0xcadbdc,0,7,4);
-        }
-
-        internal static void Marker(ArcticMesh m)
-        {
-            m.Rod(V(0,0),V(0,.64f),.035f,.025f,0x677f89,6);
-            m.Rod(V(0,.39f),V(0,.54f),.035f,.033f,ArcticCast.Shell,6);
-            m.Rod(V(0,.54f),V(0,.66f),.032f,.029f,ArcticCast.Red,6);
-            m.Face(V(0,.62f),V(.29f,.55f),V(0,.49f),ArcticCast.Red,Front);
-        }
     }
 }

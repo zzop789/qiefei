@@ -26,6 +26,8 @@ namespace Qiefei
             snowStyle = snow ?? new SnowTuning();
             Chase = default;
             display = default;
+            Nodes = new NodeProgress(0,tuning.NodeSpacing);
+            pickupAt = -1;
             CancelSlider();
             soundOpen = false;
         }
@@ -33,12 +35,16 @@ namespace Qiefei
         // 使用同一次插值的分数、相机和模型。主动暂停不重复推进动效。
         public void ShowFlight(RunFrame pose, ChaseProjection view)
         {
+            ReadNodes(pose);
             display = pose;
             projection = view;
             Chase = new ChaseReading(pose, Snow, tuning ?? defaults, snowStyle == null || snowStyle.TrackEnabled > 0);
         }
 
-        float MapWidth => Mathf.Clamp(width * .288f, width < 1020 ? 338 : 372, 464);
+        // 右上角不动，原始完整地图即尺寸上限。齿轮和暂停只随左边界移动，点击区域不缩放。
+        float MapLimit => Mathf.Clamp(width * .288f, width < 1020 ? 338 : 372, 464);
+        float MapWidth => MapLimit * Chase.MapSize;
+        float MapDetail => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.47f, .78f, Chase.MapSize));
         float MapLeft => width - 26 - MapWidth;
         float MapScale => MapWidth / 420f;
         bool HasMap => Chase.Visible && frame.LaunchSpeed > 0 && frame.Phase != RunPhase.Finished;
@@ -86,115 +92,141 @@ namespace Qiefei
             painter.Icon(MapBox(x-radius,y-radius,radius*2,radius*2),384,360,192,192,color);
         }
 
-        // 大部分航程保持安静。95% 时由金色的剩余米数接棒，百分比缩至左侧。
+        // Flow: 小图只保留航线和主数字。右上角展开后再加入解释文字和越线动效。
         void DrawMap()
         {
             if (Event.current.type != EventType.Repaint || !HasMap) return;
             var c = Chase;
-            var route = new ChaseRoute(c);
+            var route = new ChaseRoute(c, Nodes.Spacing);
             painter.Map(MapBox(-40,-40,500,257), c, route, tuning);
-            float time = c.Clock;
+            float detail = MapDetail;
             float spring = tuning.DigitBounce * (tuning.SoftFlash > 0 ? .68f : 1);
-            float gleam = tuning.SoftFlash > 0 ? .44f : 1f;
+            float gleam = (tuning.SoftFlash > 0 ? .44f : 1f) * detail;
             Color accent = c.Hot ? Gold : c.Passed ? Cyan : Aqua;
-            DrawTrack(route, accent);
-
-            // 第一次还没有可比较的成绩。地图只展示当前里程和滑停含义，不冒充 0%。
+            DrawTrack(route);
             if (!c.HasGoal)
             {
-                painter.Icon(MapBox(19,14,18,18),300,700,100,100,Quiet);
-                MapText(43,8,157,31,"本局航线",17,Quiet);
-                MapText(20,35,193,34,"滑停后留下雪痕",19,Cloud);
-                Digits(c.Metres.ToString("N0",Numbers),360,42,44,Aqua,map:true,maxWidth:162);
-                MapText(373,27,34,36,"米",23,Aqua);
+                MapText(70,9,280,64,"飞行航线",47,Quiet,true,true);
                 return;
             }
-
-            painter.Icon(MapBox(18,13,19,19),300,700,100,100,c.Hot ? Gold : c.Passed ? Cyan : Quiet);
-            string target = c.Target >= 100 ? c.Target.ToString("N0",Numbers) : c.Target.ToString("0.#",Numbers);
+            if (detail > 0)
+                RescueIcon(MapBox(12,9,27,27),detail);
             if (c.Tied)
             {
-                MapText(20,34,190,36,"追平上局",24,Cloud);
+                MapText(20,34,190,36,"靠近伙伴",24,Cloud);
                 Digits("100.0%",393,41,51,Aqua,map:true);
                 return;
             }
             if (!c.Hot && !c.Passed)
             {
-                MapText(43,8,160,31,"上局雪痕",17,Quiet);
-                MapText(20,34,195,36,target+" 米",24,Cloud);
-                Color tone = Color.Lerp(Color.Lerp(Cloud,Aqua,c.Approach), new Color32(255,226,148,255),
-                    Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,.99f,c.Approach)));
-                float size = 42 + 10*c.Approach;
-                float phase = 2*Mathf.PI*(time*1.15f + 2.2f*Mathf.Pow(Mathf.Max(0,c.Ratio-.56f),2));
-                Digits(Percentage(c.Tenths),358,41,size,tone,c.Approach*5.25f*spring,phase,true);
-                Digits("%",393,46,32,tone,map:true);
-                painter.Icon(MapBox(213,25,36,36),200,700,100,100,Opacity(tone,.45f+.55f*c.Approach));
+                ApproachText(c,detail,spring);
                 return;
             }
-
-            MapText(42,7,199,32,c.Hot ? "上局 "+target+" 米" : "已超越上局",17,c.Hot ? Paper : Cloud);
-            Digits(Percentage(c.Tenths)+"%",104,54,28,accent,map:true,maxWidth:86);
+            // 目标与百分比在展开后才有足够空间。收回时先淡出它们，保留主读数。
+            if (detail > 0)
+            {
+                MapText(42,7,199,32,c.Hot ? "营救伙伴" : "伙伴获救",17,Opacity(c.Hot ? Paper : Cloud,detail));
+                if (!c.Passed) Digits(Percentage(c.Tenths)+"%",104,54,28,Opacity(accent,detail),map:true,maxWidth:86);
+                else if (c.Boosting)
+                {
+                    float remaining = Mathf.Ceil(display.Chase.Remaining(display.Time)*10f)/10f;
+                    Digits(remaining.ToString("0.0",Numbers),91,52,27,Opacity(Cyan,detail),map:true);
+                    MapText(96,37,58,29,"秒",17,Opacity(Cyan,detail));
+                }
+            }
             if (c.Hot)
             {
                 string metres = c.Metres.ToString(Numbers);
-                float size = Mathf.Min(55f, 113f / (.57f * metres.Length));
+                float size = Mathf.Min(55f, Mathf.Lerp(204,113,detail) / (.57f * metres.Length));
                 float start = 365 - size*.57f*metres.Length;
                 float bounce = 6f + 3.4f*Mathf.InverseLerp(tuning.CountdownPercent,100f,c.Ratio*100);
                 Glow(.5f*(start+365),42,57,Opacity(Gold,.24f*gleam));
-                MapText(start-63,26,60,41,"还差",22,Paper,true,true);
-                Digits(metres,365,42,size,Gold,bounce*spring,14.8f*time,true);
-                MapText(377,27,38,40,"米",21,Paper);
-                Sparkles(time,gleam,true);
+                MapText(start-89,22,85,44,"还差",Mathf.Lerp(36,22,detail),Paper,true,true);
+                Digits(metres,365,42,size,Gold,bounce*spring,14.8f*c.Clock,true);
+                MapText(375,24,40,43,"米",Mathf.Lerp(36,23,detail),Paper);
+                Sparkles(c.Clock,gleam,true);
             }
             else if (c.Boosting)
             {
-                float q = (c.BurstAge-.113f)/.111f;
+                // 全速字样居中收回，边缘光点先退场。地图缩小不能提前结束实际推进。
+                float q = (c.Clock-display.Chase.StartedAt-.113f)/.111f;
                 float pop = Mathf.Exp(-q*q);
-                painter.Icon(MapBox(171,22,43,43),200,700,100,100,Cyan);
+                painter.Icon(MapBox(Mathf.Lerp(72,171,detail),22,43,43),200,700,100,100,Cyan);
                 Glow(293,43,75,Opacity(Cyan,.28f*gleam));
-                MapText(205,9,191,64,"全速冲刺",34 + 4*pop,Cloud,true,true);
+                MapText(Mathf.Lerp(106,205,detail),9,Mathf.Lerp(242,191,detail),64,
+                    "救援冲刺",Mathf.Lerp(52,34,detail)+4*pop,Cloud,true,true);
                 Sparkles(c.BurstAge,gleam*c.Glow,false);
             }
             else
             {
-                // PassSeconds 控制越线提示的停留，持续领先米数不会消失。
-                if (c.PassedFor > snowStyle.PassSeconds)
-                    MapText(137,26,75,36,"领先",18,Quiet,true,true);
-                Digits("+"+c.Metres.ToString("N0",Numbers),359,42,42,Cloud,c.Glow*4*spring,time*10,true,151);
-                MapText(373,24,34,44,"米",23,Cyan);
+                if (c.PassedFor > snowStyle.PassSeconds && detail > 0)
+                    MapText(137,26,75,36,"领先",18,Opacity(Quiet,detail),true,true);
+                LeadMetres(c.Metres);
             }
         }
 
-        // 头像和旗共用 GPU 路线的 Y 坐标。快追上时头像从旗杆下掠过，不盖住旗面。
-        void DrawTrack(ChaseRoute route, Color accent)
+        static string TargetText(float v) => v.ToString(v>=100 ? "N0" : "0.#", Numbers);
+
+        // 百分比从小图中央平移至大图右侧，未接近目标时没有闪动或节奏性装饰。
+        void ApproachText(ChaseReading c, float detail, float spring)
+        {
+            if (detail > 0)
+            {
+                MapText(43,8,160,31,"营救伙伴",17,Opacity(Quiet,detail));
+                MapText(20,34,195,36,TargetText(c.Target)+" 米",24,Opacity(Cloud,detail));
+            }
+            float lively = c.Approach*c.Expansion;
+            Color tone = Color.Lerp(Color.Lerp(Cloud,Aqua,lively), new Color32(255,226,148,255),
+                Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,.99f,lively)));
+            float size = Mathf.Lerp(61,42+10*c.Approach,detail);
+            float pct = Mathf.Lerp(47,32,detail);
+            string digits = Percentage(c.Tenths);
+            float span = size*((digits.Length-1)*.57f+.257f);
+            float end = Mathf.Lerp(210 + .5f*(span-4-pct*.608f),358,detail);
+            float phase = 2*Mathf.PI*(c.Clock*1.15f + 2.2f*Mathf.Pow(Mathf.Max(0,c.Ratio-.56f),2));
+            Digits(digits,end,43-2*detail,size,tone,lively*5.25f*spring,phase,true);
+            Digits("%",Mathf.Lerp(end+4+.608f*pct,393,detail),46,pct,tone,map:true);
+        }
+
+        // 米数按宽度缩放。领先后小图只保留“+”和米数，不再重复显示几千个百分点。
+        void LeadMetres(int metres)
+        {
+            float detail = MapDetail;
+            string number = "+" + metres.ToString("N0",Numbers);
+            float cells=0;
+            foreach(char c in number) cells+=Cell(c);
+            float size=Mathf.Min(Mathf.Lerp(58,42,detail), Mathf.Lerp(310,151,detail)/cells);
+            float right=Mathf.Lerp(210f + .5f * (cells*size-49),359,detail);
+            Digits(number,right,43,size,Cloud,map:true);
+            MapText(right+6,17,48,52,"米",Mathf.Lerp(40,23,detail),Cyan,true,true);
+        }
+
+        void RescueIcon(Rect rect, float alpha)
+        {
+            GUI.DrawTexture(rect,GameAssets.RescueBadge,ScaleMode.ScaleToFit,true,0,Opacity(Color.white,alpha),0,0);
+        }
+
+        // 伙伴在路线下沿，节点旗立在上沿。重合时同一位置仍能分辨两件事。
+        void DrawTrack(ChaseRoute route)
         {
             float bx = route.Bird, gx = route.Flag;
-            if (Chase.HasGoal)
+            float detail = MapDetail;
+            MapFlags(route);
+            if (Chase.HasGoal && gx > 0)
             {
-                float step = 352f * .1f / route.Span;
-                for (int n=1; n<=10; n++)
-                {
-                    if (n%5 != 0 && route.Span > .47f) continue;
-                    float x = gx - n*step;
-                    if (x<10 || x>400 || Mathf.Abs(x-bx)<24) continue;
-                    float y = route.Y(x);
-                    painter.Icon(MapBox(x-5,y-5,10,10),595,700,100,100,Ink);
-                    painter.Icon(MapBox(x-3,y-3,6,6),595,700,100,100,x>bx ? Paper : accent);
-                }
-                if (gx > 0)
-                {
-                    float gy = route.Y(gx);
-                    float a = Mathf.Clamp01(gx/22);
-                    painter.Icon(MapBox(gx-4,gy-51,35,54),160,360,100,152,Opacity(Color.white,a));
-                    painter.Icon(MapBox(gx-7,gy-7,14,14),595,700,100,100,Opacity(Ink,a));
-                    painter.Icon(MapBox(gx-5,gy-5,10,10),595,700,100,100,Opacity(Gold,a));
-                }
+                float gy = route.Y(gx);
+                float a = Mathf.Clamp01(gx/22) * (1-Mathf.Clamp01(Chase.PassedFor*3));
+                float icon = Mathf.Lerp(55,40,detail);
+                float flagX = Mathf.Clamp(gx+7,icon*.5f+4,416-icon*.5f);
+                float flagY = Mathf.Min(175-icon,gy+2);
+                painter.Icon(MapBox(gx-6,gy-6,12,12),595,700,100,100,Opacity(Gold,a));
+                RescueIcon(MapBox(flagX-icon*.5f,flagY,icon,icon),a);
             }
-            float by = route.Y(bx)-1+8*Mathf.Clamp01(1-Mathf.Abs(bx-gx)/38);
-            float q = Mathf.Repeat(Chase.Clock*1.24f,1);
-            float r = 21 + q * 12;
-            painter.Icon(MapBox(bx-r,by-r,2*r,2*r),484,700,100,100,Opacity(Cloud,.62f*(1-q)));
-            painter.Icon(MapBox(bx-32,by-32,64,64),0,360,152,152,Color.white);
+            float by = route.Y(bx)-1;
+            if (Chase.HasGoal) by -= 10*Mathf.Clamp01(1-Mathf.Abs(bx-gx)/38);
+            // 小图保持头像轮廓，去掉反复扩散的定位圆环。
+            float half = Mathf.Lerp(40,32,detail);
+            painter.Icon(MapBox(bx-half,by-half,2*half,2*half),0,360,152,152,Color.white);
         }
 
         // 只在地图边缘和文字上下打光，不让闪光盖住读数。

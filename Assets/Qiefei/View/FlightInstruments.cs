@@ -7,10 +7,14 @@ namespace Qiefei
     {
         float restoreVolume = .8f;
         int sliderControl;
+        // 地图在鼠标按下到抬起期间可能变宽。只固定本次交互的命中位置，读数和地图继续走。
+        bool pinTools;
+        float pinnedToolX, pinnedWidth, pinnedHeight;
 
         // 松手可能发生在重开、切窗或按钮换位之后，不能把热控件留给下一次点击。
         void CancelSlider()
         {
+            pinTools = false;
             if (sliderControl == 0) return;
             cancelledControl = sliderControl;
             sliderControl = 0;
@@ -18,7 +22,7 @@ namespace Qiefei
         static readonly Color Glass = new Color32(16,48,69,240);
         static readonly Color BoostBar = new Color32(0,124,227,255);
 
-        // 速度和最远值读取显示帧。脚下掠过雪痕时，左侧仪表和右侧小地图在同一帧响应。
+        // 只读本帧速度和已通过节点。最远实距仍在结算页保留。
         void DrawSpeed()
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -26,25 +30,20 @@ namespace Qiefei
             bool burst = Chase.Boosting;
             if (burst) Panel(Box(24,22,206,137), Cyan, 15);
             Panel(Box(26,24,202,133), Glass, 13);
-            Label(Box(42,33,106,26),"本次最远   米",14,Quiet,true);
-            Label(Box(147,33,67,26),Duration(frame.Time),14,Quiet,true,true);
-            int tenths = Mathf.FloorToInt(display.Distance*10f);
-            string whole = (tenths/10).ToString("N0",Numbers);
-            float n = Mathf.Min(40,142f / (whole.Length * .57f - (tenths >= 10000 ? .3f : 0)));
-            float end = 43 + n * (whole.Length*.57f - (tenths >= 10000 ? .3f : 0));
-            Digits(whole,end,82,n,Cloud,maxWidth:142);
+            painter.Icon(Box(41,38,18,18),900,360,100,100,burst ? Cyan : Aqua);
+            Label(Box(65,33,87,26),burst ? "救援加速" : "速度",14,burst ? Cyan : Quiet,true);
+            Label(Box(147,33,67,26),Duration(display.Time),14,Quiet,true,true);
+            int tenths = Mathf.RoundToInt(speed*10f);
+            string whole = (tenths/10).ToString(Numbers);
+            float n = Mathf.Min(42,104f / (whole.Length * .57f));
+            float end = 42 + n * whole.Length*.57f;
+            Digits(whole,end,82,n,Cloud);
             Digits("."+(tenths%10).ToString(Numbers),end+24,87,27,Quiet);
+            Label(Box(end+30,72,47,30),"m/s",16,burst ? Cyan : Aqua,true);
             Color panel = burst ? BoostBar : Ink;
             Panel(Box(26,111,202,46),panel,13);
             Fill(Box(26,111,202,13),panel);
-            painter.Icon(Box(42,123,22,22),900,360,100,100,burst ? Cloud : Aqua);
-            Digits(Mathf.RoundToInt(speed).ToString(Numbers),105,134,19,burst ? Cloud : Aqua);
-            Label(Box(110,120,41,26),"m/s",13,burst ? Cloud : Aqua,true);
-            int bars = Mathf.RoundToInt(Mathf.Clamp01(speed / Mathf.Max(1,tuning.BoostSpeed))*8);
-            for (int i=0;i<8;i++)
-                painter.Icon(Box(146+8*i,128,9,13),400,700,52,86,
-                    i<bars ? burst ? Cloud : Aqua : new Color32(70,102,122,255));
-            // 保留交接与锁控反馈，避免重复显示第二个雪痕百分比。
+            DrawNodePanel();
             Panel(Box(26,161,202,31),Ink,8);
             Label(Box(29,163,196,25),PhaseLabel(),15,Mint,false,true);
         }
@@ -54,6 +53,19 @@ namespace Qiefei
         {
             bool canPause = !end && frame.Phase != RunPhase.Ready;
             float x = HasMap ? MapLeft-62 : width-74;
+            var e = Event.current;
+            // 从按下到松开使用同一个热区，避免 80% 到越线的过程中错点暂停或拖动失效。
+            if (pinTools && (pinnedWidth != width || pinnedHeight != height || e.rawType == EventType.MouseLeaveWindow))
+                pinTools = false;
+            if (e.type == EventType.MouseDown && e.button == 0)
+            {
+                pinTools = soundOpen || Box(x-58,24,106,48).Contains(e.mousePosition);
+                pinnedToolX = x;
+                pinnedWidth = width;
+                pinnedHeight = height;
+            }
+            if (pinTools) x = pinnedToolX;
+            if (e.rawType == EventType.MouseUp && e.button == 0) pinTools = false;
             var gear = Box(x,24,48,48);
             if (GUI.Button(gear, GUIContent.none, GUIStyle.none)) soundOpen = !soundOpen;
             Panel(gear, soundOpen ? Line : Ink, 12);
@@ -68,12 +80,12 @@ namespace Qiefei
             }
             if (!soundOpen) return;
 
-            // 弹层在地图左下方，不挡剩余米数。极窄窗口优先避开左侧距离读数。
+            // 弹层在地图左下方，不挡剩余米数。极窄窗口优先避开左侧速度读数。
             float left = x-190;
             float top = 82;
-            if (HasMap && left < 233) { left = width-264; top = 38 + 177*MapScale; }
+            // 窄屏固定在完整地图下方，收回不会带着正在拖动的滑杆上下移动。
+            if (HasMap && left < 233) { left = width-264; top = 38 + 177*MapLimit/420f; }
             var popup = Box(left,top,238,96);
-            var e = Event.current;
             if (e.type == EventType.MouseDown && !gear.Contains(e.mousePosition) && !popup.Contains(e.mousePosition))
             {
                 soundOpen = false;

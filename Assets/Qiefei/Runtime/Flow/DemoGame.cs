@@ -79,7 +79,8 @@ namespace Qiefei
             stops = new LastStopStore(!isolated && !Application.isEditor, trial);
             if (proofMode) nextTestStop = LastStopStore.ReadMetres(args, "-qiefei-previous-stop");
             BeginLayout();
-            round = new RunFlow(course, activeFlight, new ChaseGoal(stops.Target, activeChase));
+            // 赛道和奖励共用局号，抽样各自独立。工作台与正常首局走同一条路径。
+            round = new RunFlow(course, activeFlight, new ChaseGoal(stops.Target, activeChase, Seed));
             round.StartingRound += BeginLayout;
             record = new BestDistanceStore(!isolated);
             // Session-only in the editor. Automated playback never enters the player's window.
@@ -137,7 +138,7 @@ namespace Qiefei
             activeChase = profile.Chase;
             stops.Begin(activeFlight.PivotUp, nextTestStop);
             // 首局由构造函数接收，重开时要赶在 RunFlow.Reset 之前冻结这次的目标。
-            if (round != null) round.NextGoal = new ChaseGoal(stops.Target, activeChase);
+            if (round != null) round.NextGoal = new ChaseGoal(stops.Target, activeChase, Seed);
             if (hud != null) hud.BeginChase(activeChase, activeSnow);
             nextTestStop = 0f;
             if (stage != null) BeginStage();
@@ -201,9 +202,9 @@ namespace Qiefei
             hud.ScoreOffsetPixels = stage.ScoreOffsetPixels;
             hud.BatterScreenPoint = stage.BatterScreenPoint;
             hud.PenguinScreenX = stage.PenguinScreenX;
-            // Keep distances, the crossing fade and the 3D print on the same paused/interpolated clock.
+            // Keep distances, the crossing fade and the partner on the same paused/interpolated clock.
             hud.Snow = stage.Snow;
-            // Flow: 速度数字、雪痕小地图、冲刺尾流都跟已经插值的这一帧走。
+            // Flow: 速度数字、救援小地图、冲刺尾流都跟已经插值的这一帧走。
             hud.ShowFlight(display, stage.ChaseProjection);
             hud.SettledMetres = activeSnow.TrackEnabled > 0 ? stops.SettledMetres : 0;
         }

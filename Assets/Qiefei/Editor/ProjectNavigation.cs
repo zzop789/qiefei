@@ -52,7 +52,10 @@ namespace Qiefei
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("试玩场景", EditorStyles.boldLabel);
             if (GUILayout.Button("定位场景中的飞行与声音参数")) SelectSceneEntry();
-            if (GUILayout.Button("调节拖尾、尾流环与镜头")) SelectAsset(CatalogPath);
+            // 美术侧的自然尾流和镜头参数共用内容资源入口。
+            if (GUILayout.Button("调节拖尾、自然气流与镜头")) SelectAsset(CatalogPath);
+            if (GUILayout.Button("替换节点旗面与救援标志")) SelectAsset(CatalogPath);
+            if (GUILayout.Button("查看节点旗原图")) SelectAsset(ProjectRoot + "Runtime/Content/NodeFlags");
             if (GUILayout.Button("打开数值工作台")) TuningWorkbench.Open();
             if (GUILayout.Button("批量试跑已发布航程")) RangeStudyWindow.Open();
             if (GUILayout.Button("查看飞行与变焦遥测")) FlightTelemetryWindow.Open();
@@ -78,18 +81,21 @@ namespace Qiefei
                     var controller = template && template.mode == ActorMotionMode.Controller && template.animator
                         ? template.animator.runtimeAnimatorController : null;
                     AssetButton("状态机", controller);
+                    var pose = template ? template.GetComponent<ActorPoseDriver>() : null;
+                    AssetButton("控制", pose ? MonoScript.FromMonoBehaviour(pose) : null);
                     using (new EditorGUI.DisabledScope(!template))
                         if (GUILayout.Button("预览")) ActorPreviewWindow.OpenTemplate(i, null);
                 }
             }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("主角候选模板", EditorStyles.boldLabel);
+            HeroCandidate(catalog, "雪冠企鹅", HeroFolder + "Snowcap/HeroPenguin.prefab");
             HeroCandidate(catalog, "标准企鹅", HeroFolder + "Standard/StandardPenguin.prefab");
             HeroCandidate(catalog, "原版企鹅", HeroFolder + "HeroPenguin.prefab");
             EditorGUILayout.EndScrollView();
         }
 
-        // Optional shortcuts for comparing the shipped examples. Neither path is a
+        // Optional shortcuts for comparing the shipped examples. No path here is a
         // build requirement, and selecting or previewing one never changes the roster.
         static void HeroCandidate(ActorPrefabCatalog catalog, string label, string path)
         {
