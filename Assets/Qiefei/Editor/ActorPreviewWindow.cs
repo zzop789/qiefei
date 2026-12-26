@@ -5,6 +5,52 @@ using UnityEngine;
 
 namespace Qiefei
 {
+    // 只在编辑器播放。游戏和预览都逐帧采样，不改变模板上暂停的 Animator。
+    internal struct ActorPreviewClock
+    {
+        public float Phase;
+        public bool Playing { get; private set; }
+        double previous;
+
+        // Animator.speed 为零时 Unity 可能给出无限状态时长。静态或空状态也必须能拖动和循环。
+        public static float Seconds(float stateLength, AnimationClip clip)
+        {
+            if (stateLength > 0 && float.IsFinite(stateLength)) return stateLength;
+            float length = clip ? clip.length : 0;
+            return length > 0 && float.IsFinite(length) ? length : 1f;
+        }
+
+        // 原生预览与真实模板共用暂停采样。混合状态用当前权重最高的片段做定位和时长回退。
+        public static float ControllerSeconds(Animator animator, int layer, List<AnimatorClipInfo> clips,
+            out AnimationClip clip)
+        {
+            var state = animator.GetCurrentAnimatorStateInfo(layer);
+            animator.GetCurrentAnimatorClipInfo(layer, clips);
+            clip = null;
+            float weight = -1;
+            foreach (var info in clips)
+            {
+                if (!info.clip || info.weight <= weight) continue;
+                clip = info.clip;
+                weight = info.weight;
+            }
+            return Seconds(state.length, clip);
+        }
+
+        public void Toggle(double now)
+        {
+            previous = now;
+            Playing = !Playing;
+        }
+
+        public void Tick(double now, float duration)
+        {
+            if (!Playing || now <= previous) return;
+            Phase = Mathf.Repeat(Phase + (float)(now - previous) / Mathf.Max(.02f, duration), 1);
+            previous = now;
+        }
+    }
+
     // Preview either a catalog role or an unbound prefab, using the game's own
     // binding resolver. All animation and mesh baking stay in the private scene.
     public sealed class ActorPreviewWindow : EditorWindow
@@ -20,9 +66,8 @@ namespace Qiefei
         GameObject loaded;
         [SerializeField] GameObject temporary;
         [SerializeField] int role, action;
-        float phase, yaw;
-        bool play;
-        double lastTick;
+        float yaw;
+        ActorPreviewClock clock;
         AnimationClip clip;
         float duration;
         string error;
@@ -59,8 +104,7 @@ namespace Qiefei
             loaded = null;
             clip = null;
             duration = 1;
-            play = false;
-            phase = 0;
+            clock = default;
             error = null;
         }
 
@@ -87,9 +131,9 @@ namespace Qiefei
                 {
                     action = chosen;
                     if (template.mode == ActorMotionMode.Controller) ResetPreview();
-                    else { phase = 0; play = false; clip = null; }
+                    else { clock = default; clip = null; duration = 1; }
                 }
-                phase = EditorGUILayout.Slider("动作进度", phase, 0, 1);
+                clock.Phase = EditorGUILayout.Slider("动作进度", clock.Phase, 0, 1);
             }
             else EditorGUILayout.LabelField("静态模型 · 无动作");
             yaw = EditorGUILayout.Slider("观察角度", yaw, -180, 180);
@@ -97,7 +141,7 @@ namespace Qiefei
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(template.mode == ActorMotionMode.Static || error != null))
-                    if (GUILayout.Button(play ? "暂停" : "播放")) { play = !play; lastTick = EditorApplication.timeSinceStartup; }
+                    if (GUILayout.Button(clock.Playing ? "暂停" : "播放")) clock.Toggle(EditorApplication.timeSinceStartup);
                 if (GUILayout.Button("定位模板")) Selection.activeObject = prefab;
                 using (new EditorGUI.DisabledScope(!clip))
                     if (GUILayout.Button("定位片段")) Selection.activeObject = clip;
@@ -109,11 +153,9 @@ namespace Qiefei
             try
             {
                 if (!instance) Load(id, prefab);
-                if (play)
+                if (clock.Playing)
                 {
-                    var now = EditorApplication.timeSinceStartup;
-                    phase = Mathf.Repeat(phase + (float)(now - lastTick) / Mathf.Max(.02f, duration), 1);
-                    lastTick = now;
+                    clock.Tick(EditorApplication.timeSinceStartup, duration);
                     Repaint();
                 }
                 Sample(actions[action]);
@@ -151,19 +193,16 @@ namespace Qiefei
 
         void Sample(ActorAction selected)
         {
-            ActorAnimator.SampleTemplate(instance, selected, phase, sampler);
+            ActorAnimator.SampleTemplate(instance, selected, clock.Phase, sampler);
             if (instance.mode == ActorMotionMode.Static) return;
             var binding = instance.Binding(selected);
             if (instance.mode == ActorMotionMode.Clips)
             {
                 clip = binding.clip;
-                duration = clip.length;
+                duration = ActorPreviewClock.Seconds(0, clip);
                 return;
             }
-            var state = instance.animator.GetCurrentAnimatorStateInfo(binding.layer);
-            duration = state.length;
-            instance.animator.GetCurrentAnimatorClipInfo(binding.layer, stateClips);
-            clip = stateClips.Count == 0 ? null : stateClips[0].clip;
+            duration = ActorPreviewClock.ControllerSeconds(instance.animator, binding.layer, stateClips, out clip);
         }
 
         // Frame the full geometry, including props and nested renderers, at any yaw.

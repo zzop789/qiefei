@@ -10,6 +10,67 @@ namespace Qiefei.Tests
     // 这些参数只约束随项目提供的六份可编辑样例，发布校验仍允许换用不同的骨架和动作系统。
     public sealed class WinterArtTests
     {
+        [TestCase("HeroPenguin")]
+        [TestCase("SnowBatter")]
+        [TestCase("Elephant")]
+        [TestCase("Giraffe")]
+        [TestCase("Runner")]
+        [TestCase("RelayPenguin")]
+        public void PreviewClockPlaysLoopsAndPausesEveryRegisteredMotion(string id)
+        {
+            var preview = new PreviewRenderUtility();
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder(id) + id + ".prefab");
+                var model = preview.InstantiatePrefabInScene(prefab).GetComponent<ActorArtTemplate>();
+                ActorAnimator.Prepare(model);
+                var clips = new System.Collections.Generic.List<AnimatorClipInfo>();
+                foreach (var action in ActorArtTemplate.RequiredActions(id))
+                {
+                    var clock = new ActorPreviewClock();
+                    ActorAnimator.SampleTemplate(model, action, clock.Phase, null);
+                    int layer = model.Binding(action).layer;
+                    var animator = model.animator;
+                    float seconds = ActorPreviewClock.ControllerSeconds(animator, layer, clips, out var clip);
+                    Assert.That(clip, Is.Not.Null, action.ToString());
+                    Assert.That(seconds, Is.EqualTo(clip.length).Within(.001f));
+                    clock.Toggle(8);
+                    clock.Tick(8.25, seconds);
+                    Assert.That(clock.Phase, Is.EqualTo(.25f).Within(.001f));
+                    ActorAnimator.SampleTemplate(model, action, clock.Phase, null);
+                    Assert.That(animator.GetCurrentAnimatorStateInfo(layer).normalizedTime, Is.EqualTo(.25f).Within(.001f));
+                    clock.Tick(9.125, seconds);
+                    Assert.That(clock.Phase, Is.EqualTo(.125f).Within(.001f));
+                    clock.Toggle(9.125);
+                    clock.Tick(20, seconds);
+                    Assert.That(clock.Phase, Is.EqualTo(.125f).Within(.001f));
+                    clock.Phase = .5f;
+                    clock.Toggle(21);
+                    clock.Tick(21.25, seconds);
+                    Assert.That(clock.Phase, Is.EqualTo(.75f).Within(.001f));
+                    Assert.That(animator.speed, Is.Zero);
+                }
+            }
+            finally { preview.Cleanup(); }
+        }
+
+        [Test]
+        public void PreviewClockPrefersFiniteStatesAndFallsBackToActualClipLength()
+        {
+            var clip = new AnimationClip();
+            try
+            {
+                clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0, 0, .75f, 1));
+                Assert.That(ActorPreviewClock.Seconds(2, clip), Is.EqualTo(2));
+                foreach (float invalid in new[] { 0, -1, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+                {
+                    Assert.That(ActorPreviewClock.Seconds(invalid, clip), Is.EqualTo(.75f).Within(.001f));
+                    Assert.That(ActorPreviewClock.Seconds(invalid, null), Is.EqualTo(1));
+                }
+            }
+            finally { Object.DestroyImmediate(clip); }
+        }
+
         static string Folder(string id) =>
             "Assets/Qiefei/Actors/" + id + (id == "HeroPenguin" ? "/Snowcap/" : "/Aurora/");
 
