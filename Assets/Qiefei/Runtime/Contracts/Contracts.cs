@@ -5,8 +5,8 @@ namespace Qiefei
     public enum RunPhase { Ready, Drop, Flight, Slide, Held, Stacked, Miss, Finished, Charging }
     public enum AnimalKind { None, Elephant, Runner, Giraffe, Penguin }
     public enum SurfaceKind { Ice, Snow, Powder }
-    // Append the three one-shot cues so existing player traces keep their numeric event IDs.
-    public enum EventKind { Swing, Hit, Miss, Land, Catch, Release, Finish, StuntReady, WingFlap, BellyHop }
+    // 保持历史回放的事件编号。冲刺只改变已有风层，不能当成新一次击球。
+    public enum EventKind { Swing, Hit, Miss, Land, Catch, Release, Finish, StuntReady, WingFlap, BellyHop, SnowBurst }
 
     // Flow: App captures button edges once and samples tilt for each fixed step.
     public struct RunInput
@@ -48,6 +48,8 @@ namespace Qiefei
         public bool GravityFree;
         // The score remains the high-water distance. This bank is local to one run.
         public StuntState Stunts;
+        // Flow: 计分确认到达 -> 一次性推进 -> 镜头、风声和小地图共读。
+        public ChaseState Chase;
         public int HolderIndex;
         public AnimalKind HolderKind;
         public SurfaceKind Surface;

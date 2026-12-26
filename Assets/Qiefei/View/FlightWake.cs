@@ -141,7 +141,7 @@ namespace Qiefei
                 center.x = Mathf.MoveTowards(center.x, past.Position.x, distance);
                 center.y = Mathf.Lerp(center.y, past.Position.y, values.RingHeightRatio * strength);
                 float opacity = strength * Mathf.Clamp01(ringLength) * Mathf.Sin(Mathf.PI * phase);
-                float radius = (.16f + .4f * phase) * strength;
+                float radius = (.2f + .64f * phase) * strength;
                 lines.DrawRing(i, center, radius, opacity);
             }
         }

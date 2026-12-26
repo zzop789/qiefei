@@ -15,7 +15,8 @@ namespace Qiefei.Tests
             draft.Course.GapMax = 155;
             draft.Animals[0].Weight = 3;
             string csv = TuningSheet.Format(draft);
-            var old = csv.TrimEnd().Split('\n').Where(s => !s.StartsWith("1,Snow,")).ToArray();
+            // 两次迭代之前的原表既没有雪痕也没有追逐组。
+            var old = csv.TrimEnd().Split('\n').Where(s => !s.StartsWith("1,Snow,") && !s.StartsWith("1,Chase,")).ToArray();
             var upgraded = SnowWorkbench.Extend(old);
             CollectionAssert.AreEqual(old, upgraded.Take(old.Length));
             Assert.AreEqual(csv, string.Join("\n", upgraded) + "\n");
@@ -39,7 +40,8 @@ namespace Qiefei.Tests
             for (int i = 0; i < original.Length; i++)
             {
                 Assert.IsTrue(excel[i].StartsWith("\""));
-                Assert.AreEqual(original[i].StartsWith("1,Snow,") ? original[i] : excel[i], editable[i]);
+                // 同一个工作台面板只对自己负责的两组处理 Excel 引号。
+                Assert.AreEqual(original[i].StartsWith("1,Snow,") || original[i].StartsWith("1,Chase,") ? original[i] : excel[i], editable[i]);
             }
             Assert.AreEqual(lines, TuningSheet.Format(TuningSheet.Parse(string.Join("\n", editable))));
         }

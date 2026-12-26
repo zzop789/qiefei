@@ -26,7 +26,7 @@ namespace Qiefei
             return slot == 6 ? WindLayer.Skim : (WindLayer)slot;
         }
         private static readonly string[] CueNames = { "Swing", "Hit", "Miss", "Land", "Catch", "Release", "Finish",
-            "StuntReady", "WingFlap", "BellyHop" };
+            "StuntReady", "WingFlap", "BellyHop", "SnowBurst" };
         private readonly AudioClip[] loops = new AudioClip[LoopNames.Length];
         private readonly AudioClip[] cues = new AudioClip[CueCount];
         private readonly AudioMixer mixer = Require<AudioMixer>("FlightMix");

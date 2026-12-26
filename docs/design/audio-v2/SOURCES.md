@@ -19,3 +19,5 @@ py -3 docs/design/audio-v2/prepare_recordings.py
 ```
 
 特技另用三条单次音效。在这十五条素材生成后运行 `py -3 docs/design/audio-v2/prepare_stunts.py`。满分提示 StuntReady 用两段加快的 Catch 木敲声，扑翼 WingFlap 交叠 Release 和 Swing 的竹竿掠风，肚皮跳 BellyHop 将 Land 的低敲声与 Release 接合。它们走共享动作总线，搞笑版单独静音不影响这三条声音。
+
+越过上局停点时的单次风声使用同一批冬季风录音。运行 `py -3 docs/design/audio-v2/prepare_snow_burst.py` 会从已有的 Rise、Air 和 Steady 取片段，改变播放速度并叠加短促起音和渐弱尾音，生成 `SnowBurst.wav`。它是 24 kHz、16 位、单声道的 0.60 秒拟音。动作总线播放一次，Rise 风层随实际推进结束或接力接触淡出。数值表中的 RushGain 同时调节这两处增量，不改变普通滑翔声。

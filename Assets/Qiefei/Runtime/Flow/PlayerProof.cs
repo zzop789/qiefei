@@ -54,15 +54,6 @@ namespace Qiefei
         private bool hit, finished, failed, relayReleased;
         private readonly Dictionary<string, float> peakLayerGain = new Dictionary<string, float>();
 
-        // Optional visual test fixture, read only when -qiefei-check has isolated persistence.
-        internal static float TestStop(string[] args)
-        {
-            int i = Array.IndexOf(args, "-qiefei-previous-stop");
-            if (i < 0 || i + 1 >= args.Length) return 0f;
-            return float.TryParse(args[i+1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
-                && value > 0 && value < float.PositiveInfinity ? value : 0f;
-        }
-
         public static string OutputDirectory()
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -85,6 +76,15 @@ namespace Qiefei
             // A letter typed into a different foreground app must not steer the replay.
             keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
             var args = Environment.GetCommandLineArgs();
+            // Jump: 只在 -qiefei-check 隔离回放内采集追逐过程，普通玩家仍用真实输入。
+            int pursuit = Array.IndexOf(args, "-qiefei-chase");
+            if (pursuit >= 0)
+            {
+                if (pursuit+1 >= args.Length || !int.TryParse(args[pursuit+1], out int limit) || limit < 150 || limit > 30000)
+                    Fail("Choose 150–30000 capture ticks for -qiefei-chase.");
+                else StartCoroutine(ExerciseChase(limit));
+                return;
+            }
             // Jump: StuntProof drives the ordinary keyboard and only observes committed gameplay.
             int stunt = Array.IndexOf(args, "-qiefei-stunt");
             if (stunt >= 0)

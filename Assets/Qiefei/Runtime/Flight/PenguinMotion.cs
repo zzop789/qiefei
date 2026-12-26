@@ -44,7 +44,6 @@ namespace Qiefei
             f.DragAcceleration = speed * speed * dragCoefficient * drag;
             f.Vx *= drag;
             f.Vy = f.Vy * drag - gravity * h;
-            f.X += f.Vx * h;
             f.Y += f.Vy * h;
             f.CeilingContact = f.Y > settings.HeightLimit;
             if (f.CeilingContact)
@@ -52,6 +51,9 @@ namespace Qiefei
                 f.Y = settings.HeightLimit;
                 f.Vy = Math.Min(0, f.Vy);
             }
+            // Calls: 在限高之后只抵消使合速度低于目标的损失，仍要真实扫过所有接力点。
+            if (f.Chase.Active(f.Time - .5f * h)) SnowChase.Sustain(ref f);
+            f.X += f.Vx * h;
             return f;
         }
 

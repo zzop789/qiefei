@@ -98,3 +98,15 @@ schema,group,id,field,value
 1,Snow,Default,SkimStartHeight,8
 1,Snow,Default,TrackEnabled,1
 1,Snow,Default,TrackLength,4.8
+1,Chase,Default,AirSize,1.65
+1,Chase,Default,BoostEnabled,1
+1,Chase,Default,BoostSeconds,0.85
+1,Chase,Default,BoostSpeed,132
+1,Chase,Default,BurstIntensity,1
+1,Chase,Default,CountdownPercent,95
+1,Chase,Default,DigitBounce,1
+1,Chase,Default,LiftSpeed,8
+1,Chase,Default,RushGain,1
+1,Chase,Default,SoftFlash,0
+1,Chase,Default,SwayAmount,1
+1,Chase,Default,SwayRate,1

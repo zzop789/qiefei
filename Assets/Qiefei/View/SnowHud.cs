@@ -4,55 +4,31 @@ namespace Qiefei
 {
     public sealed partial class FlightHud
     {
-        // Flow: a distant edge pennant becomes a pin on the real mark. Never extrapolate a flight path.
-        // Its tip stays on the world stop while the backing slides in from the edge of a narrow display.
+        // Flow: 小地图负责远处的距离。只有真实停点进入视野时，才在雪痕尖端立同一面旗。
         void DrawSnowPin()
         {
             if (Event.current.type != EventType.Repaint) return;
-            float anchor = Snow.Pin.x * width;
+            float x = Snow.Pin.x * width;
+            if (x < -40 || x > width + 10) return;
             float ground = Snow.Pin.y * height;
-            if (anchor < 0) return;
-            const float half = 68f;
-            bool ahead = anchor > width;
-            float centre = Mathf.Clamp(anchor, half + 20, width - half - 23);
-            float tagY = ground - Mathf.Clamp(height * .185f, 110, 175);
-            if (width < 1040) tagY = Mathf.Min(tagY, height - 212);
-            var original = GUI.color;
-            float alpha = Snow.MarkerAlpha;
-
-            // Do not hide the glider when it passes the sign at the same height.
-            float separation = Mathf.Abs(centre - PenguinScreenX / scale);
-            float overlap = Mathf.Clamp01((separation - 66) / 65);
+            float tagY = ground - Mathf.Clamp(height*.193f,113,185);
+            float alpha = Snow.MarkerAlpha * Mathf.InverseLerp(width + 10,width - 28,x) * Mathf.Clamp01((x+24)/32);
+            float dx = Mathf.Abs(x - PenguinScreenX / scale);
             float planeY = ground - Snow.PivotHeight * height;
-            float clear = Mathf.Clamp01((Mathf.Abs(planeY - (tagY + 16)) - 38f) / 38f);
-            float backing = alpha * Mathf.Max(clear, overlap);
-            if (!ahead)
+            // 接近低空企鹅时让路，不把旗帜从它对应的世界位置挪开。
+            float clearance = Mathf.Max(Mathf.InverseLerp(23,87,dx),
+                Mathf.InverseLerp(20,65,Mathf.Abs(planeY-tagY)));
+            float pole = Mathf.Max(Mathf.InverseLerp(20,65,dx), Mathf.InverseLerp(88,140,ground-planeY));
+            if (!Snow.Passed)
             {
-                // Keep a light line behind the card and leave the last few pixels above the ice clear.
-                GUI.color = new Color(1,1,1,alpha * (.36f + .55f * overlap));
-                float top = tagY + 36, end = ground - 7;
-                for (float y = top; y < end - 6; y += 11)
-                {
-                    float x = Mathf.Lerp(centre, anchor, (y - top) / (end - top));
-                    Fill(Box(x - 1.5f, y, 3, 6), Ink);
-                    Fill(Box(x - .5f, y, 1, 5), Orange);
-                }
-                for (int i = 0; i < 4; i++)
-                    Fill(Box(anchor - 7 + 2 * i, end - 6 + i * 2, 14 - 4 * i, 2), Ink);
+                float centre = Mathf.Clamp(x,52,width-52);
+                float a = alpha * clearance;
+                for (float y=tagY+17; y<ground-80; y+=10)
+                    Fill(Box(x-1,y,2,5),Opacity(Ink,.58f*a));
+                Panel(Box(centre-44,tagY-15,88,30),Opacity(Ink,a),7);
+                Label(Box(centre-44,tagY-14,88,28),"上局雪痕",15,Opacity(Paper,a),true,true);
             }
-
-            GUI.color = new Color(1,1,1,backing);
-            Fill(Box(centre - half, tagY, 2 * half, 33), Ink);
-            Fill(Box(centre - half, tagY, 4, 33), Orange);
-            Label(Box(centre - half + 9, tagY + 1, 42, 30), "上局", 15, Orange, true, true);
-            Label(Box(centre - 21, tagY + 1, 83, 30), $"{Snow.Target:0.#} 米", 15, Paper, true, true);
-            if (ahead)
-            {
-                // A small right-facing tail distinguishes an offscreen point from an on-course pin.
-                for (int i = 0; i < 7; i++)
-                    Fill(Box(centre + half + 2 * i, tagY + 3 + 2 * i, 2, 27 - 4 * i), Ink);
-            }
-            GUI.color = original;
+            painter.Icon(Box(x-7,ground-87,62,94),160,360,100,152,Opacity(Color.white,alpha*pole));
         }
     }
 }

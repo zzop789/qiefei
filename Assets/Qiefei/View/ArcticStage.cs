@@ -36,6 +36,8 @@ namespace Qiefei
         public RelayForecast Forecast { get; } = new RelayForecast();
         public Vector2 BatterScreenPoint { get; private set; }
         public float PenguinScreenX { get; private set; }
+        // Flow: 模板采样完成后的屏幕坐标，冲刺特效由 HUD 在其他控件下面绘制。
+        public ChaseProjection ChaseProjection { get; private set; }
 
         // The composition root supplies the course and the rule ceiling used for framing.
         public void Initialize(ICourse course, FlightSettings settings, ContentCatalog presentation = null,
@@ -81,6 +83,8 @@ namespace Qiefei
 
         public void OnRunFact(RunFrame frame, RunEvent fact) => cameraMotion.OnFact(frame, fact);
         public void BeginCameraRound(CameraZoomTuning profile) => cameraMotion.BeginRound(profile);
+        // 新一局只替换模型外层摆动的只读参数，资源按舞台生命周期复用。
+        public void BeginGlide(ChaseTuning profile) => hero.Glide = profile;
         public void BeginSnowRound(SnowTuning profile, float previousStop, float launchX) =>
             snow.Begin(profile, previousStop, launchX);
         public void ObserveCamera(RunFrame committed) =>
@@ -102,6 +106,8 @@ namespace Qiefei
             PositionLandscape(pose.Lens);
             snow.Present(f, pose.Lens);
             hero.Present(f, pose.ImpactOffset, wakeSettings);
+            ChaseProjection = new ChaseProjection(film.WorldToViewportPoint(hero.Body),
+                film.WorldToViewportPoint(hero.Tail), hero.Silhouette * .5f / pose.HalfHeight);
             float pixelsPerMetre = film.pixelHeight / (2f * pose.HalfHeight);
             ScoreOffsetPixels = new Vector2(pose.ImpactOffset.x, -pose.ImpactOffset.y) * pixelsPerMetre;
             batter.Present(f);
@@ -149,22 +155,33 @@ namespace Qiefei
         // A small generated sky texture paints a continuous sunrise without requiring a separate shader.
         void MakeSky()
         {
-            skyGradient=new Texture2D(1,64,TextureFormat.RGBA32,false) {
+            const int w=384, h=192;
+            skyGradient=new Texture2D(w,h,TextureFormat.RGBA32,false) {
                 name="Polar dawn",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
             };
-            Color low=new Color32(248,224,200,255), middle=new Color32(200,226,222,255), high=new Color32(103,182,202,255);
-            for(int i=0;i<64;i++)
+            // 蓝色顶光给白色尾流留出对比度，地表仍是明亮的雪面。
+            Color low=new Color32(208,220,209,255), middle=new Color32(133,196,207,255), high=new Color32(65,150,187,255);
+            Color dawn = new Color32(224,212,164,255);
+            var pixels = new Color32[w*h];
+            for(int j=0; j<h; j++)
             {
-                float y=i/63f;
-                skyGradient.SetPixel(0,i,y<.44f?Color.Lerp(low,middle,y/.44f):Color.Lerp(middle,high,(y-.44f)/.56f));
+                float y = j/(h-1f);
+                Color gradient = y<.54f ? Color.Lerp(low,middle,y/.54f) : Color.Lerp(middle,high,(y-.54f)/.46f);
+                for(int i=0; i<w; i++)
+                {
+                    float u=(i/(w-1f)-.637f)*1.85f, v=y-.674f;
+                    float glow = Mathf.Exp(-29f*(u*u+v*v));
+                    pixels[j*w+i] = Color.Lerp(gradient, dawn, glow*.55f);
+                }
             }
-            skyGradient.Apply(false,false);
+            skyGradient.SetPixels32(pixels);
+            skyGradient.Apply(false,true);
             skyMaterial=new Material(palette.Material){name="Sky gradient"};
             skyMaterial.SetTexture("_BaseMap",skyGradient);
             var skyMesh=new Mesh {name="Painted horizon"};
             skyMesh.vertices=new[]{V(-.5f,-.5f),V(-.5f,.5f),V(.5f,.5f),V(.5f,-.5f)};
             skyMesh.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
-            skyMesh.uv=new[]{new Vector2(.5f,0),new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(.5f,0)};
+            skyMesh.uv=new[]{new Vector2(0,0),new Vector2(0,1),new Vector2(1,1),new Vector2(1,0)};
             skyMesh.triangles=new[]{0,1,2,0,2,3};
             meshes.Add(skyMesh.name,skyMesh);
             sky=FromMesh(decor,skyMesh.name,skyMesh);
@@ -179,10 +196,11 @@ namespace Qiefei
             sky.localPosition=V(lens.FocusX+lens.ShiftX*skyScale,lens.ShiftY*skyScale,48);
             sky.localScale=V(lens.HalfWidth*2.1f*skyScale,lens.HalfHeight*2.02f*skyScale,1);
             float solar = lens.RestScaleAt(40f);
-            float sunScale = solar * lens.RestHalfHeight / 7f;
+            // 太阳避让右上角小地图，前后景仍采用各自深度的视差。
+            float sunScale = solar * lens.RestHalfHeight / 8.3f;
             float sunDistance = solar * lens.RestHalfHeight / lens.HalfHeight;
-            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .55f) * sunDistance,
-                (lens.ShiftY+.3f*lens.HalfHeight)*sunDistance,40);
+            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .30f) * sunDistance,
+                (lens.ShiftY+.38f*lens.HalfHeight)*sunDistance,40);
             sun.localScale=V(sunScale,sunScale,1);
             // Wrap cloud and ridge tiles in layer space. A run can now cross many kilometres.
             PositionStrip(clouds, lens, 34f, .035f, 51.6f, 0);

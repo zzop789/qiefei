@@ -13,6 +13,7 @@ namespace Qiefei
         public RelayForecast Forecast { private get; set; }
         // Flow: ArcticStage supplies the same signed distance that positions the groove in the ice.
         public SnowReading Snow { private get; set; }
+        public float TrialMetres { private get; set; }
         public float SettledMetres { private get; set; }
         int recentCount;
         float recentDistance, recentTime;
@@ -38,12 +39,12 @@ namespace Qiefei
         public float PenguinScreenX { private get; set; }
         public float Volume { get; private set; } = 0.8f;
 
-        static readonly Color Ink = new Color32(15, 42, 52, 243);
+        static readonly Color Ink = new Color32(13, 39, 57, 242);
         static readonly Color Paper = new Color32(250, 251, 239, 255);
-        static readonly Color Quiet = new Color32(186, 211, 209, 255);
-        static readonly Color Mint = new Color32(148, 226, 193, 255);
+        static readonly Color Quiet = new Color32(190, 219, 229, 255);
+        static readonly Color Mint = new Color32(127, 239, 210, 255);
         static readonly Color Orange = new Color32(255, 186, 107, 255);
-        static readonly Color Line = new Color32(70, 102, 109, 255);
+        static readonly Color Line = new Color32(53, 86, 106, 255);
 
         readonly BatterChargeMeter meter = new BatterChargeMeter();
         RunFrame frame;
@@ -85,6 +86,8 @@ namespace Qiefei
         {
             // Jump: Content owns the bundled Chinese font shared by both editions.
             interfaceFont = GameAssets.HudFont;
+            painter = new ChasePainter();
+            BeginChase(defaults, new SnowTuning());
         }
 
         void OnGUI()
@@ -111,6 +114,9 @@ namespace Qiefei
                 current.Use();
             }
 
+            // 先画冲刺，再画读数与交互。暂停时保留同一帧背景，不会重播气爆。
+            if (!end && Event.current.type == EventType.Repaint && frame.LaunchSpeed > 0)
+                painter.Flight(display, projection, Chase, tuning);
             if (frame.Phase == RunPhase.Ready && !paused)
                 DrawIntro();
             else if (!paused && !end)
@@ -126,12 +132,13 @@ namespace Qiefei
                 DrawPlayControls();
             if (paused || end)
                 DrawResult(paused);
+            DrawMap();
             DrawTools(end);
             if (paused || end || frame.Phase == RunPhase.Ready)
             {
                 // Keep the practice toggle off the batter, the gauge and the launch button.
                 float seedX = width < 1190 ? width - 364 : 26;
-                float seedY = width < 1190 ? (soundOpen ? 139 : 80) : height - 60;
+                float seedY = width < 1190 ? (soundOpen ? 195 : 80) : height - 60;
                 var bounds = Box(seedX, seedY, 338, 36);
                 Fill(bounds, Ink);
                 Label(Box(seedX + 10, seedY + 3, 320, 29), (lockedSeed ? "练习种子  " : "随机种子  ") + seed +
@@ -150,52 +157,39 @@ namespace Qiefei
             Label(Box(53, 91, 358, 31), lastPower >= 0
                 ? $"上棒   {lastDegrees:F1}°  /  {lastSpeed:F1} m/s"
                 : "接力飞行，挑战最远距离。", 18, Quiet);
-            Label(Box(53, 127, 320, 26), "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
+            Label(Box(53, 127, 342, 26), TrialMetres > 0 ? $"追逐试飞   {TrialMetres:0.#} 米   ·   不存档" :
+                "最远纪录   " + best.ToString("0.0") + " 米", 17, Mint);
             // Explain the trade before the run. This disappears on the charge edge.
             Fill(Box(26, 179, 396, 66), Ink);
             Label(Box(51, 185, 360, 26), "按住 A 或 D 翻一圈，减速换 100 分", 17, Paper, true);
             Label(Box(52, 212, 362, 25), "空格  ·  空中扑翼，或留到滑行时肚皮跳", 16, Quiet);
         }
 
+        // 蓄力仍只展示实时信息。击飞后速度条和地图同步改色，保留上一棒的实测值。
         void DrawScore()
         {
-            Fill(Box(26, 23, 225, 94), Ink);
-            Fill(Box(26, 23, 4, 94), Mint);
             bool striking = frame.Phase == RunPhase.Charging || frame.Phase == RunPhase.Drop;
-            Label(Box(44, 30, 133, 25), striking ? "棒头至旋转中心" : "本次最远   /   米", 15, Quiet);
-            Label(Box(173, 30, 74, 25), striking ? $"{frame.ShotTime:F2}s" : Duration(frame.Time), 16, Mint, true, true);
-            // Align the score and the previous-stop countdown with the projected motion, including slow playback.
-            float metres = Snow.Target > 0 ? Snow.Metres : frame.Distance;
-            string reading = striking ? $"{frame.LineDegrees:F1}°" : metres.ToString("0.0");
-            Label(Box(42, 52, 197, 53), reading, frame.Distance >= 100000f ? 31 : 39, Paper, true);
-            string status = PhaseLabel();
-            Fill(Box(26, 122, 225, 33), Ink);
-            Label(Box(38, 125, 202, 26), status, 16, Mint);
-            // Never show a trace during the charge or descent from the starting perch.
-            if (!striking && Snow.Target > 0 && Snow.Opacity > 0) DrawSnowDistance();
+            if (striking)
+            {
+                Panel(Box(26,23,225,94), Ink, 12);
+                Label(Box(44,30,133,25),"棒头至旋转中心",15,Quiet);
+                Label(Box(173,30,74,25),$"{frame.ShotTime:F2}s",16,Mint,true,true);
+                Label(Box(42,52,197,53),$"{frame.LineDegrees:F1}°",39,Paper,true);
+                Panel(Box(26,122,225,33), Ink, 8);
+                Label(Box(38,125,202,26),PhaseLabel(),16,Mint);
+                return;
+            }
+
+            DrawSpeed();
             if (frame.LaunchSpeed > 0 && frame.Phase == RunPhase.Flight && frame.Swing > 0 &&
                 frame.Time < showStrikeUntil)
             {
-                Fill(Box(256, 23, 260, 75), Ink);
-                Label(Box(271, 28, 232, 26), $"按住 {lastHeld:F2} 秒   ·   触球 {lastPower * 100:F0}%", 15, Quiet);
-                Label(Box(270, 53, 233, 36), $"{lastDegrees:F1}°  /  {lastSpeed:F1} m/s", 20, Orange, true);
+                // 窄屏保留齿轮与暂停的空间，不能让上棒数据挡住小地图。
+                float x = width < 1040 ? 26 : 244, y = width < 1040 ? 201 : 24;
+                Panel(Box(x,y,251,74),Ink,12);
+                Label(Box(x+14,y+5,228,26),$"按住 {lastHeld:F2} 秒   ·   触球 {lastPower*100:F0}%",15,Quiet,true);
+                Label(Box(x+14,y+29,229,36),$"{lastDegrees:F1}°  /  {lastSpeed:F1} m/s",20,Orange,true);
             }
-        }
-
-        // Use one quiet line under the score. Only the short approach counts down; the view never predicts a landing.
-        void DrawSnowDistance()
-        {
-            bool near = Snow.Approach > 0f;
-            Color saved = GUI.color;
-            GUI.color = new Color(saved.r, saved.g, saved.b, saved.a * Snow.Opacity);
-            var accent = Snow.Passed ? Mint : near ? Orange : Quiet;
-            Fill(Box(26, 160, 225, 35), Ink);
-            Label(Box(38, 163, 111, 25), Snow.Passed ? "越过雪痕" : near ? "距雪痕" : "上局雪痕", 15, accent, near);
-            // Match the score's precision without displaying zero before a crossing.
-            string value = near && !Snow.Passed ? $"{Mathf.Max(.1f, Snow.Remaining):F1} 米" : $"{Snow.Target:0.#} 米";
-            Label(Box(124, 163, 119, 25), value, 16, Paper, true, true);
-            if (near) Fill(Box(26, 192, 225 * Snow.Approach, 3), accent);
-            GUI.color = saved;
         }
 
         // Keep all markers under the ice line. Compression of a custom course never overlaps labels.
@@ -203,10 +197,10 @@ namespace Qiefei
         {
             if (Event.current.type != EventType.Repaint) return;
             float y = height - 81f;
-            Fill(Box(26, y, 392, 59), Ink);
-            Label(Box(41, y + 2, 195, 23), "前方接力  /  150 米", 15, Quiet);
-            float speed = Mathf.Sqrt(frame.Vx * frame.Vx + frame.Vy * frame.Vy);
-            Label(Box(286, y + 2, 126, 23), $"{speed:F1} m/s", 17, Paper, true, true);
+            Panel(Box(26, y, 392, 59), Ink, 11);
+            // 速度已在左上仪表显示。这里保留下一段的真实接力位置和比例尺。
+            Label(Box(41, y + 2, 165, 23), "前方接力", 15, Quiet);
+            Label(Box(319, y + 2, 92, 23), "150 米", 15, Quiet, true, true);
             const float left = 54, span = 335;
             Fill(Box(left, y + 29, span, 2), Line);
             Fill(Box(left - 1, y + 26, 3, 8), Orange);
@@ -305,7 +299,7 @@ namespace Qiefei
             float x = width >= 1040 ? width - 605 : width - 295;
             float y = height - (width >= 1040 ? 81 : 150);
             Rect bounds = Box(x, y, 266, 59);
-            Fill(bounds, Ink);
+            Panel(bounds, Ink, 11);
             if (usable)
             {
                 Fill(Box(x, y, 5, 59), Orange);
@@ -336,7 +330,7 @@ namespace Qiefei
         void TiltButton(Rect rect, string text, int direction)
         {
             bool selected = TouchTilt == direction;
-            Fill(rect, selected ? Mint : Ink);
+            Panel(rect, selected ? Mint : Ink, 11);
             Label(rect, text, 20, selected ? Ink : Paper, true, true);
             if (PointerDown(rect, 104703 + direction)) TouchTilt = direction;
         }
@@ -366,7 +360,9 @@ namespace Qiefei
         void OnApplicationFocus(bool focused)
         {
             // The OS can swallow a pointer-up while tabbing away. Clear gameplay intent on focus loss.
-            if (focused || heldControl == 0) return;
+            if (focused) return;
+            CancelSlider();
+            if (heldControl == 0) return;
             cancelledControl = heldControl;
             heldControl = 0;
             TouchTilt = 0;
@@ -385,10 +381,12 @@ namespace Qiefei
             if (!isPause)
             {
                 Fill(Box(x, y + 278, w, 65), Ink);
-                string summary = recentCount == 0 ? "完成随机赛道后可查看最近成绩"
+                string summary = TrialMetres > 0 ? $"追逐试飞   ·   模拟上局 {TrialMetres:0.#} 米" : recentCount == 0 ? "完成随机赛道后可查看最近成绩"
                     : $"最近 {recentCount} 局中位数    {recentDistance:F0} 米    {Duration(recentTime)}";
                 Label(Box(x + 14, y + 282, w - 28, 29), summary, 18, Mint, true, true);
-                Label(Box(x + 14, y + 312, w - 28, 25), "仅统计最近 10 局随机赛道，含挥空，练习不计", 15, Quiet, false, true);
+                Label(Box(x + 14, y + 312, w - 28, 25), TrialMetres > 0
+                    ? "本次不存档，重新打开游戏可恢复正式成绩"
+                    : "仅统计最近 10 局随机赛道，含挥空，练习不计", 15, Quiet, false, true);
             }
             string heading = isPause ? "已暂停" : missed ? "这次挥空了" : "本次飞行结束";
             bool compare = !isPause && !missed && (Snow.Target > 0 || SettledMetres > 0);
@@ -407,7 +405,7 @@ namespace Qiefei
                 ? $"按住 {frame.ShotTime - frame.FallTime:F2} 秒     下落 {frame.FallTime:F2} 秒"
                 : $"本次最远   {frame.Distance:F1} 米     {Duration(frame.Time)}";
             Label(Box(x + 32, y + 89, w - 64, 48), info, 22, isPause || missed ? Quiet : Orange);
-            string result = $"最远纪录   {best:F1} 米";
+            string result = TrialMetres > 0 ? $"试飞最远   {best:F1} 米" : $"最远纪录   {best:F1} 米";
             if (!isPause && !missed) result += $"     离棒  {frame.LaunchDegrees:F1}°  /  {frame.LaunchSpeed:F1} m/s";
             Label(Box(x + 32, y + 131, w - 64, 31), result, 15, Quiet);
             // Keep trick counts out of the best-distance score and the recent-round medians.
@@ -425,25 +423,11 @@ namespace Qiefei
             else if (Button(Box(x + 32, y + 195, w - 64, 48), "再来一局   R", Mint, Ink)) RestartRequested?.Invoke();
         }
 
-        void DrawTools(bool end)
+        // 共用面板圆角，文字和点击框继续沿用现有逻辑分辨率。
+        void Panel(Rect rect, Color color, float radius)
         {
-            bool canPause = !end && frame.Phase != RunPhase.Ready;
-            float x = width - 213;
-            if (Button(Box(canPause ? x : width - 135, 24, 109, 42), "音量 " + Mathf.RoundToInt(Volume * 100), Ink, Paper))
-                soundOpen = !soundOpen;
-            if (canPause && Button(Box(x + 116, 24, 71, 42), paused ? "继续" : "暂停", Ink, Paper))
-                PauseRequested?.Invoke();
-            if (!soundOpen) return;
-            Fill(Box(x, 72, 187, 56), Ink);
-            if (Button(Box(x + 6, 79, 52, 40), "−", Line, Paper)) ChangeVolume(-0.1f);
-            Label(Box(x + 58, 78, 71, 42), Mathf.RoundToInt(Volume * 100) + "%", 18, Paper, true, true);
-            if (Button(Box(x + 129, 79, 52, 40), "+", Line, Paper)) ChangeVolume(0.1f);
-        }
-
-        void ChangeVolume(float delta)
-        {
-            Volume = Mathf.Clamp01(Mathf.Round((Volume + delta) * 10f) / 10f);
-            VolumeChanged?.Invoke(Volume);
+            if (Event.current.type == EventType.Repaint)
+                GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,color,0,radius*scale);
         }
 
         Rect Box(float x, float y, float w, float h) => new Rect(x * scale, y * scale, w * scale, h * scale);

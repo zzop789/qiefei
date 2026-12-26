@@ -104,6 +104,10 @@ namespace Qiefei
             var catalog = AssetDatabase.LoadAssetAtPath<ContentCatalog>(ProjectNavigation.CatalogPath);
             if (catalog == null || catalog.StageMaterial == null || catalog.WakeMaterial == null || catalog.HudFont == null)
                 throw new BuildFailedException("The demo requires stage and wake materials and a HUD font in the content catalog.");
+            // 两个版本都必须能独立解析小地图切片和冲刺效果，禁止缺图时静默出包。
+            if (!catalog.ChaseArt || catalog.ChaseArt.width != 1024 || catalog.ChaseArt.height != 1024 ||
+                !catalog.ChaseIce || ShaderUtil.ShaderHasError(catalog.ChaseIce))
+                throw new BuildFailedException("检查 QiefeiContent 的追逐图集与着色器。");
 
             // A preview scene inspects the saved file without switching the user's open scene or saving it.
             var preview = EditorSceneManager.OpenPreviewScene(ScenePath);

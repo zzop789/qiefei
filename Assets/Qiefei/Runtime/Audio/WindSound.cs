@@ -45,12 +45,15 @@ namespace Qiefei
             public AudioClip swing = null, hit = null, miss = null, land = null, catchSound = null, release = null, finish = null;
             // The shared action bus owns all three cues. Muting the optional comic bus leaves them audible.
             public AudioClip stuntReady = null, wingFlap = null, bellyHop = null;
+            // 单次气爆单独可替换，和持续风层走不同的总线。
+            public AudioClip snowBurst = null;
             public AudioClip For(EventKind kind) => kind switch
             {
                 EventKind.Swing => swing, EventKind.Hit => hit, EventKind.Miss => miss,
                 EventKind.Land => land, EventKind.Catch => catchSound, EventKind.Release => release,
                 EventKind.Finish => finish, EventKind.StuntReady => stuntReady,
-                EventKind.WingFlap => wingFlap, EventKind.BellyHop => bellyHop, _ => null
+                EventKind.WingFlap => wingFlap, EventKind.BellyHop => bellyHop,
+                EventKind.SnowBurst => snowBurst, _ => null
             };
         }
 
@@ -70,6 +73,7 @@ namespace Qiefei
         float duck;
         bool comicRequested;
         float master = 0.8f;
+        float rushGain = 1f;
         bool wasPaused, active;
 
         void Awake()
@@ -104,12 +108,14 @@ namespace Qiefei
         }
 
         // Called by the round composition root after a complete tuning-table snapshot is loaded.
-        public void ApplyTuning(float[] levels, float launchReference = 28f, SnowTuning proximity = null)
+        public void ApplyTuning(float[] levels, float launchReference = 28f, SnowTuning proximity = null,
+            ChaseTuning chase = null)
         {
             if (levels == null || levels.Length != 7) throw new System.ArgumentException("Expected seven audio gains.");
             // Retain the designer's speed curve while giving high-speed rounds the same dynamic range.
             speedScale = 28f / Mathf.Max(1f, launchReference);
             snow = proximity ?? new SnowTuning();
+            rushGain = chase?.RushGain ?? 1f;
             gains[WindClipLibrary.Slot(WindLayer.Skim)] = 0f;
             air = Mathf.Clamp01(levels[0]);
             steady = Mathf.Clamp01(levels[1]);
@@ -210,13 +216,15 @@ namespace Qiefei
                     {
                         float strength01 = Mathf.Clamp01(cue.Strength);
                         float gain = Mathf.Clamp01(impactToGain.Evaluate(strength01));
-                        effects.PlayOneShot(GetAction(cue.Kind), gain);
+                        // 冲刺不压低原有风声，不播挥棒或搞笑敲击。
+                        if (cue.Kind == EventKind.SnowBurst) gain *= rushGain;
+                        if (gain > 0) effects.PlayOneShot(GetAction(cue.Kind), gain);
                     }
                 }
             }
 
             // Flow: sample the same committed frame for high wind, the low pass and actual sliding.
-            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale, snow);
+            mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale, snow, rushGain);
             float mixTime = Mathf.Clamp(dt, 0f, 0.12f);
             Apply(WindLayer.Air, air, mixTime);
             Apply(WindLayer.Steady, steady, mixTime);

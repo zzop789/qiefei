@@ -40,7 +40,7 @@ namespace Qiefei
         }
 
         internal void Sample(RunFrame f, bool impulse, AnimationCurve speedToIntensity, float speedFilterSeconds,
-            float speedScale = 1f, SnowTuning snow = null)
+            float speedScale = 1f, SnowTuning snow = null, float rushGain = 1f)
         {
             flying = f.Phase == RunPhase.Flight;
             sliding = f.Phase == RunPhase.Slide || f.Phase == RunPhase.Stacked;
@@ -72,6 +72,9 @@ namespace Qiefei
             aligned = Mathf.Clamp01((f.Vx * Mathf.Cos(f.Angle) + f.Vy * Mathf.Sin(f.Angle)) / Mathf.Max(speed, 0.1f));
             pulse = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(f.Angle), 4f);
             rise = Mathf.Max(launchSurge, Mathf.InverseLerp(0.65f, 10f, filteredAcceleration));
+            // 达到全速后加速度归零，实录风层维持推进感，尾音按实际中断时刻衰减。
+            if (flying && f.Chase.Started)
+                rise = Mathf.Max(rise, .76f * rushGain * f.Chase.ContactFade(f.Time) * Mathf.Exp(-4f * f.Chase.Tail(f.Time)));
             fall = Mathf.InverseLerp(0.8f, 13f, -filteredAcceleration);
             roughness = f.Surface == SurfaceKind.Ice ? 0.48f : f.Surface == SurfaceKind.Powder ? 1.0f : 0.75f;
             // Flow: altitude changes the nearby air, never the continuous high-altitude wind.

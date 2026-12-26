@@ -21,6 +21,8 @@ namespace Qiefei
         // Flow: accepted settings + previous settlement -> the stage, HUD and wind for one round.
         LastStopStore stops;
         SnowTuning activeSnow;
+        // 同一份回合快照分别交给运动、模板、界面和风层。
+        ChaseTuning activeChase;
         float nextTestStop;
         string draftHash;
 
@@ -45,6 +47,7 @@ namespace Qiefei
         WindSound sound;
         PlayerProof proof;
 
+        internal float PreviousStop => stops.Target;
         public bool HasFrame => round != null;
         public RunFrame Frame => round.Frame;
         public FlightCameraPose CameraPose => stage.CameraPose;
@@ -71,20 +74,24 @@ namespace Qiefei
                 lockSeed = true;
             }
             // Both batch checks and editor Play Mode use an isolated, in-memory previous stop.
-            stops = new LastStopStore(!proofMode && !Application.isEditor);
-            if (proofMode) nextTestStop = PlayerProof.TestStop(args);
+            float trial = Application.isEditor ? 0f : LastStopStore.ReadMetres(args, "-qiefei-trial-stop");
+            bool isolated = proofMode || trial > 0;
+            stops = new LastStopStore(!isolated && !Application.isEditor, trial);
+            if (proofMode) nextTestStop = LastStopStore.ReadMetres(args, "-qiefei-previous-stop");
             BeginLayout();
-            round = new RunFlow(course, activeFlight);
+            round = new RunFlow(course, activeFlight, new ChaseGoal(stops.Target, activeChase));
             round.StartingRound += BeginLayout;
-            record = new BestDistanceStore(!proofMode);
+            record = new BestDistanceStore(!isolated);
             // Session-only in the editor. Automated playback never enters the player's window.
-            if (!proofMode) recent = new RecentRounds(!Application.isEditor);
+            if (!isolated) recent = new RecentRounds(!Application.isEditor);
 
             stage = gameObject.AddComponent<ArcticStage>();
             stage.Initialize(course, activeFlight);
             BeginStage();
             Fact += stage.OnRunFact;
             hud = gameObject.AddComponent<FlightHud>();
+            hud.TrialMetres = stops.Trial;
+            hud.BeginChase(activeChase, activeSnow);
             hud.Forecast = stage.Forecast;
             PublishRecent();
             hud.SeedModeChanged += ToggleSeed;
@@ -112,6 +119,8 @@ namespace Qiefei
         {
             stage.BeginCameraRound(activeZoom);
             stage.BeginSnowRound(activeSnow, stops.Target, activeFlight.PivotUp);
+            // Jump: 不改变规则枢轴，仅允许美术模板在稳定平飞时摆动。
+            stage.BeginGlide(activeChase);
         }
 
         // A retry changes layout and configuration together, before Rules resets its pivot.
@@ -125,11 +134,15 @@ namespace Qiefei
             course.BeginRound(new ArcticCourse(Seed, profile));
             activeZoom = profile.Camera;
             activeSnow = profile.Snow;
+            activeChase = profile.Chase;
             stops.Begin(activeFlight.PivotUp, nextTestStop);
+            // 首局由构造函数接收，重开时要赶在 RunFlow.Reset 之前冻结这次的目标。
+            if (round != null) round.NextGoal = new ChaseGoal(stops.Target, activeChase);
+            if (hud != null) hud.BeginChase(activeChase, activeSnow);
             nextTestStop = 0f;
             if (stage != null) BeginStage();
             // Normalize the legacy wind curve once per trial so a fast cruise does not pin the bus.
-            sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed, activeSnow);
+            sound.ApplyTuning(profile.Gains, activeFlight.MaximumLaunchSpeed, activeSnow, activeChase);
             if (hud != null) hud.SetCourse(Seed, lockSeed);
         }
 
@@ -167,7 +180,7 @@ namespace Qiefei
             foreach (var fact in round.Events) Fact?.Invoke(frame, fact);
             if (practiceDraft == null) record.RecordFinish(round.Previous, frame);
             // A miss belongs to recent statistics but has no snow print. The two stores decide independently.
-            bool regular = !lockSeed && practiceDraft == null;
+            bool regular = !lockSeed && practiceDraft == null && stops.Trial <= 0;
             stops.Observe(round.Previous, frame, regular);
             if (recent != null && recent.Observe(round.Previous, frame, regular))
                 PublishRecent();
@@ -190,6 +203,8 @@ namespace Qiefei
             hud.PenguinScreenX = stage.PenguinScreenX;
             // Keep distances, the crossing fade and the 3D print on the same paused/interpolated clock.
             hud.Snow = stage.Snow;
+            // Flow: 速度数字、雪痕小地图、冲刺尾流都跟已经插值的这一帧走。
+            hud.ShowFlight(display, stage.ChaseProjection);
             hud.SettledMetres = activeSnow.TrackEnabled > 0 ? stops.SettledMetres : 0;
         }
 
