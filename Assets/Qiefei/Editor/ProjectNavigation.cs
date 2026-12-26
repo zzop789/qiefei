@@ -81,18 +81,21 @@ namespace Qiefei
                     var controller = template && template.mode == ActorMotionMode.Controller && template.animator
                         ? template.animator.runtimeAnimatorController : null;
                     AssetButton("状态机", controller);
+                    var pose = template ? template.GetComponent<ActorPoseDriver>() : null;
+                    AssetButton("控制", pose ? MonoScript.FromMonoBehaviour(pose) : null);
                     using (new EditorGUI.DisabledScope(!template))
                         if (GUILayout.Button("预览")) ActorPreviewWindow.OpenTemplate(i, null);
                 }
             }
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("主角候选模板", EditorStyles.boldLabel);
+            HeroCandidate(catalog, "雪冠企鹅", HeroFolder + "Snowcap/HeroPenguin.prefab");
             HeroCandidate(catalog, "标准企鹅", HeroFolder + "Standard/StandardPenguin.prefab");
             HeroCandidate(catalog, "原版企鹅", HeroFolder + "HeroPenguin.prefab");
             EditorGUILayout.EndScrollView();
         }
 
-        // Optional shortcuts for comparing the shipped examples. Neither path is a
+        // Optional shortcuts for comparing the shipped examples. No path here is a
         // build requirement, and selecting or previewing one never changes the roster.
         static void HeroCandidate(ActorPrefabCatalog catalog, string label, string path)
         {

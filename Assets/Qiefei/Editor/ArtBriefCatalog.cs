@@ -64,8 +64,11 @@ namespace Qiefei
             try
             {
                 ActorAssetBuilder.ValidateTemplate(t.role, root);
-                var driver = root.GetComponent<ActorReachDriver>();
-                t.driver = driver ? driver.constraint.ToString() : "";
+                // 与运行时一样按模板根节点的组件顺序列出所有动作校正。保留旧约束的具体类型。
+                t.driver = string.Join("、", root.GetComponents<ActorPoseDriver>()
+                    .Where(driver => driver.enabled)
+                    .Select(driver => driver is ActorReachDriver reach
+                        ? reach.constraint.ToString() : driver.GetType().Name));
                 void Add(string key, Transform point)
                 {
                     if (point) t.sockets.Add(new Socket

@@ -49,7 +49,8 @@ namespace Qiefei
             else motion.Sample(ActorAction.Idle, Mathf.Repeat(frame.Time + actor.Index * .13f, 1));
 
             var target = held ? contact : V(actor.X, actor.Y, -.10f);
-            motion.Contact(target, V(actor.X, actor.Y), progress, held);
+            float fade = held ? 0 : 1 - Mathf.SmoothStep(0, 1, sinceRelease / .18f);
+            motion.Contact(target, V(actor.X, actor.Y), progress, held, gripFade: fade);
         }
 
         internal void Recycle()

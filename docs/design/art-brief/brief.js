@@ -462,7 +462,7 @@ function createBrief(P) {
       ["对接与交期",[text(f.owner),text(f.deadline)].filter(Boolean).join(" · ")],
       ["输入",text(f.source) || (withBlender(f) ? "从新文件制作，按本单参考和项目角色轮廓对照。" : "以实际绑定的外层 Prefab 为基础，另存候选。")],
       ["输入核对",sourceFact(f)],
-      ["绑定参考",role.path+" · "+role.mode+" · 资源版 "+role.revision+"（清单快照，现场核对实际绑定）"],
+      ["绑定参考",role.path+" · "+role.mode+(role.driver?" · 当前控制 "+role.driver:"")+" · 资源版 "+role.revision+"（清单快照，现场核对实际绑定）"],
       P.sample.available && pathKey(f.source)===pathKey(P.sample.source) && ["样例参考",P.sample.prefab+"。这是主角的可选样例，已调好朝向和 Frost.mat，保留原件和贴图。"],
       !isSource(f) && ["目录",P.catalog],
       withBlender(f) && ["可编辑源文件",paths.blend],

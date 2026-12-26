@@ -9,14 +9,12 @@ namespace Qiefei
         readonly Transform pit, partner;
         readonly Transform[] flakes = new Transform[9];
         readonly ActorAnimator motion;
-        readonly HeroWingPose flippers;
 
         internal RescuePartner(ArcticStage stage, Transform decor, ActorPrefabCatalog actors)
         {
             pit = stage.Part(decor,"Rescue pit",SnowHollow);
             partner = ArcticStage.Group(decor,"Rescue partner");
             motion = new ActorAnimator("HeroPenguin",partner,actors);
-            flippers = motion.Template.GetComponent<HeroWingPose>();
             for (int i = 0; i < flakes.Length; i++)
                 flakes[i] = stage.Part(decor,"Rescue powder",m => m.Stone(V(0,0),V(1,.79f,.83f),0xffffff,0,6,4));
             Hide();
@@ -95,7 +93,7 @@ namespace Qiefei
             motion.Sample(pull<.5f ? ActorAction.Drop : ActorAction.Glide,Mathf.Repeat(t*.91f,1));
             float stroke = Mathf.Lerp(-.37f+.22f*Mathf.Sin(8.6f*t),.64f*Mathf.Sin(14*seconds),pull);
             motion.Contact(Vector3.zero,Vector3.zero,0,false,stroke);
-            if (flippers && flippers.isActiveAndEnabled) flippers.Struggle(t,1-pull);
+            motion.Rescue(t,1-pull);
         }
 
         void Powder(RunFrame f, float age)

@@ -1,6 +1,6 @@
 # 大飞企鹅 · 角色模板规范与替换清单
 
-**第 2 版 · 2026-12-21 · 随本工程的 Unity 资源自动同步**
+**第 3 版 · 雪冠企鹅与接力伙伴 · 随本工程的 Unity 资源自动同步**
 
 换外观时保留角色 ID 和玩法规则。把模型、动画映射、挂点和专用控制组件装在外层 Prefab 中，验过候选后只改角色目录中的一个引用。
 
@@ -14,20 +14,26 @@
 
 <!-- BEGIN UNITY INVENTORY -->
 
-**Unity 6000.4.0b9 · 清单 `43b781818619`**　6 个正式角色，31 个必需动作槽，7 个模板。未绑定 1 个，其中待修 0 个。
+**Unity 6000.4.0b9 · 清单 `8e4771c0cd47`**　6 个正式角色，31 个必需动作槽，13 个模板。未绑定 7 个，其中待修 0 个。
 
 | 角色与 ID | 当前绑定 | 动画模式需要的动作 | 当前模式、控制及已设挂点 |
 | --- | --- | --- | --- |
-| 主角企鹅 `HeroPenguin` | [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab) | `Drop`、`Impact`、`Tumble`、`Glide`、`Caught`、`Slide` | Controller · bodyOrigin、beak、back、foot |
-| 挥棒雪人 `SnowBatter` | [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab) | `Idle`、`Charge`、`Swing`、`Miss`、`Recover` | Controller · Aim · grip |
-| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · TwoLinks · grip |
-| 长颈鹿 `Giraffe` | [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Giraffe.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · Neck · grip |
-| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · TwoLinks · grip |
-| 接力企鹅 `RelayPenguin` | [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · back |
+| 主角企鹅 `HeroPenguin` | [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/Snowcap/HeroPenguin.prefab) | `Drop`、`Impact`、`Tumble`、`Glide`、`Caught`、`Slide` | Controller · SnowcapWings · bodyOrigin、grip、trail、beak、back、foot |
+| 挥棒雪人 `SnowBatter` | [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.prefab) | `Idle`、`Charge`、`Swing`、`Miss`、`Recover` | Controller · ClubPose · grip |
+| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip |
+| 长颈鹿 `Giraffe` | [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip、beak |
+| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip |
+| 接力企鹅 `RelayPenguin` | [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · grip、back |
 
 **未绑定模板**　以下资源不改变游戏里的角色。校验只覆盖模板技术条件，视觉效果需另行验收。
 
+- [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Elephant.prefab)　Elephant · 候选 · Controller · 模板校验通过
+- [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Giraffe.prefab)　Giraffe · 候选 · Controller · 模板校验通过
+- [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/HeroPenguin.prefab)　HeroPenguin · 候选 · Controller · 模板校验通过
 - [StandardPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/Standard/StandardPenguin.prefab)　HeroPenguin · 样例 · Clips · 模板校验通过
+- [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/RelayPenguin.prefab)　RelayPenguin · 候选 · Controller · 模板校验通过
+- [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Runner.prefab)　Runner · 候选 · Controller · 模板校验通过
+- [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab)　SnowBatter · 候选 · Controller · 模板校验通过
 
 <!-- END UNITY INVENTORY -->
 
@@ -86,6 +92,29 @@
 | `back` | `Spine → SO_Back` | 背部附件预留。可留空。 |
 | `foot` | `Foot.L → SO_Foot` | 脚底参考与附件预留。可留空。 |
 
+### 本次六份 3D 角色模板
+
+游戏使用 `Runtime/Content/Resources/QiefeiActors.asset` 的当前绑定。原版、标准企鹅和每个新模板可以单独切换。美术可在 `ArtSource/<角色 ID>/` 打开源文件，贴图都已打包。主角用 `Snowcap.blend`，其他五个角色用 `Aurora.blend`。在 Action Editor 中选动作，范围为第 1 至 31 帧，每秒 30 帧。关闭脚本执行也能直接编辑。
+
+| 角色 | Unity 子目录与素材 | 模板控制和复查动作 |
+| --- | --- | --- |
+| 主角 | `Actors/HeroPenguin/Snowcap/`，独用 `Plumage.png` 和 `Satin.mat` | 红围巾主角有 9 根骨骼。鳍肢、脚掌交给 `SnowcapWings`。受击允许压缩，滑行保持躯干比例。查看平飞、翻滚、滑行和雪坑中的副本。 |
+| 雪人 | `Actors/SnowBatter/Aurora/` | `ClubPose` 将球棒握点与棒尖对准实际挥棒弧线。原始动画控制帽子、围巾和身体。核对真实触球和挥空。 |
+| 大象 | `Actors/Elephant/Aurora/` | `GripCurvePose` 控制 17 个象鼻节点。近地接住时从腹下卷起，甩出后收鼻。 |
+| 长颈鹿 | `Actors/Giraffe/Aurora/` | `GripCurvePose` 连接 11 个颈部节点与独立头骨。嘴部接触企鹅后身，躯干站定。 |
+| 野人 | `Actors/Runner/Aurora/` | `GripCurvePose` 控制近侧手臂 7 个节点。检查跑动、抱住、带行和放手。 |
+| 接力企鹅 | `Actors/RelayPenguin/Aurora/` | 青色耳罩用来区分上下两只企鹅。叠滑和恢复由动作片段演出，可用 `heldOffset` 调整下方企鹅的位置。 |
+
+五位伙伴共用 `Runtime/Content/Aurora/Aurora.png` 和 `Aurora.mat`。修改前先确认是否要影响全部角色。只改一位时复制贴图和材质，在对应的外层 Prefab 上改蒙皮渲染器。模型、状态机和外层 Prefab 位于同一角色子目录。源文件以米为单位，FBX 使用 −Z Forward、Y Up，导出网格和骨架、所有动作，关闭叶骨、NLA 条带和关键帧简化。回到 Unity 核对侧视朝 +X、Generic 动画、禁用根运动及贴图引用。
+
+### 代码如何适配新模型
+
+1. 先在 `ActorArtTemplate` 填动作映射。单独的 FBX 动作只演身体姿势。片段预览不会生成飞行目标、挥棒命中或接力轨迹，必须再进 Play 核对。
+2. 雪冠企鹅的 `SO_Origin` 在外层，`SO_Grip` 与 `SO_Back` 跟随躯干，`SO_Beak`、`SO_Foot`、`SO_Trail` 分别跟随头、近侧脚掌和尾部。在 Inspector 中按标准名补齐空挂点，已有手工指定的引用保持不变。
+3. 需要追踪时，给外层增加可选的 `ActorPoseDriver`。在 `Apply(in ActorContact)` 读取模板坐标下的目标、起点、进度、抓取状态、扑翼量和放手过渡。雪坑中的副本另收 `ApplyRescue(clock, buried)`。用 `ResetPose` 清除上次回收前的缓存，`ValidateRig` 检查引用。动画按展示时钟采样，暂停时相同输入必须保留相同姿势。
+4. `GripCurvePose` 适用于同一父节点下按根到末端排列的控制骨。两根贝塞尔控制柄和过渡弯曲值使用模板局部米。嘴部添加独立头骨和颈部连接点。手或鼻尖的挂点放在末节下面。普通父子串联骨骼可以自带适配脚本。替换时移除不匹配的组件。
+5. 运行时不读取具体骨名。检查 `Qiefei → 项目导航` 中的模板、模型、状态机和控制脚本。用 `主角候选模板 → 雪冠企鹅` 可切回本次主角。保留的原版位于 `Actors/<角色 ID>/<角色 ID>.prefab`。
+
 **标准企鹅参考骨架**　22 个节点含 14 个身体节点、2 个围巾节点和 6 个挂点。主链为 `Root → Pelvis → Spine → Chest → Neck → Head → Beak`。胸部挂鳍肢和围巾，骨盆挂双脚与尾巴。样例 FBX 导入后朝 `-X`，现成模板已将子模型绕 Y 轴转 180° 并指定 `Frost.mat`。直接使用时无需再转。
 
 **外观校正**　`offset` 调整整体外观，`heldOffset` 用于下方接力企鹅的叠滑位置。需要末端跟随时在模板根选配 `ActorReachDriver`。`Pin` 支持嵌套末端，`pinSocket` 应在末端内。`Aim` 要求沿 `+X` 的直接子节点。`TwoLinks` 和 `Neck` 要两个独立的直接子节点及正的原始长度。其他骨架可实现 `ActorPoseDriver`，只消费表现目标。
@@ -96,7 +125,7 @@
 2. **另建候选。** 在 Project 选中源模型或 Prefab 根资源，右键 `Qiefei → 从模型创建角色模板`。选角色和已有的 Assets 子目录，另取新文件名。先不勾 **创建后绑定到角色目录**。创建器默认 `Static`，外层引用源模型。已有模板可直接进入下一步。
 3. **保存并预览。** 打开候选 Prefab，校准子模型，选动作模式，补齐动作与需要的挂点。保存后点 **检查模板** 和 **预览模板**。在 `Qiefei → 角色动画 → 动作预览` 中填 **临时模板** 看新版，清空看当前绑定。检查动作进度 0、0.5、1 及连续播放。此步骤不改目录。
 4. **只切换目标角色。** 停止 Play，在候选根 Inspector 点 **绑定到角色目录**。只试现有两只主角时，可走 `Qiefei → 项目导航 → 主角候选模板 → 绑定为主角`。核对 `Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset` 中只有目标条目改动，其余五个引用保持不变。
-5. **重新进入游戏。** 执行 `Qiefei → 角色动画 → 检查角色资产` 和 `Qiefei → Validate Demo`。前者只查已绑定的六项，未绑定的候选要单独检查。打开 `Assets/Scenes/Flight.unity`，重新进入 Play 才会创建新实例。按住空格蓄力，松手挥棒，解锁后用 A / D 调姿，按 R 重试。
+5. **重新进入游戏。** 执行 `Qiefei → 角色动画 → 检查角色资产` 和 `Qiefei → Validate Demo`。前者只查已绑定的六项，未绑定的候选要单独检查。打开 `Assets/Scenes/Flight.unity`，重新进入 Play 才会创建新实例。按住空格蓄力，松手让企鹅下落，触球后等待解锁，用 A / D 调姿，按 R 重试。
 6. **回退。** 停止 Play，把第 1 步记录的旧 Prefab 重新绑定到同一 ID。再次检查目录、验证场景并重进 Play。若改写了共用模型或材质，仅换回引用不能还原文件内容，应按原版本恢复相应依赖。
 
 **修改边界**　新外观使用原角色 ID。新增玩法角色、改变接力规则或重写计分要另做规则设计与测试。旧演示模型制作脚本只在编辑器中使用，日常替换无需重新生成原版。
@@ -142,10 +171,10 @@
 | 创建、绑定与校验 | `Editor/` 下的 `ProjectNavigation.cs`、`ActorTemplateWindow.cs`、`ActorTemplateEditor.cs`、`ActorArtTemplateInspector.cs`、`ActorAssetBuilder.cs`、`DemoBuild.cs`。单项检查从 `ValidateTemplate` 进入。 |
 | 预览与取景 | `Editor/ActorPreviewWindow.cs`、`Editor/ActorPreviewSkin.cs`。 |
 | 实例与动画 | `View/ArcticStage.cs`、`View/ActorAnimator.cs`。主角与雪人分别在各自角色目录的 `Scripts/HeroPenguinVisual.cs`、`Scripts/SnowBatterVisual.cs`。 |
-| 四类接力与可选控制 | `View/` 下的 `RelayActorPool.cs`、`RelayActorVisual.cs`、`ActorPoseDriver.cs`、`ActorReachDriver.cs`。 |
+| 四类接力与可选控制 | `View/` 下的 `RelayActorPool.cs`、`RelayActorVisual.cs`、`ActorPoseDriver.cs`、`ActorReachDriver.cs`、`GripCurvePose.cs`。主角和雪人的 `Scripts/` 下分别有 `SnowcapWings.cs` 和 `ClubPose.cs`。 |
 | 旧样例制作 | `Editor/` 下的 `DemoActorAuthoring.cs`、`ActorClipAuthoring.cs`、`DemoPaint.cs` 和各角色 `Scripts/Editor/` 下的制作脚本。 |
-| 编辑器测试 | `Tests/EditMode/` 下的 `ActorAnimationTests.cs`、`ActorTemplateTests.cs`。 |
-| 运行测试 | `Tests/PlayMode/` 下的 `ActorPresentationTests.cs`、`ActorTemplatePresentationTests.cs`、`StandardPenguinTests.cs`、`FlightSceneTests.cs`。 |
+| 编辑器测试 | `Tests/EditMode/` 下的 `ActorAnimationTests.cs`、`ActorTemplateTests.cs`、`WinterArtTests.cs`。 |
+| 运行测试 | `Tests/PlayMode/` 下的 `ActorPresentationTests.cs`、`ActorTemplatePresentationTests.cs`、`StandardPenguinTests.cs`、`WinterMotionTests.cs`、`FlightSceneTests.cs`。 |
 
 **范围**　这份规范管理六种角色外观及其候选模板。场地、界面、声音和数值有各自的入口，如 `View/ArcticLandscape.cs`、`View/FlightHud.cs`、`Runtime/Audio/WindSound.cs` 和 `Tuning/Balance.csv`。公共材质、字体、镜头和尾迹配置位于 `Runtime/Content/Resources/QiefeiContent.asset`。这些内容不经过角色目录。Unity 的场景模板设置也不参与角色换装。
 

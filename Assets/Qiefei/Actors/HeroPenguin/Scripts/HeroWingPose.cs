@@ -13,7 +13,7 @@ namespace Qiefei
         bool ready;
 
         // 仅在雪坑中的副本调用。替换模型没有附加形变时仍可沿用正常扑翼与下落片段。
-        internal void Struggle(float time, float strength)
+        public override void ApplyRescue(float time, float strength)
         {
             if (!ready)
             {
