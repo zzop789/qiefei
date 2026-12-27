@@ -50,4 +50,5 @@ MonoBehaviour:
     SwingCloseUp: 0.85
     SwingReleaseSeconds: 0.22
     ShowForecast: 1
+    NodeHintMetres: 150
     ImpactScale: 0

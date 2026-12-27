@@ -456,6 +456,72 @@ namespace Qiefei.Tests
             yield return null;
         }
 
+        // 关闭上一局小地图，仍应在实际飞行中看到节点预告。暂停冻结同一读数，过旗即交给下一面。
+        [UnityTest]
+        public IEnumerator NodeCueFollowsTheDisplayedTravelWithoutARescueGoal()
+        {
+            var settings = GameAssets.Catalog.FlightCamera;
+            float original = settings.NodeHintMetres;
+            bool preview = settings.ShowForecast;
+            try
+            {
+                settings.ShowForecast = true;
+                settings.NodeHintMetres = RelayForecast.Range;
+                var stage = game.GetComponent<ArcticStage>();
+                var hud = game.GetComponent<FlightHud>();
+                var draft = new RoundTuning();
+                draft.Chase.NodeSpacing = 190;
+                draft.Snow.TrackEnabled = 0;
+                game.Audition(draft, "node-preview");
+                yield return null;
+                Assert.False(hud.UpcomingFlag.InStrip);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+                yield return WaitForPhase(RunPhase.Charging);
+                yield return WaitForState(() => game.Frame.PhaseTime >= .96f, "test release");
+                Assert.False(hud.UpcomingFlag.InBubble);
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return WaitForPhase(RunPhase.Drop);
+                Assert.False(hud.UpcomingFlag.InStrip);
+                yield return WaitForState(() => hud.UpcomingFlag.Reveal == 1, "first node on the strip");
+                var first = hud.UpcomingFlag;
+                Assert.IsFalse(hud.Chase.Visible);
+                Assert.AreEqual(1, first.Next);
+                Assert.AreEqual(0, hud.Nodes.Count);
+                Assert.AreEqual(190 - stage.ChaseProjection.Travel, first.Remaining, .001f);
+                settings.NodeHintMetres = 0;
+                Assert.True(hud.UpcomingFlag.InStrip);
+                Assert.False(hud.UpcomingFlag.InBubble);
+                settings.NodeHintMetres = first.Remaining - 1;
+                Assert.False(hud.UpcomingFlag.InBubble);
+                settings.NodeHintMetres = first.Remaining;
+                Assert.True(hud.UpcomingFlag.InBubble);
+                settings.NodeHintMetres = RelayForecast.Range;
+                hud.PauseRequested();
+                yield return null;
+                var frozen = hud.UpcomingFlag;
+                float phase = frozen.Phase(hud.DisplayedFrame.Time);
+                for (int i = 0; i < 5; i++) yield return null;
+                Assert.AreEqual(frozen, hud.UpcomingFlag);
+                Assert.AreEqual(phase, hud.UpcomingFlag.Phase(hud.DisplayedFrame.Time));
+                hud.PauseRequested();
+                yield return WaitForState(() => hud.Nodes.Count == 1, "first flag collected");
+                Assert.IsFalse(hud.UpcomingFlag.InStrip);
+                Assert.AreEqual(first.Rank, hud.PickupRank);
+                yield return WaitForState(() => hud.UpcomingFlag.InBubble, "next flag enters range");
+                Assert.AreEqual(2, hud.UpcomingFlag.Next);
+                hud.RestartRequested();
+                yield return WaitForPhase(RunPhase.Ready);
+                yield return null;
+                Assert.False(hud.UpcomingFlag.InBubble);
+                Assert.Zero(hud.Nodes.Count);
+            }
+            finally
+            {
+                settings.NodeHintMetres = original;
+                settings.ShowForecast = preview;
+            }
+        }
+
         // Flow: workbench audition -> real Space input -> stage and audio, with no pre-existing personal record.
         [UnityTest]
         public IEnumerator SnowPreviewCrossesOnceFreezesOnPauseAndClearsOnRetry()

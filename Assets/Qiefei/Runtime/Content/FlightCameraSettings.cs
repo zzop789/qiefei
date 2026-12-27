@@ -26,8 +26,11 @@ namespace Qiefei
         [Tooltip("触球后从挥棒特写平滑过渡到速度取景的时间。高空会自动留出空间。")]
         public float SwingReleaseSeconds = .22f;
         [InspectorName("显示前方 150 米的接力预览")]
-        [Tooltip("只提示位置与物种，不会吸附或改变接取。")]
+        [Tooltip("控制左下接力尺与右侧节点旗提示。只提示位置，不改变接取。")]
         public bool ShowForecast = true;
+        [Range(0f, 150f), InspectorName("节点旗气泡 · 提前距离（米）")]
+        [Tooltip("距下一面旗多远时显示右侧气泡。设为 0 只关气泡，左下距离尺仍预告前方 150 米。")]
+        public float NodeHintMetres = 150f;
         [Range(0f, .2f), InspectorName("可选模型和分数震动（米）")]
         [Tooltip("默认关闭。只影响受击、落地后的造型和计分牌，不改变相机。")]
         public float ImpactScale = 0f;

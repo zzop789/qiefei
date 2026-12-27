@@ -136,6 +136,16 @@ namespace Qiefei
                 if (GUILayout.Button(label)) SelectAsset(asset);
         }
 
+        // 打开 Inspector 中的显示项，工作台草稿与已发布参数都不发生写入。
+        internal static void LocateNodeHint()
+        {
+            var target = RequireAsset(CatalogPath);
+            using var catalog = new SerializedObject(target);
+            var camera = catalog.FindProperty("flightCamera");
+            if (camera != null) camera.isExpanded = true;
+            SelectAsset(target);
+        }
+
         static void SelectAsset(string path) => SelectAsset(RequireAsset(path));
 
         static void SelectAsset(UnityEngine.Object asset)
