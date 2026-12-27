@@ -42,7 +42,7 @@ namespace Qiefei.Tests
             const string root = "QiefeiFieldAudio/";
             var mixer = Resources.Load<AudioMixer>(root + "FlightMix");
             Assert.That(mixer, Is.Not.Null);
-            foreach (string bus in new[] { "Wind", "Motion", "Contact", "Ground", "Comic" })
+            foreach (string bus in new[] { "Wind", "Motion", "Contact", "Ground", "Comic", "Music" })
                 Assert.That(mixer.FindMatchingGroups("Master/" + bus), Has.Length.EqualTo(1), bus);
             // Every new rule event must resolve to a real one-shot when the Inspector override is blank.
             foreach (string clip in System.Linq.Enumerable.Concat(
@@ -54,6 +54,16 @@ namespace Qiefei.Tests
                 Assert.That(asset.samples, Is.GreaterThan(256), clip);
                 Assert.That(asset.channels, Is.EqualTo(1), clip);
             }
+        }
+
+        [Test]
+        public void FlightMusicIsStereoAndIndependentOfTheSpeedMappedLoops()
+        {
+            var music = GameAssets.FlightMusic;
+            Assert.AreEqual(2, music.channels);
+            Assert.Greater(music.samples, music.frequency);
+            Assert.AreEqual(AudioClipLoadType.CompressedInMemory, music.loadType);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => WindClipLibrary.Slot(WindLayer.Music));
         }
     }
 }

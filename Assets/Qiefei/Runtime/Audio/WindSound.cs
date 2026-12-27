@@ -64,7 +64,8 @@ namespace Qiefei
         WindClipLibrary library;
         readonly WindSignalMap mix = new WindSignalMap();
         readonly float[] gains = new float[WindClipLibrary.LoopCount];
-        AudioSource effects, comic;
+        AudioSource effects, comic, music;
+        float musicLevel, musicFade;
         AudioClip comicClip;
         [SerializeField, Range(0f, 1f)] float comicGain = 0.38f;
         [SerializeField] bool muteComic;
@@ -127,6 +128,38 @@ namespace Qiefei
             SetVolume(master);
         }
 
+        // Scene lifetime only. The listening room creates its own WindSound for wind-only tests.
+        public void PlayMusic(AudioClip clip, float level)
+        {
+            if (music == null) music = NewSource(true, "Music");
+            if (music.clip != clip)
+            {
+                music.clip = clip;
+                StartMusic();
+            }
+            SetMusicVolume(level);
+        }
+
+        void StartMusic()
+        {
+            musicFade = 0f;
+            music.volume = 0f;
+            music.Play();
+            if (wasPaused) music.Pause();
+        }
+
+        public void SetMusicVolume(float amount)
+        {
+            musicLevel = Mathf.Clamp01(amount);
+            ApplyMusicVolume();
+        }
+
+        void ApplyMusicVolume()
+        {
+            if (music != null)
+                music.volume = Audible(WindLayer.Music) ? master * musicLevel * musicFade : 0f;
+        }
+
         // The funny presentation opts in; the independent Comic bus can be muted during play.
         public void EnableComicLayer()
         {
@@ -155,6 +188,7 @@ namespace Qiefei
                 beds[i].volume = Audible(WindClipLibrary.Layer(i)) ? gains[i] * master * (1f - duck) : 0f;
             effects.volume = Audible(WindLayer.Actions) ? actions * master : 0f;
             if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? master * comicGain : 0f;
+            ApplyMusicVolume();
         }
 
         bool Audible(WindLayer channel) => solo == WindLayer.All || solo == channel;
@@ -186,9 +220,16 @@ namespace Qiefei
                     if (paused) bed.Pause();
                     else bed.UnPause();
                 }
+                if (music != null)
+                {
+                    if (paused) music.Pause();
+                    else music.UnPause();
+                }
                 if (paused) { effects.Stop(); if (comic != null) comic.Stop(); }
             }
             if (paused) return;
+            // 只在进入场景时淡入。重开、蓄力、触球和接力都不改音乐的进度、增益或音高。
+            if (music != null) musicFade = Mathf.MoveTowards(musicFade, 1f, dt * 1.5f);
             SetVolume(master);
             duck *= 1f - WindSignalMap.Response(dt, duckRecoverySeconds);
 
@@ -261,6 +302,7 @@ namespace Qiefei
         {
             if (!active) return;
             foreach (var bed in beds) bed.Stop();
+            if (music != null) music.Stop();
             System.Array.Clear(gains, 0, gains.Length);
             effects.Stop();
             if (comic != null) comic.Stop();
@@ -271,6 +313,7 @@ namespace Qiefei
         void OnEnable()
         {
             if (!active) return;
+            if (music != null) StartMusic();
             foreach (var bed in beds)
             {
                 if (!bed.isPlaying)
@@ -289,6 +332,7 @@ namespace Qiefei
                 if (source != null) Destroy(source);
             if (effects != null) Destroy(effects);
             if (comic != null) Destroy(comic);
+            if (music != null) Destroy(music);
         }
     }
 }

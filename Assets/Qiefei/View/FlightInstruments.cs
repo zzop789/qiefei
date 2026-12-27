@@ -5,7 +5,7 @@ namespace Qiefei
     // 绘制飞行仪表与音量入口。宽度和位置由 FlightHud 的同一套屏幕换算决定。
     public sealed partial class FlightHud
     {
-        float restoreVolume = .8f;
+        float restoreVolume = DefaultVolume, restoreMusic = DefaultMusicVolume;
         int sliderControl;
         // 地图在鼠标按下到抬起期间可能变宽。只固定本次交互的命中位置，读数和地图继续走。
         bool pinTools;
@@ -92,45 +92,61 @@ namespace Qiefei
                 return;
             }
             Panel(popup,Ink,13);
-            Label(Box(left+16,top+9,134,29),"音量设置",16,Paper,true);
-            Label(Box(left+154,top+9,74,28), Volume > 0 ? Mathf.RoundToInt(Volume*100)+"%" : "已静音",15,Mint,true,true);
-            if (GUI.Button(Box(left+6,top+40,44,44),GUIContent.none,GUIStyle.none))
-            {
-                if (Volume>0) { restoreVolume=Volume; SetVolume(0); }
-                else SetVolume(restoreVolume);
-            }
-            painter.Icon(Box(left+15,top+48,26,26), Volume>0 ? 0 : 100,700,100,100,Cloud);
-            VolumeSlider(left+61, top+62, 151);
+            VolumeRow(left, top, false);
+            VolumeRow(left, top+48, true);
         }
 
-        // 只捕获音量滑条上的按下，从浮层外松开也必须释放，不会把这次操作送给调姿。
-        void VolumeSlider(float x, float y, float w)
+        // 沿用弹层尺寸，滑杆与喇叭各自控制一行。关闭全部声音时保留 BGM 的相对音量。
+        void VolumeRow(float left, float top, bool music)
         {
-            var hit = Box(x-10, y-18, w+20, 36);
-            int id = GUIUtility.GetControlID(104763,FocusType.Passive,hit);
+            float level = music ? MusicVolume : Volume;
+            if (GUI.Button(Box(left+6,top+2,44,44),GUIContent.none,GUIStyle.none))
+            {
+                if (music) SetMusicVolume(level > 0 ? 0 : restoreMusic);
+                else SetVolume(level > 0 ? 0 : restoreVolume);
+            }
+
+            // 两条滑杆必须按自身 ID 处理拖动。越过另一行或拖到面板外也只改变最初按下的那一行。
+            float x=left+61, y=top+33;
+            const float w=151;
+            var hit = Box(x-10, top+20, w+20, 27);
+            int id = GUIUtility.GetControlID(music ? 104764 : 104763,FocusType.Passive,hit);
             var e = Event.current;
             if (e.type==EventType.MouseDown && e.button==0 && hit.Contains(e.mousePosition))
                 GUIUtility.hotControl = sliderControl = id;
-            if (sliderControl != 0 && GUIUtility.hotControl==sliderControl)
+            if (sliderControl == id && GUIUtility.hotControl == id)
             {
                 if (e.type==EventType.MouseDown || e.type==EventType.MouseDrag)
                 {
-                    SetVolume(Mathf.Clamp01((e.mousePosition.x/scale-x)/w));
-                    if (Volume>0) restoreVolume=Volume;
+                    float value = (e.mousePosition.x/scale-x)/w;
+                    if (music) SetMusicVolume(value);
+                    else SetVolume(value);
                     e.Use();
                 }
                 else if (e.rawType==EventType.MouseUp) { GUIUtility.hotControl=sliderControl=0; e.Use(); }
             }
+            level = music ? MusicVolume : Volume;
+            painter.Icon(Box(left+15,top+11,26,26),level>0 ? 0 : 100,700,100,100,Cloud);
+            Label(Box(left+56,top+3,98,21),music ? "BGM" : "全部音量",15,Paper,true);
+            Label(Box(left+163,top+3,62,21),level>0 ? Mathf.RoundToInt(level*100)+"%" : "已静音",14,Mint,true,true);
             Panel(Box(x,y-3,w,6),Line,3);
-            if (Volume>0) Panel(Box(x,y-3,w*Volume,6),Aqua,3);
-            Panel(Box(x+w*Volume-8,y-8,16,16),Aqua,8);
+            if (level>0) Panel(Box(x,y-3,w*level,6),Aqua,3);
+            Panel(Box(x+w*level-8,y-8,16,16),Aqua,8);
         }
 
         // Jump: DemoGame 只订阅一次，WindSound 保留各独立风层的混音比例。
-        void SetVolume(float value)
+        public void SetVolume(float value)
         {
-            Volume = Mathf.Round(value*100)/100;
+            Volume = Mathf.Round(Mathf.Clamp01(value)*100)/100;
+            if (Volume>0) restoreVolume=Volume;
             VolumeChanged?.Invoke(Volume);
+        }
+
+        public void SetMusicVolume(float value)
+        {
+            MusicVolume = Mathf.Round(Mathf.Clamp01(value)*100)/100;
+            if (MusicVolume>0) restoreMusic=MusicVolume;
+            MusicVolumeChanged?.Invoke(MusicVolume);
         }
     }
 }

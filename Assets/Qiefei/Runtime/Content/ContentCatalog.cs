@@ -7,10 +7,13 @@ namespace Qiefei
     {
         [SerializeField, Tooltip("Shared URP material cloned by the runtime stage.")]
         private Material stageMaterial = null;
+        [SerializeField, InspectorName("冬日天空与山岚")] Shader winterLight;
         [SerializeField, Tooltip("Transparent vertex-colour material shared by the flight wake lines.")]
         private Material wakeMaterial = null;
         [SerializeField, Tooltip("Font used for the in-game Chinese HUD.")]
         private Font hudFont = null;
+        [SerializeField, InspectorName("背景音乐"), Tooltip("循环播放的立体声曲目。和回合计时、风声及接力音效独立。")]
+        AudioClip flightMusic;
         // 美术可在同一目录替换整张图集，两个版本共用同一组 UV 和材质入口。
         [SerializeField, InspectorName("追逐图集（1024 × 1024）")] Texture2D chaseArt;
         [SerializeField, InspectorName("追逐路线与冲刺着色器")] Shader chaseIce;
@@ -25,8 +28,10 @@ namespace Qiefei
         private FlightCameraSettings flightCamera = new FlightCameraSettings();
 
         public Material StageMaterial => stageMaterial;
+        public Shader WinterLight => winterLight;
         public Material WakeMaterial => wakeMaterial;
         public Font HudFont => hudFont;
+        public AudioClip FlightMusic => flightMusic;
         public Texture2D ChaseArt => chaseArt;
         public Shader ChaseIce => chaseIce;
         public Texture2D RescueBadge => rescueBadge;

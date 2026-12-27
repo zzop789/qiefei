@@ -76,6 +76,9 @@ namespace Qiefei
             // A letter typed into a different foreground app must not steer the replay.
             keys = InputSystem.AddDevice<Keyboard>("QiefeiReplayKeyboard");
             var args = Environment.GetCommandLineArgs();
+            // 同一输入的混音对照。仅隔离回放可用，不改变风层、动作或物理采样。
+            if (Array.IndexOf(args, "-qiefei-no-music") >= 0)
+                host.GetComponent<FlightHud>().SetMusicVolume(0f);
             // Jump: 只在 -qiefei-check 隔离回放内采集追逐过程，普通玩家仍用真实输入。
             int pursuit = Array.IndexOf(args, "-qiefei-chase");
             if (pursuit >= 0)

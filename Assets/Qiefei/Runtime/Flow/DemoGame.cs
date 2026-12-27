@@ -104,8 +104,10 @@ namespace Qiefei
             hud.RestartRequested += round.Restart;
             hud.PauseRequested += round.TogglePause;
             hud.VolumeChanged += sound.SetVolume;
+            hud.MusicVolumeChanged += sound.SetMusicVolume;
             round.PresentationReset += ResetPresentation;
             sound.SetVolume(hud.Volume);
+            sound.PlayMusic(GameAssets.FlightMusic, hud.MusicVolume);
             stage.Present(round.Frame);
             hud.Present(round.Frame, record.Best, false);
             if (proofMode)
@@ -226,7 +228,11 @@ namespace Qiefei
             hud.PrimaryReleased -= round.Release;
             hud.RestartRequested -= round.Restart;
             hud.PauseRequested -= round.TogglePause;
-            if (sound != null) hud.VolumeChanged -= sound.SetVolume;
+            if (sound != null)
+            {
+                hud.VolumeChanged -= sound.SetVolume;
+                hud.MusicVolumeChanged -= sound.SetMusicVolume;
+            }
         }
     }
 }

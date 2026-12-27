@@ -18,7 +18,8 @@ namespace Qiefei
         [InspectorName("动作")] Actions = 6,
         [InspectorName("搞笑")] Comic = 7,
         // Keep saved Inspector solo indices stable when appending the airborne snow layer.
-        [InspectorName("掠雪")] Skim = 8
+        [InspectorName("掠雪")] Skim = 8,
+        [InspectorName("背景音乐")] Music = 9
     }
 
     // Flow: committed motion and event impulses -> per-layer gain and pitch. The mapper owns
