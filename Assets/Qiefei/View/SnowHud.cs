@@ -11,9 +11,8 @@ namespace Qiefei
             float x = Snow.Pin.x*width;
             if (x < -40 || x > width+10) return;
             float ground = Snow.Pin.y*height;
-            float poleHeight = Mathf.Clamp(.9f*width/Mathf.Max(1,projection.Span),25,48)*2.56f;
-            bool shared = Mathf.Abs(Snow.Target-(Nodes.Count+1)*Nodes.Spacing)<1.6f;
-            float tagY = ground - Mathf.Max(Mathf.Clamp(height*.15f,96,160),shared ? poleHeight+35 : 0);
+            float clearance = worldFlags.RescueClearance(Nodes, Snow.Target, width / Mathf.Max(1, projection.Span));
+            float tagY = ground - Mathf.Max(Mathf.Clamp(height * .15f, 96, 160), clearance);
             float planeY = ground - Snow.PivotHeight*height;
             float alpha = Snow.MarkerAlpha*Mathf.InverseLerp(width+10,width-28,x)*Mathf.Clamp01((x+24)/32);
             float dx = Mathf.Abs(x - PenguinScreenX/scale);
