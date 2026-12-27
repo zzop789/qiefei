@@ -50,7 +50,19 @@ namespace Qiefei
 
             var target = held ? contact : V(actor.X, actor.Y, -.10f);
             float fade = held ? 0 : 1 - Mathf.SmoothStep(0, 1, sinceRelease / .18f);
-            motion.Contact(target, V(actor.X, actor.Y), progress, held, gripFade: fade);
+            // 预备动作只读取当前来向。这里不查碰撞、不启动抓取，也不提前移动赛道锚点。
+            float ready = 0;
+            if (sinceRelease >= .46f && (frame.Phase == RunPhase.Flight || frame.Phase == RunPhase.Slide))
+            {
+                float lead = Mathf.Clamp(frame.Vx * .16f, 2, 16);
+                float near = Mathf.Max(.6f, actor.Radius + .3f);
+                float dx = actor.X - frame.X;
+                float side = Mathf.InverseLerp(near + lead, near, dx) * Mathf.InverseLerp(-lead, 0, dx);
+                float low = Mathf.InverseLerp(actor.Y + near + .85f, actor.Y + near, frame.Y);
+                ready = Mathf.SmoothStep(0, 1, side * low);
+            }
+            motion.Contact(target, V(actor.X, actor.Y), progress, held, gripFade: fade,
+                approachWeight: ready, approachHeight: frame.Y - point.y);
         }
 
         internal void Recycle()

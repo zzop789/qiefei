@@ -21,28 +21,26 @@ namespace Qiefei
         [Tooltip("两根控制柄的最低位置，避免低位接住时把手或鼻子折进雪地。")]
         public float minimumHeight = .09f;
 
-        const int Segments = 32;
-        readonly Vector3[] arc = new Vector3[Segments + 1];
-        readonly float[] length = new float[Segments + 1];
-        Vector3[] rest, pose;
-        Quaternion[] restRotation, heldRotation;
-        float[] fractions;
+        [Tooltip("可选。以蒙皮绑定姿势决定关节朝向和间距。留空时读取模型初始姿势。")]
+        public SkinnedMeshRenderer bindSkin;
+        [Tooltip("勾选后让末节随曲线方向翻转，适合带开口的象鼻。手掌可保留绑定朝向。")]
+        public bool followTip;
+        [Tooltip("比这个距离更近时收短控制柄，单位米。填 0 保留固定柄长。")]
+        [Min(0)] public float fullReach;
+
+        [Tooltip("局部高度从 x 升到 y 时换用上方弯曲方向。两值均为 0 时关闭。")]
+        public Vector2 overheadHeights;
+        [Tooltip("接住高处目标时的控制柄，给头部和眼睛留出空间，单位米。")]
+        public Vector3 highFromRoot, highFromTip;
+
+        GripArc chain;
         Vector3 lastHead;
-        float lastFade;
-        bool captured;
 
         public override void ValidateRig()
         {
+            GripArc.Validate(transform, joints, bindSkin);
             bool Local(Transform t) => t && t != transform && t.IsChildOf(transform);
-            if (joints == null || joints.Length < 2 || !Local(grip))
-                throw new InvalidOperationException(name + " 缺少曲线控制骨或接触点");
-            for (int i = 0; i < joints.Length; i++)
-            {
-                if (!Local(joints[i]) || joints[i].parent != joints[0].parent || Array.IndexOf(joints, joints[i]) != i)
-                    throw new InvalidOperationException(name + " 控制骨必须位于同一父节点下，不能重复");
-                if (i > 0 && (joints[i].position - joints[i - 1].position).sqrMagnitude < 1e-10f)
-                    throw new InvalidOperationException(name + " 相邻控制骨不能重合");
-            }
+            if (!Local(grip)) throw new InvalidOperationException(name + " 缺少接触点");
             if (head)
             {
                 if (!Local(head) || Array.IndexOf(joints, head) >= 0 || !headJoint ||
@@ -55,115 +53,35 @@ namespace Qiefei
 
         void Awake()
         {
-            if (joints == null || joints.Length < 2) return;
-            rest = Array.ConvertAll(joints, j => j.localPosition);
-            restRotation = Array.ConvertAll(joints, j => j.localRotation);
-            pose = new Vector3[rest.Length];
-            heldRotation = new Quaternion[rest.Length];
-            fractions = new float[rest.Length];
-            int last = rest.Length - 1;
-            for (int i = 1; i <= last; i++)
-                fractions[i] = fractions[i - 1] + Vector3.Distance(rest[i], rest[i - 1]);
-            for (int i = 1; i <= last; i++)
-                fractions[i] /= Mathf.Max(fractions[last], 1e-6f);
-        }
-
-        static Vector3 Tangent(Vector3[] p, int i)
-            => p[Math.Min(i + 1, p.Length - 1)] - p[Math.Max(0, i - 1)];
-
-        // 在模板朝向中保持前后侧不对调。单用最短弧朝向时，反向卷起的鼻节会绕轴翻转。
-        static Quaternion Align(Vector3 from, Vector3 to, Vector3 normal)
-        {
-            if (from.sqrMagnitude < 1e-10f || to.sqrMagnitude < 1e-10f) return Quaternion.identity;
-            if (Vector3.Cross(from, normal).sqrMagnitude < 1e-10f || Vector3.Cross(to, normal).sqrMagnitude < 1e-10f)
-                return Quaternion.FromToRotation(from, to);
-            return Quaternion.LookRotation(to, normal) * Quaternion.Inverse(Quaternion.LookRotation(from, normal));
-        }
-
-        // Jump: 按弧长分配骨节。鼻尖的节距远小于鼻根，直接等分参数会在弯曲处折出尖角。
-        void Fit(Vector3 start, Vector3 end, float progress)
-        {
-            Transform parent = joints[0].parent;
-            Vector3 a = transform.InverseTransformPoint(parent.TransformPoint(start));
-            Vector3 d = transform.InverseTransformPoint(parent.TransformPoint(end));
-            var extra = curl * Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress));
-            Vector3 b = a + fromRoot + extra;
-            Vector3 c = d + fromTip + extra;
-            b.y = Mathf.Max(b.y, minimumHeight);
-            c.y = Mathf.Max(c.y, minimumHeight);
-            arc[0] = a;
-            for (int i = 1; i <= Segments; i++)
-            {
-                float t = i / (float)Segments, u = 1 - t;
-                arc[i] = u*u*u*a + 3*u*u*t*b + 3*u*t*t*c + t*t*t*d;
-                length[i] = length[i - 1] + Vector3.Distance(arc[i - 1], arc[i]);
-            }
-
-            int tip = joints.Length - 1;
-            pose[0] = start;
-            pose[tip] = end;
-            int next = 1;
-            for (int i = 1; i < tip; i++)
-            {
-                float goal = length[Segments] * fractions[i];
-                while (next < Segments && length[next] < goal) next++;
-                float v = Mathf.InverseLerp(length[next - 1], length[next], goal);
-                Vector3 point = Vector3.Lerp(arc[next - 1], arc[next], v);
-                pose[i] = parent.InverseTransformPoint(transform.TransformPoint(point));
-            }
+            if (joints != null && joints.Length > 1) chain = new GripArc(transform, joints, bindSkin);
         }
 
         public override void Apply(in ActorContact contact)
         {
             if (!contact.Holding)
             {
-                Recover(contact.GripFade);
+                if (chain != null && chain.Recover(contact.GripFade) && head)
+                    head.localPosition = Vector3.Lerp(head.localPosition, lastHead, contact.GripFade);
                 return;
             }
-            if (rest == null) Awake();
-            var parent = joints[0].parent;
+            if (chain == null) Awake();
             Vector3 goal = transform.TransformPoint(contact.Target);
-            int tip = joints.Length - 1;
-            Vector3 end;
             if (head)
             {
+                // 嘴部叼住企鹅，颈部只追踪头骨接点。头部朝向继续由动画控制。
                 head.position += goal - grip.position;
                 lastHead = head.localPosition;
-                end = headJoint.position;
+                goal = headJoint.position;
             }
-            else
-            {
-                // 末节保持握持朝向。先算出挂点相对它的偏移，避免沿曲线摆放后再拉伸。
-                joints[tip].localRotation = restRotation[tip];
-                end = goal - (grip.position - joints[tip].position);
-            }
-            Fit(rest[0], parent.InverseTransformPoint(end), contact.Progress);
-            var normal = parent.InverseTransformDirection(transform.forward);
-            for (int i = 0; i <= tip; i++)
-            {
-                joints[i].localPosition = pose[i];
-                if (i < tip || head)
-                    joints[i].localRotation = Align(Tangent(rest, i), Tangent(pose, i), normal) * restRotation[i];
-                heldRotation[i] = joints[i].localRotation;
-            }
-            captured = true;
-            lastFade = -1;
+            var extra = curl * Mathf.Sin(Mathf.PI * Mathf.Clamp01(contact.Progress));
+            float high = overheadHeights.y <= overheadHeights.x ? 0 : Mathf.SmoothStep(0, 1,
+                Mathf.InverseLerp(overheadHeights.x, overheadHeights.y, contact.Target.y));
+            chain.Reach(goal, head ? null : grip,
+                Vector3.Lerp(fromRoot, highFromRoot, high) + extra,
+                Vector3.Lerp(fromTip, highFromTip, high) + extra,
+                minimumHeight, fullReach, head || followTip);
         }
 
-        // 甩出以后只从最后的接触姿势退出，不再追着已飞走的企鹅。暂停时不重复混合。
-        void Recover(float weight)
-        {
-            if (!captured || weight <= 0) { captured = false; return; }
-            if (lastFade == weight) return;
-            lastFade = weight;
-            for (int i = 0; i < joints.Length; i++)
-            {
-                joints[i].localPosition = Vector3.Lerp(joints[i].localPosition, pose[i], weight);
-                joints[i].localRotation = Quaternion.Slerp(joints[i].localRotation, heldRotation[i], weight);
-            }
-            if (head) head.localPosition = Vector3.Lerp(head.localPosition, lastHead, weight);
-        }
-
-        public override void ResetPose() => captured = false;
+        public override void ResetPose() => chain?.Reset();
     }
 }

@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 6284605649151278517}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.105000004, y: -0.000000059604645, z: 0.29499993}
+  m_LocalPosition: {x: -0.056, y: -0.000000058293352, z: 0.27400002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 8094943599909711005}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.105000004, y: -0.000000059604645, z: 0.29499993}
+  m_LocalPosition: {x: -0.056, y: -0.000000058293352, z: 0.27400002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -138,7 +138,7 @@ MonoBehaviour:
     layer: 0
     clip: {fileID: 0}
     parameterValue: 0
-  offset: {x: 0, y: 0, z: 0.04}
+  offset: {x: 0.134, y: 0, z: 0.044}
   heldOffset: {x: -0.1, y: 0, z: 0}
   bodyOrigin: {fileID: 0}
   beak: {fileID: 0}
@@ -195,16 +195,28 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
+      propertyPath: m_AABB.m_Center.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 5.5
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 5.5
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 5.5
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: -8364385115891617312, guid: 9d193a12ef5f4664840302640572a90f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'

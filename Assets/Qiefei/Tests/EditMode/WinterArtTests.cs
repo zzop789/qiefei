@@ -154,6 +154,39 @@ namespace Qiefei.Tests
             finally { Object.DestroyImmediate(clone); }
         }
 
+        [TestCase("Elephant")]
+        [TestCase("Giraffe")]
+        [TestCase("RelayPenguin")]
+        public void GroundedAuroraBodiesRemainOnTheSnowInEveryClip(string id)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Folder(id) + id + ".prefab"));
+            var mesh = new Mesh();
+            try
+            {
+                var art = instance.GetComponent<ActorArtTemplate>();
+                var skin = instance.GetComponentInChildren<SkinnedMeshRenderer>();
+                var points = new System.Collections.Generic.List<Vector3>();
+                foreach (var clip in art.animator.runtimeAnimatorController.animationClips)
+                {
+                    for (int frame = 0; frame <= 30; frame++)
+                    {
+                        clip.SampleAnimation(art.modelRoot.gameObject, frame / 30f);
+                        skin.BakeMesh(mesh, false);
+                        mesh.GetVertices(points);
+                        float bottom = float.PositiveInfinity;
+                        var toRig = instance.transform.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+                        foreach (var p in points) bottom = Mathf.Min(bottom, toRig.MultiplyPoint3x4(p).y);
+                        Assert.That(bottom, Is.InRange(-.012f, .012f), $"{id} {clip.name} {frame}");
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
         [Test]
         public void InvalidSocketsAreRefusedBeforeBinding()
         {
@@ -169,6 +202,12 @@ namespace Qiefei.Tests
             }
             Invalid<GripCurvePose>("Elephant", rig => rig.joints[1] = rig.joints[0]);
             Invalid<GripCurvePose>("Runner", rig => rig.grip = rig.transform);
+            Invalid<RunnerCarryPose>("Runner", rig => rig.support[2] = rig.GetComponent<GripCurvePose>().joints[2]);
+            Invalid<RunnerCarryPose>("Runner", rig => rig.support = Array.Empty<Transform>());
+            Invalid<GripCurvePose>("Runner", rig => rig.bindSkin.sharedMesh = null);
+            Invalid<RunnerCarryPose>("Runner", rig => rig.body = rig.transform);
+            Invalid<ElephantLiftPose>("Elephant", rig => rig.nearFoot = rig.farFoot);
+            Invalid<ElephantLiftPose>("Elephant", rig => rig.lift = new AnimationCurve());
             Invalid<GripCurvePose>("Giraffe", rig => rig.headJoint = rig.joints[0]);
             Invalid<ClubPose>("SnowBatter", rig => rig.tip = rig.handle);
             Invalid<SnowcapWings>("HeroPenguin", rig => rig.farFoot = rig.nearFoot);

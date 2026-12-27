@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 2910906949646472955}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.011999965, y: -0.00000047683716, z: 0.14499974}
+  m_LocalPosition: {x: 0.031000018, y: 4.3911645e-15, z: 0.060999833}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -108,7 +108,7 @@ MonoBehaviour:
     layer: 0
     clip: {fileID: 0}
     parameterValue: 0
-  offset: {x: -1.785, y: 0, z: 0.1}
+  offset: {x: -2.987, y: 0, z: 0.1}
   heldOffset: {x: 0, y: 0, z: 0}
   bodyOrigin: {fileID: 0}
   beak: {fileID: 7044338679900504449}
@@ -143,10 +143,16 @@ MonoBehaviour:
   grip: {fileID: 2824284086872792455}
   head: {fileID: 4456158612685082939}
   headJoint: {fileID: 8049799174863443025}
-  fromRoot: {x: 0.212, y: 0.984, z: 0}
-  fromTip: {x: -0.354, y: -0.851, z: 0}
-  curl: {x: -0.213, y: 0.082, z: 0}
+  fromRoot: {x: 0.041, y: 0.966, z: 0}
+  fromTip: {x: -0.46, y: -0.55, z: 0}
+  curl: {x: -0.219, y: 0.105, z: 0}
   minimumHeight: 0.09
+  bindSkin: {fileID: 5619012355208622783}
+  followTip: 0
+  fullReach: 1.835
+  overheadHeights: {x: 0, y: 0}
+  highFromRoot: {x: 0, y: 0, z: 0}
+  highFromTip: {x: 0, y: 0, z: 0}
 --- !u!1 &3343159059810554186
 GameObject:
   m_ObjectHideFlags: 0
@@ -172,7 +178,7 @@ Transform:
   m_GameObject: {fileID: 3343159059810554186}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.56, y: -0.00000047683716, z: -0.10100031}
+  m_LocalPosition: {x: 0.707, y: 0.1839996, z: -0.0839999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -203,7 +209,7 @@ Transform:
   m_GameObject: {fileID: 8154154717474395821}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.1029999, y: -0.19800043, z: -0.13900042}
+  m_LocalPosition: {x: 1.2160001, y: 0.23499961, z: -0.13500002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -270,16 +276,28 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
+      propertyPath: m_AABB.m_Center.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 5.5
+      value: 7.5
       objectReference: {fileID: 0}
     - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 5.5
+      value: 7.5
       objectReference: {fileID: 0}
     - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 5.5
+      value: 7.5
       objectReference: {fileID: 0}
     - target: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -332,6 +350,11 @@ Transform:
 --- !u!4 &4995214019484818443 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -2225324396782225054, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
+  m_PrefabInstance: {fileID: 2615641332503897449}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &5619012355208622783 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7617313307812485078, guid: 24f4b6605f184872a4e551def0a93415, type: 3}
   m_PrefabInstance: {fileID: 2615641332503897449}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6243982568472084496 stripped
