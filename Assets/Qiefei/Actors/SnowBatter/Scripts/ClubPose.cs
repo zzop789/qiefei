@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Qiefei
 {
-    // Flow: 挥棒的触球解算是唯一的轨迹来源，控制器照常演身体和围巾。
+    // Flow: 挥棒的触球解算是唯一的轨迹来源，控制器负责躯干与表情，手套跟随球棒。
     // 只将模板内的球棒从握点朝向规则棒尖，不写入游戏坐标或改变模型尺寸。
     [DisallowMultipleComponent]
     public sealed class ClubPose : ActorPoseDriver
