@@ -2,9 +2,17 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
-## 当前试玩 · 节点旗与伙伴救援
+## 当前试玩 · 伙伴新造型
 
-[同事审阅 · 单文件 HTML](docs/design/大飞企鹅-节点旗与伙伴救援审阅.html) · [六角色总览](docs/design/rescue-flags/cast.png) · [开发与调参记录](docs/design/rescue-flags.md) · [原速实机](docs/design/rescue-flags/flight.mp4) · [同种子新旧画面对照](docs/design/rescue-flags/comparison.mp4) · [复核数据](docs/design/rescue-flags/evidence.zip)
+[单文件审阅与三维转台](docs/design/大飞企鹅-伙伴新造型审阅.html) · [六角色相对大小](docs/design/partners/cast.png) · [制作与接入说明](docs/design/partners.md) · [原速实机](docs/design/partners/flight.mp4) · [新旧接力同步近景](docs/design/partners/comparison.mp4) · [复测材料](docs/design/partners/evidence.zip)
+
+保留红围巾主角。雪人双手握棒，野人跨步抱接，小象抬身卷鼻，长颈鹿低头衔住，接力企鹅戴护目镜贴雪滑行。审阅页可以旋转模型、切换白模、逐帧看动作，也能比较实际抓取时的姿势。
+
+![五位伙伴改版前后](docs/design/partners/pair.png)
+
+### 节点旗与伙伴救援
+
+[上一版规则审阅](docs/design/大飞企鹅-节点旗与伙伴救援审阅.html) · [六角色总览](docs/design/rescue-flags/cast.png) · [开发与调参记录](docs/design/rescue-flags.md) · [原速实机](docs/design/rescue-flags/flight.mp4) · [同种子新旧画面对照](docs/design/rescue-flags/comparison.mp4) · [复核数据](docs/design/rescue-flags/evidence.zip)
 
 左上看速度和已通过的节点。每 500 米卷起一面旗，同级五面合成更高一级。右上小地图平时按原宽高的三分之一显示，接近上局停点时展开。飞过倒栽在雪坑的伙伴，救出它并获得一次 3–5 秒的全速冲刺。用减小的摆幅和自然尾流表现速度，整趟接力仍按最远实距结算。
 
@@ -66,7 +74,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-节点旗与伙伴救援-纯净版-Windows-x64.zip` 和 `大飞企鹅-节点旗与伙伴救援-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可在该处救援伙伴。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-伙伴新造型-纯净版-Windows-x64.zip` 和 `大飞企鹅-伙伴新造型-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可在该处救援伙伴。
 - 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A / D 调姿或翻转，满分时按空格或点橙色按钮发动特技。Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
