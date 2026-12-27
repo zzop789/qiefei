@@ -77,6 +77,22 @@ namespace Qiefei
         static float Extension(float metres, float target) =>
             target > 0 && Mathf.Abs(metres - target) < 1.6f ? .62f : 0;
 
+        float Width(NodeProgress nodes) =>
+            Mathf.Min(Mathf.Clamp(style.Width, .6f, 2.5f), nodes.Spacing * .82f);
+
+        // Leave room for the real cap, flutter and the dot below the partner label, even during a zoom.
+        internal float RescueClearance(NodeProgress nodes, float target, float pixelsPerMetre)
+        {
+            if (nodes.Spacing <= 0 || target <= 0 || pixelsPerMetre <= 0) return 0;
+            int nearest = Mathf.Max(nodes.Count + 1, Mathf.RoundToInt(target / nodes.Spacing));
+            float pole = nearest * nodes.Spacing;
+            float width = Width(nodes);
+            float extension = Extension(pole, target);
+            float gap = Mathf.Max(pole - target, target - (pole + width)) * pixelsPerMetre;
+            float overlap = extension > 0 ? 1 : Mathf.InverseLerp(70, 42, gap);
+            return overlap * (width * (WorldFlagModel.Mast + extension + .12f) * pixelsPerMetre + 32);
+        }
+
         internal void Present(RunFrame f, ChaseProjection view, SnowReading snow, NodeProgress nodes,
             bool crossed, float pickupAt, float pickupHeight)
         {
@@ -86,7 +102,7 @@ namespace Qiefei
                 return;
             }
             var lens = view.Lens;
-            float width = Mathf.Min(Mathf.Clamp(style.Width, .6f, 2.5f), nodes.Spacing * .82f);
+            float width = Width(nodes);
             if (crossed)
                 flight = new FlagToss(NodeProgress.RankAt(nodes.Count), pickupAt, pickupHeight, width,
                     Extension(nodes.Count * nodes.Spacing, snow.Target), style, lens);

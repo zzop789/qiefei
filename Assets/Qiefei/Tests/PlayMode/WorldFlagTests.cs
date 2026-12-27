@@ -8,6 +8,29 @@ namespace Qiefei.Tests
     public sealed class WorldFlagTests
     {
         [UnityTest]
+        public IEnumerator RescueTagClearsTheExtendedPoleAcrossWidthsAndZoom()
+        {
+            var host = new GameObject("Rescue clearance");
+            var assets = Object.Instantiate(GameAssets.Catalog);
+            var field = new WorldFlagField(host.transform, assets);
+            try
+            {
+                var nodes = new NodeProgress(496, 500);
+                foreach (float width in new[] { .6f, 1.5f, 2.5f })
+                foreach (float ppm in new[] { 26, 40, 75 })
+                {
+                    assets.WorldFlags.Width = width;
+                    float cap = (WorldFlagModel.Mast + .62f + .09f) * width * ppm;
+                    Assert.Greater(field.RescueClearance(nodes, 500, ppm) - 23, cap);
+                    Assert.Greater(field.RescueClearance(nodes, 499.9f, ppm) - 23, cap);
+                    Assert.Zero(field.RescueClearance(nodes, 513, ppm));
+                }
+            }
+            finally { field.Dispose(); Object.Destroy(assets); Object.Destroy(host); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator FifthFlagUsesTheSameTextureFliesAheadAndFreezesWithDisplayTime()
         {
             var host = new GameObject("Node flight test");
