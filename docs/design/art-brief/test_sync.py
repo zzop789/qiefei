@@ -32,6 +32,17 @@ class SyncChecks(unittest.TestCase):
             self.assertEqual(z(Path(f),sync.PAGE.name,page,inv.read(sync.MANUAL)),
                              z(Path(g),sync.PAGE.name,page,inv.read(sync.MANUAL)))
 
+    def test_shader_line_endings_are_portable_but_changes_still_invalidate_the_art_inventory(self):
+        with sync.cleanup.workspace("check") as folder:
+            shader = Path(folder) / "Partner.shader"
+            source = b'Shader "Sample/Partner"\n{\n}\n'
+            shader.write_bytes(source)
+            original = inv.digest(shader)
+            shader.write_bytes(source.replace(b"\n", b"\r\n"))
+            self.assertEqual(inv.digest(shader), original)
+            shader.write_bytes(source.replace(b"Sample/Partner", b"Sample/Repaint"))
+            self.assertNotEqual(inv.digest(shader), original)
+
     def test_stale_prefab_and_dependency_prevent_publication(self):
         record = deepcopy(self.record)
         record["snapshot"]["prefabs"].append("Assets/Removed.prefab")
