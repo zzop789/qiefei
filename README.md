@@ -2,7 +2,15 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
-## 当前试玩 · 前方节点旗
+## 当前试玩 · 冬日暖阳
+
+[离线山景对照与配乐试听](docs/design/大飞企鹅-冬日暖阳审阅.html) · [38.4 秒原声实机](docs/design/winter-sun/flight.mp4) · [13 秒同输入对照](docs/design/winter-sun/compare.mp4) · [单听配乐](docs/design/winter-sun/music.mp3) · [制作与验证记录](docs/design/winter-sun.md) · [复测材料](docs/design/winter-sun/evidence.zip)
+
+远山改用柔和雪线、蓝灰背坡和暖色天光。右上角齿轮中的 **BGM** 单独控制背景音乐，默认 30%。点击这一行的喇叭可只留游戏音效。重新开局会接着播放，暂停时音乐也暂停。
+
+![暖阳和薄雾下，企鹅沿雪山上空向前飞行](docs/design/winter-sun/after.png)
+
+### 前方节点旗
 
 [单文件审阅](docs/design/大飞企鹅-前方节点旗审阅.html) · [11.5 秒新旧对照](docs/design/node-cues/comparison.mp4) · [原速实机](docs/design/node-cues/flight.mp4) · [调参与测试记录](docs/design/node-cues.md) · [复测材料](docs/design/node-cues/evidence.zip)
 
@@ -84,7 +92,7 @@
 
 ## Windows Demo
 
-- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-前方节点旗-纯净版-Windows-x64.zip` 和 `大飞企鹅-前方节点旗-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可在该处救援伙伴。
+- 两份本地交付包放在 `Builds/`，分别为 `大飞企鹅-冬日暖阳-纯净版-Windows-x64.zip` 和 `大飞企鹅-冬日暖阳-搞笑版-Windows-x64.zip`。完整解压后运行 `Qiefei.exe`。第一局正常滑停后，下一局可在该处救援伙伴。
 - 按住空格或蓄力按钮开始计时，自行决定松手时机。松手让企鹅下落。实时力度和棒头连线角会继续变化，触球时才确定初速与方向。初击解锁后用 A / D 调姿或翻转，满分时按空格或点橙色按钮发动特技。Esc 暂停，R 重来。
 - [早期 Demo 说明（HTML）](docs/demo/大飞企鹅-Demo试玩说明.html) 和[同版 Markdown](docs/demo/windows-demo.md)保留早期操作与构建记录。
 
