@@ -77,6 +77,51 @@ namespace Qiefei.Tests
             }
         }
 
+        // Jump: SO_Tip 可能在播放待机时被错误写回。球棒本身也必须到达物理棒尖。
+        // 只核对 Aurora 这件木棒的前盖和两侧，外部模板仍可使用其他几何形状。
+        [UnityTest]
+        public IEnumerator AuroraClubBarrelFollowsTheTipAcrossTheActualArc()
+        {
+            var club = host.GetComponentInChildren<ClubPose>();
+            var skin = club.GetComponentInChildren<SkinnedMeshRenderer>();
+            var mesh = new Mesh();
+            var points = new System.Collections.Generic.List<Vector3>();
+            var frame = new RunFrame { HolderIndex = -1, X = .02f, Y = 3.5f };
+            try
+            {
+                for (int i = 0; i <= 40; i++)
+                {
+                    frame.Time = .02f * i;
+                    frame.Phase = i == 0 ? RunPhase.Ready : i <= 20 ? RunPhase.Charging : RunPhase.Drop;
+                    frame.Charge = Mathf.Clamp01(i / 20f);
+                    frame.Swing = Mathf.InverseLerp(20, 40, i);
+                    stage.Present(frame);
+                    if (i % 10 == 0) yield return null;
+                    PenguinRun.BatTip(frame.Swing, frame.Charge, out float tx, out float ty);
+                    var tip = new Vector3(tx, ty, -.53f);
+                    var axis = (tip - new Vector3(PenguinRun.BatPivotX, PenguinRun.BatPivotY, tip.z)).normalized;
+                    var across = new Vector3(-axis.y, axis.x, 0);
+                    var barrel = tip - axis * .14f;
+                    var sideA = barrel + across * .195f;
+                    var sideB = barrel - across * .195f;
+                    skin.BakeMesh(mesh, false);
+                    mesh.GetVertices(points);
+                    var space = skin.transform.localToWorldMatrix;
+                    float cap = float.PositiveInfinity, a = cap, b = cap;
+                    foreach (var local in points)
+                    {
+                        var p = space.MultiplyPoint3x4(local);
+                        cap = Mathf.Min(cap, (p - tip).sqrMagnitude);
+                        a = Mathf.Min(a, (p - sideA).sqrMagnitude);
+                        b = Mathf.Min(b, (p - sideB).sqrMagnitude);
+                    }
+                    Assert.That(Mathf.Sqrt(cap), Is.LessThan(.04f), $"棒头 {i}");
+                    Assert.That(Mathf.Sqrt(Mathf.Max(a, b)), Is.LessThan(.06f), $"棒身 {i}");
+                }
+            }
+            finally { Object.Destroy(mesh); }
+        }
+
         [UnityTest]
         public IEnumerator PausedGripSurvivesAnEngineUpdateAndAReleaseNeverTracksTheNextFlight()
         {
@@ -127,6 +172,79 @@ namespace Qiefei.Tests
                 stage.Present(frame);
                 Assert.That(driver.gameObject.activeInHierarchy, Is.False);
             }
+        }
+
+        // Flow: 先看见主角，再接触或擦肩而过。躯干先定姿，双臂和象鼻最后对齐。
+        // 直接驱动实际模板，以免世界里程的大坐标误差遮盖腕部与脚底的细微偏差。
+        [UnityTest]
+        public IEnumerator HighCarryHasTwoHandsAndDoesNotStretchTheRunnerOrMoveItsAnchor()
+        {
+            using var actor = new ActorAnimator("Runner", host.transform, catalog);
+            var grip = actor.Template.GetComponent<GripCurvePose>();
+            var carry = actor.Template.GetComponent<RunnerCarryPose>();
+            var root = actor.Template.transform;
+            actor.Sample(ActorAction.Idle, .1f);
+            actor.Contact(default, default, 0, false);
+            var neutral = carry.body.position;
+            var anchor = root.position;
+            actor.Contact(default, default, 0, false, approachWeight: .5f, approachHeight: 3);
+            Assert.That(carry.body.position.y - neutral.y, Is.InRange(.4f, 1));
+            actor.Contact(default, default, 0, false);
+            Assert.That(Vector3.Distance(carry.body.position, neutral), Is.LessThan(.0001f));
+
+            foreach (var target in new[] { new Vector3(.92f, .29f, -.24f), new Vector3(.49f, 1.24f, -.24f),
+                         new Vector3(2.4f, 3.34f, -.24f) })
+            {
+                actor.Sample(ActorAction.Hold, target.y / 4);
+                actor.Contact(target, default, .5f, true);
+                float length = 0;
+                for (int i = 1; i < grip.joints.Length; i++)
+                    length += Vector3.Distance(grip.joints[i - 1].position, grip.joints[i].position);
+                Assert.That(length, Is.InRange(.7f, 2.10f));
+                var far = target + carry.palmOffset;
+                far.y = Mathf.Max(far.y, grip.minimumHeight);
+                var last = carry.support[carry.support.Length - 1];
+                yield return null;
+                Assert.That(Vector3.Distance(grip.grip.position, root.TransformPoint(target)), Is.LessThan(.0002f));
+                Assert.That(Vector3.Distance(last.position, root.TransformPoint(far)), Is.LessThan(.0002f));
+                Assert.That(root.position, Is.EqualTo(anchor));
+            }
+            float rise = carry.body.position.y - neutral.y;
+            Assert.That(rise, Is.GreaterThan(1));
+            actor.Sample(ActorAction.Release, .5f);
+            actor.Contact(default, default, 0, false, gripFade: .5f);
+            Assert.That(carry.body.position.y - neutral.y, Is.EqualTo(rise * .5f).Within(.0001f));
+            actor.ResetPose();
+            Assert.That(Vector3.Distance(carry.body.position, neutral), Is.LessThan(.0001f));
+        }
+
+        [UnityTest]
+        public IEnumerator ElephantBracesOnBothHindFeetAndResetsAfterAHighThrow()
+        {
+            using var actor = new ActorAnimator("Elephant", host.transform, catalog);
+            var grip = actor.Template.GetComponent<GripCurvePose>();
+            var lift = actor.Template.GetComponent<ElephantLiftPose>();
+            actor.Sample(ActorAction.Idle, .1f);
+            actor.Contact(default, default, 0, false);
+            var near = lift.nearFoot.position;
+            var far = lift.farFoot.position;
+            var rest = lift.body.rotation;
+            foreach (float y in new[] { .3f, 1.5f, 2.47f, 5.1f })
+            {
+                var target = new Vector3(y < 3 ? 1.35f : 3.94f, y, -.24f);
+                actor.Sample(ActorAction.Hold, y / 6);
+                actor.Contact(target, default, y / 6, true);
+                yield return null;
+                Assert.That(Vector3.Distance(lift.nearFoot.position, near), Is.LessThan(.0001f));
+                Assert.That(Vector3.Distance(lift.farFoot.position, far), Is.LessThan(.0001f));
+                Assert.That(Vector3.Distance(grip.grip.position, target), Is.LessThan(.0002f));
+                var angle = Quaternion.Angle(lift.body.rotation, rest);
+                if (y > 1) Assert.That(angle, Is.InRange(15, 46));
+                else Assert.That(angle, Is.LessThan(.1f));
+            }
+            actor.ResetPose();
+            Assert.That(Quaternion.Angle(lift.body.rotation, rest), Is.LessThan(.1f));
+            Assert.That(Vector3.Distance(lift.nearFoot.position, near), Is.LessThan(.0001f));
         }
 
         [UnityTest]

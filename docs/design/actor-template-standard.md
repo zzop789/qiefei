@@ -14,15 +14,15 @@
 
 <!-- BEGIN UNITY INVENTORY -->
 
-**Unity 6000.4.0b9 · 清单 `8e4771c0cd47`**　6 个正式角色，31 个必需动作槽，13 个模板。未绑定 7 个，其中待修 0 个。
+**Unity 6000.4.0b9 · 清单 `02d361b0a3cf`**　6 个正式角色，31 个必需动作槽，13 个模板。未绑定 7 个，其中待修 0 个。
 
 | 角色与 ID | 当前绑定 | 动画模式需要的动作 | 当前模式、控制及已设挂点 |
 | --- | --- | --- | --- |
 | 主角企鹅 `HeroPenguin` | [HeroPenguin.prefab](../../Assets/Qiefei/Actors/HeroPenguin/Snowcap/HeroPenguin.prefab) | `Drop`、`Impact`、`Tumble`、`Glide`、`Caught`、`Slide` | Controller · SnowcapWings · bodyOrigin、grip、trail、beak、back、foot |
 | 挥棒雪人 `SnowBatter` | [SnowBatter.prefab](../../Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.prefab) | `Idle`、`Charge`、`Swing`、`Miss`、`Recover` | Controller · ClubPose · grip |
-| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip |
+| 大象 `Elephant` | [Elephant.prefab](../../Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose、ElephantLiftPose · grip |
 | 长颈鹿 `Giraffe` | [Giraffe.prefab](../../Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip、beak |
-| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose · grip |
+| 奔跑野人 `Runner` | [Runner.prefab](../../Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · GripCurvePose、RunnerCarryPose · grip |
 | 接力企鹅 `RelayPenguin` | [RelayPenguin.prefab](../../Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab) | `Idle`、`Catch`、`Hold`、`Release`、`Recover` | Controller · grip、back |
 
 **未绑定模板**　以下资源不改变游戏里的角色。校验只覆盖模板技术条件，视觉效果需另行验收。
@@ -99,20 +99,20 @@
 | 角色 | Unity 子目录与素材 | 模板控制和复查动作 |
 | --- | --- | --- |
 | 主角 | `Actors/HeroPenguin/Snowcap/`，独用 `Plumage.png` 和 `Satin.mat` | 红围巾主角有 9 根骨骼。鳍肢、脚掌交给 `SnowcapWings`。受击允许压缩，滑行保持躯干比例。查看平飞、翻滚、滑行和雪坑中的副本。 |
-| 雪人 | `Actors/SnowBatter/Aurora/` | `ClubPose` 将球棒握点与棒尖对准实际挥棒弧线。原始动画控制帽子、围巾和身体。核对真实触球和挥空。 |
-| 大象 | `Actors/Elephant/Aurora/` | `GripCurvePose` 控制 17 个象鼻节点。近地接住时从腹下卷起，甩出后收鼻。 |
-| 长颈鹿 | `Actors/Giraffe/Aurora/` | `GripCurvePose` 连接 11 个颈部节点与独立头骨。嘴部接触企鹅后身，躯干站定。 |
-| 野人 | `Actors/Runner/Aurora/` | `GripCurvePose` 控制近侧手臂 7 个节点。检查跑动、抱住、带行和放手。 |
-| 接力企鹅 | `Actors/RelayPenguin/Aurora/` | 青色耳罩用来区分上下两只企鹅。叠滑和恢复由动作片段演出，可用 `heldOffset` 调整下方企鹅的位置。 |
+| 雪人 | `Actors/SnowBatter/Aurora/` | 两手戴雪花手套，握同一支木棒。`ClubPose` 让棒尖沿实际挥棒弧线走。核对真实触球和挥空时观察红色棒头与双手的关系。 |
+| 大象 | `Actors/Elephant/Aurora/` | `ElephantLiftPose` 先以后脚为支撑抬身，`GripCurvePose` 再调整 17 节象鼻。低位卷起，中位避让脸部，高位托举后收鼻。 |
+| 长颈鹿 | `Actors/Giraffe/Aurora/` | `GripCurvePose` 连接 11 节颈骨与独立头骨。侧面应能看见错开的四蹄、鬃毛和颈部曲线。接住时嘴衔企鹅后身，躯干站定。 |
+| 野人 | `Actors/Runner/Aurora/` | `RunnerCarryPose` 控制跨步、起跳和远侧托手。`GripCurvePose` 控制近侧手臂。两臂各 7 节，分别检查低身抄起、高处接住、带行与放手。 |
+| 接力企鹅 | `Actors/RelayPenguin/Aurora/` | 下方企鹅有青金色护目镜和翘起的脚蹼，主角戴红围巾。叠滑和恢复由动作片段演出，可用 `heldOffset` 调整下方企鹅的位置。 |
 
-五位伙伴共用 `Runtime/Content/Aurora/Aurora.png` 和 `Aurora.mat`。修改前先确认是否要影响全部角色。只改一位时复制贴图和材质，在对应的外层 Prefab 上改蒙皮渲染器。模型、状态机和外层 Prefab 位于同一角色子目录。源文件以米为单位，FBX 使用 −Z Forward、Y Up，导出网格和骨架、所有动作，关闭叶骨、NLA 条带和关键帧简化。回到 Unity 核对侧视朝 +X、Generic 动画、禁用根运动及贴图引用。
+五位伙伴共用一张 4096 × 2048 的 `Runtime/Content/Aurora/Aurora.png` 和 `Aurora.mat`，其中同一套 UV 和贴图需要成套更新。修改前先确认是否要影响全部角色。只改一位时复制贴图和材质，在对应的外层 Prefab 上改蒙皮渲染器。模型、状态机和外层 Prefab 位于同一角色子目录。源文件以米为单位，FBX 使用 −Z Forward、Y Up，导出网格和骨架、所有动作，关闭叶骨、NLA 条带和关键帧简化。回到 Unity 核对侧视朝 +X、Generic 动画、禁用根运动及贴图引用。
 
 ### 代码如何适配新模型
 
 1. 先在 `ActorArtTemplate` 填动作映射。单独的 FBX 动作只演身体姿势。片段预览不会生成飞行目标、挥棒命中或接力轨迹，必须再进 Play 核对。
 2. 雪冠企鹅的 `SO_Origin` 在外层，`SO_Grip` 与 `SO_Back` 跟随躯干，`SO_Beak`、`SO_Foot`、`SO_Trail` 分别跟随头、近侧脚掌和尾部。在 Inspector 中按标准名补齐空挂点，已有手工指定的引用保持不变。
-3. 需要追踪时，给外层增加可选的 `ActorPoseDriver`。在 `Apply(in ActorContact)` 读取模板坐标下的目标、起点、进度、抓取状态、扑翼量和放手过渡。雪坑中的副本另收 `ApplyRescue(clock, buried)`。用 `ResetPose` 清除上次回收前的缓存，`ValidateRig` 检查引用。动画按展示时钟采样，暂停时相同输入必须保留相同姿势。
-4. `GripCurvePose` 适用于同一父节点下按根到末端排列的控制骨。两根贝塞尔控制柄和过渡弯曲值使用模板局部米。嘴部添加独立头骨和颈部连接点。手或鼻尖的挂点放在末节下面。普通父子串联骨骼可以自带适配脚本。替换时移除不匹配的组件。
+3. 需要追踪时，给外层增加可选的 `ActorPoseDriver`。动作采样后，先由 `PrepareContact` 摆放支撑身体的骨骼，再统一执行 `Apply(in ActorContact)` 对齐末端。两步均可读取模板坐标下的目标、起点、进度、抓取状态、扑翼量和放手过渡。`ApproachWeight` 与 `ApproachHeight` 供预备动作使用，擦肩而过时也会出现。只有 `Holding` 为真才允许抓取。雪坑中的副本另收 `ApplyRescue(clock, buried)`。用 `ResetPose` 清除上次回收前的缓存，`ValidateRig` 检查引用。动画按展示时钟采样，暂停时相同输入必须保留相同姿势。
+4. `GripCurvePose` 适用于同一父节点下按根到末端排列的控制骨。两根贝塞尔控制柄和过渡弯曲值使用模板局部米。嘴部添加独立头骨和颈部连接点。手或鼻尖的挂点放在末节下面。`bindSkin` 可读回真正的绑定姿势，要求控制骨与共同父节点都在蒙皮中。留空时以实例初始姿势为准。`fullReach` 决定近处的收弯距离，`overheadHeights` 决定何时渐换到高位控制柄。`followTip` 让末节顺着曲线转向。普通父子串联骨骼可以自带适配脚本。替换时移除不匹配的组件。
 5. 运行时不读取具体骨名。检查 `Qiefei → 项目导航` 中的模板、模型、状态机和控制脚本。用 `主角候选模板 → 雪冠企鹅` 可切回本次主角。保留的原版位于 `Actors/<角色 ID>/<角色 ID>.prefab`。
 
 **标准企鹅参考骨架**　22 个节点含 14 个身体节点、2 个围巾节点和 6 个挂点。主链为 `Root → Pelvis → Spine → Chest → Neck → Head → Beak`。胸部挂鳍肢和围巾，骨盆挂双脚与尾巴。样例 FBX 导入后朝 `-X`，现成模板已将子模型绕 Y 轴转 180° 并指定 `Frost.mat`。直接使用时无需再转。
