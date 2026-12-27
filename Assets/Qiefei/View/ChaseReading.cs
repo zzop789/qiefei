@@ -7,11 +7,13 @@ namespace Qiefei
     {
         public readonly Vector2 Body, Trail;
         internal readonly Vector3 Partner;
+        internal readonly DollyLens Lens;
         public readonly float BodyUnit;
         // 旗脚与伙伴均在运动平面上投影。运动可能回退，旗脚不能跟随最远数值漂移。
         internal readonly float Travel, Ground, Pivot, Span;
         internal ChaseProjection(Vector2 body, Vector2 trail, float bodyUnit, DollyLens lens, float travel, Vector3 partner = default)
         {
+            Lens = lens;
             Body = body;
             Partner = partner;
             Trail = trail;

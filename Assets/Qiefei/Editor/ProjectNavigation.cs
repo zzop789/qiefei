@@ -143,6 +143,8 @@ namespace Qiefei
             using var catalog = new SerializedObject(target);
             var camera = catalog.FindProperty("flightCamera");
             if (camera != null) camera.isExpanded = true;
+            var flags = catalog.FindProperty("worldFlags");
+            if (flags != null) flags.isExpanded = true;
             SelectAsset(target);
         }
 
