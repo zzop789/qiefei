@@ -89,6 +89,7 @@ namespace Qiefei
             // Jump: Content owns the bundled Chinese font shared by both editions.
             interfaceFont = GameAssets.HudFont;
             painter = new ChasePainter();
+            worldFlags = new WorldFlagField(transform, GameAssets.Catalog);
             BeginChase(defaults, new SnowTuning());
         }
 
@@ -118,10 +119,7 @@ namespace Qiefei
 
             // 先画冲刺，再画读数与交互。暂停时保留同一帧背景，不会重播气爆。
             if (!end && Event.current.type == EventType.Repaint && frame.LaunchSpeed > 0)
-            {
                 painter.Flight(display, projection, Chase, tuning);
-                DrawGroundFlags();
-            }
             if (frame.Phase == RunPhase.Ready && !paused)
                 DrawIntro();
             else if (!paused && !end)

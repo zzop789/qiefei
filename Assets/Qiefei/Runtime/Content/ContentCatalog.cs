@@ -20,6 +20,8 @@ namespace Qiefei
         // 从普通到高阶排列。地面、卷起、地图与面板都通过这里解析旗面。
         [SerializeField, InspectorName("节点旗面（每五面升一级）"), Tooltip("带透明通道的 4:3 旗布，左侧贴旗杆。可单独更换各个级别。")]
         Texture2D[] nodeFlags;
+        [SerializeField, InspectorName("场景旗布着色器")] Shader flagCloth;
+        [SerializeField, InspectorName("地面旗与卷飞")] WorldFlagSettings worldFlags = new WorldFlagSettings();
         [SerializeField, InspectorName("伙伴救援标志")] Texture2D rescueBadge;
         // 调整预制体外的公共气流，不要求替换角色带某一种粒子系统。
         [SerializeField, InspectorName("拖尾与自然气流")]
@@ -34,6 +36,8 @@ namespace Qiefei
         public AudioClip FlightMusic => flightMusic;
         public Texture2D ChaseArt => chaseArt;
         public Shader ChaseIce => chaseIce;
+        public Shader FlagCloth => flagCloth;
+        public WorldFlagSettings WorldFlags => worldFlags;
         public Texture2D RescueBadge => rescueBadge;
         public int FlagKinds => nodeFlags?.Length ?? 0;
         // 短数组使用最后一张旗面兜底，计数仍然按真实等级合并。

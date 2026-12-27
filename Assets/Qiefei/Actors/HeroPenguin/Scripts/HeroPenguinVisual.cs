@@ -40,7 +40,7 @@ namespace Qiefei
         }
 
         // The model rotates around the rule pivot while the coat absorbs impact independently.
-        internal void Present(RunFrame f, Vector2 impactOffset, FlightWakeSettings wakeSettings)
+        internal void Present(RunFrame f, Vector2 impactOffset, FlightWakeSettings wakeSettings, Camera film)
         {
             // The dolly holds this real pivot at the same scale for every focal length.
             hero.localPosition=V(f.X,f.Y,DollyLens.FlightPlaneZ);
@@ -77,6 +77,7 @@ namespace Qiefei
                 motion.Sample(ActorAction.Slide, Mathf.Repeat(f.Time, 1));
             motion.Contact(Vector3.zero, Vector3.zero, Mathf.Clamp01(f.PhaseTime * 5f),
                 f.Phase == RunPhase.Held || f.Phase == RunPhase.Stacked, stroke);
+            AlignGlide(film, f.Angle, sway.Alignment);
             stunts.Present(f);
             shadow.localPosition=V(f.X,0,-.83f);
             shadow.localScale=Vector3.one*Mathf.Lerp(.43f,1.03f,1f-Mathf.Clamp01(f.Y/6f));
@@ -88,6 +89,29 @@ namespace Qiefei
             ArcticStage.Toggle(impact,f.Impact>.35f);
             impact.localPosition=V(f.X,f.Y,-.6f);
             impact.localScale=Vector3.one*Mathf.Lerp(.86f,1.22f,1f-f.Impact);
+        }
+
+        // 模板和偏航都会让头尾在高空投影成斜线。只消除额外倾角，保留规则角和左右轻摆。
+        // 以当前躯干为轴校正后再采样尾迹，规则旋转中心与动物接触位置始终由外层控制。
+        void AlignGlide(Camera film, float radians, float weight)
+        {
+            var art = motion.Template;
+            if (weight <= 0f || !art.beak || !art.trail) return;
+            float target = radians * Mathf.Rad2Deg;
+            // 偏航时喙尖和尾部深度不同，绕躯干转动后再消除一次剩余透视误差。
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var head = film.WorldToViewportPoint(art.beak.position);
+                var tail = film.WorldToViewportPoint(art.trail.position);
+                var axis = new Vector2((head.x - tail.x) * film.aspect, head.y - tail.y);
+                if (head.z <= 0f || tail.z <= 0f || axis.sqrMagnitude < 1e-8f) return;
+                float measured = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
+                if (pass == 0) target = Mathf.LerpAngle(measured, target, weight);
+                float correction = Mathf.DeltaAngle(measured, target);
+                // 可选挂点若装反，不让异常模板带着整个角色翻面。
+                if (Mathf.Abs(correction) >= 45f || Mathf.Abs(correction) < .001f) return;
+                coat.RotateAround(Body, film.transform.forward, correction);
+            }
         }
 
         static void MakeImpact(ArcticMesh m)
