@@ -206,6 +206,7 @@ namespace Qiefei
                 beds[i].volume = Audible(WindClipLibrary.Layer(i)) ? voices[i].Gain * volume * (1 - contact.Duck) : 0f;
             effects.volume = Audible(WindLayer.Actions) ? actions * volume : 0f;
             if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? volume * comicGain : 0f;
+            ApplyMusicVolume();
         }
 
         void Update()
@@ -218,7 +219,6 @@ namespace Qiefei
             effects.Stop();
             if (comic != null) comic.Stop();
             suspended = true;
-            ApplyMusicVolume();
         }
 
         bool Audible(WindLayer channel) => solo == WindLayer.All || solo == channel;
