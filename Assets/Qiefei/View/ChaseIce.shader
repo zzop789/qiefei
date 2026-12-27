@@ -1,4 +1,4 @@
-// Flow: FlightHud 提供同一插值帧的路线、尾挂点和计时。三遍绘制都不读 _Time，不接触相机投影。
+// Flow: FlightHud 提供同一插值帧的路线、尾挂点和计时。所有绘制都不读 _Time，不接触相机投影。
 Shader "Qiefei/ChaseIce"
 {
     Properties { _MainTex("追逐图集", 2D) = "white" {} }
@@ -10,7 +10,7 @@ Shader "Qiefei/ChaseIce"
         CGINCLUDE
         #include "UnityCG.cginc"
         sampler2D _MainTex;
-        float4 _Route, _MapState, _Burst, _Bird, _Trail, _Flag, _Partner;
+        float4 _Route, _MapState, _Burst, _Bird, _Trail, _Flag, _Partner, _HintTint;
 
         struct Pixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
         Pixel vert(appdata_img v)
@@ -197,6 +197,23 @@ Shader "Qiefei/ChaseIce"
             ink.a *= _Flag.z * step(0,p.y)*step(p.y,1)*step(p.x,1);
             return ink;
         }
+
+        // 142 × 60 的局部画布。先合并带圆角的矩形和朝右的尖角，再描一次连续的边。
+        half4 HintPixel(Pixel i) : SV_Target
+        {
+            float2 p = i.uv * float2(142,60) - float2(4,30);
+            float2 q = abs(p - float2(61,0)) - float2(45,8);
+            float box = length(max(q,0)) + min(max(q.x,q.y),0.0) - 16;
+            float tip = (abs(p.x-121) + 1.17*abs(p.y) - 10.5) * .65;
+            float d = min(box,tip);
+            float aa = max(.55, .65*fwidth(d));
+            float face = 1 - smoothstep(-aa,aa,d);
+            float rim = smoothstep(-1.45-aa,-1.45+aa,d);
+            float3 ink = lerp(float3(.087,.222,.301),float3(.036,.123,.181),saturate(.5+p.y/48));
+            float3 rgb = lerp(ink,_HintTint.rgb,.84*rim);
+            float shadow = .18 * saturate(1-max(d,0)*.27);
+            return half4(OutputColour(lerp(ink,rgb,face)), _HintTint.w*lerp(shadow,.96,face));
+        }
         ENDCG
         Pass
         {
@@ -223,6 +240,15 @@ Shader "Qiefei/ChaseIce"
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment FlagPixel
+            ENDCG
+        }
+        Pass
+        {
+            Name "NodeHint"
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment HintPixel
             ENDCG
         }
     }

@@ -195,42 +195,6 @@ namespace Qiefei
             }
         }
 
-        // Keep all markers under the ice line. Compression of a custom course never overlaps labels.
-        void DrawForecast()
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            float y = height - 81f;
-            Panel(Box(26, y, 392, 59), Ink, 11);
-            // 速度已在左上仪表显示。这里保留下一段的真实接力位置和比例尺。
-            Label(Box(41, y + 2, 165, 23), "前方接力", 15, Quiet);
-            Label(Box(319, y + 2, 92, 23), "150 米", 15, Quiet, true, true);
-            const float left = 54, span = 335;
-            Fill(Box(left, y + 29, span, 2), Line);
-            Fill(Box(left - 1, y + 26, 3, 8), Orange);
-            for (int j = 1; j <= 3; j++) Fill(Box(left + span * j / 3, y + 26, 1, 7), Quiet);
-            // A tick above the strip preserves the animal names below and uses the existing metre scale.
-            if (Snow.Target > 0 && !Snow.Passed && Snow.Remaining <= RelayForecast.Range)
-            {
-                float mark = left + span * Snow.Remaining / RelayForecast.Range;
-                Fill(Box(mark - 1, y + 22, 2, 9), Orange);
-                Fill(Box(mark - 4, y + 22, 8, 3), Orange);
-            }
-            float last = -100f;
-            for (int i = 0; i < Forecast.Count; i++)
-            {
-                var actor = Forecast[i];
-                float x = left + span * (actor.X - Forecast.Origin) / RelayForecast.Range;
-                string name = actor.Kind == AnimalKind.Elephant ? "大象" :
-                    actor.Kind == AnimalKind.Giraffe ? "长颈鹿" :
-                    actor.Kind == AnimalKind.Runner ? "野人" : "企鹅";
-                var color = actor.Kind == AnimalKind.Runner ? Orange : Mint;
-                Fill(Box(x - 3, y + 27, 6, 6), color);
-                if (x < last + 46f) continue;
-                Label(Box(x - 27, y + 34, 54, 23), name, 15, color, true, true);
-                last = x;
-            }
-        }
-
         string PhaseLabel()
         {
             switch (frame.Phase)
@@ -285,11 +249,16 @@ namespace Qiefei
             if (frame.LockRemaining <= 0) DrawStunt();
             if (frame.Phase == RunPhase.Flight)
             {
-                float x = width - 323, y = height - 80;
+                float x = TiltLeft, y = height - 80;
                 TiltButton(Box(x, y, 143, 54), "前翻  A", -1);
                 TiltButton(Box(x + 151, y, 143, 54), "后翻  D", 1);
             }
         }
+
+        // 底栏三块共用边界，窄屏先把特技框叠放到翻转键上方。
+        bool StackStunt => width < 1040;
+        float StuntLeft => width - (StackStunt ? 295 : 605);
+        float TiltLeft => width - 323;
 
         // Flow: rule offer -> same stationary touch target for either action -> RunFlow.Press.
         // The narrow layout stacks this above both tilt buttons, clear of the 150 m relay strip.
@@ -299,8 +268,8 @@ namespace Qiefei
             bool usable = s.Available != StuntAction.None;
             bool full = s.Points == StuntState.Cost;
             bool airborne = frame.Phase == RunPhase.Flight;
-            float x = width >= 1040 ? width - 605 : width - 295;
-            float y = height - (width >= 1040 ? 81 : 150);
+            float x = StuntLeft;
+            float y = height - (StackStunt ? 150 : 81);
             Rect bounds = Box(x, y, 266, 59);
             Panel(bounds, Ink, 11);
             if (usable)

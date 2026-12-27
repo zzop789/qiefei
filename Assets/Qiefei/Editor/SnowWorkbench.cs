@@ -82,7 +82,7 @@ namespace Qiefei
             nameof(ChaseTuning.NodeSpacing) => "节点间距 (m)",
             nameof(ChaseTuning.MapReturnSeconds) => "小地图 · 收回时间 (秒)",
             nameof(ChaseTuning.CountdownPercent) => "小地图 · 倒数起点 (%)",
-            nameof(ChaseTuning.DigitBounce) => "小地图 · 数字弹跳 (0–1.5)",
+            nameof(ChaseTuning.DigitBounce) => "小地图和气泡 · 数字弹跳 (0–1.5)",
             nameof(ChaseTuning.BoostEnabled) => "救援 · 开启一次全速飞行",
             nameof(ChaseTuning.BoostSpeed) => "救援 · 目标合速度 (m/s)",
             nameof(ChaseTuning.BoostMinSeconds) => "救援 · 最短时间 (秒)",
@@ -131,6 +131,8 @@ namespace Qiefei
             EditorGUILayout.LabelField("节点旗", EditorStyles.boldLabel);
             Row(lines, nameof(ChaseTuning.NodeSpacing), false, ChasePrefix);
             EditorGUILayout.HelpBox("第一面旗立在一个间距处，之后等距。每 5 面同级旗合为 1 面高一级旗。间距独立于动物排布和伙伴位置。", MessageType.None);
+            EditorGUILayout.HelpBox("左下显示前方 150 米的旗。右侧气泡的提示距离在资源目录的「镜头与撞击反馈」下修改，0 关闭气泡。气泡与小地图共用下方的数字弹跳。", MessageType.None);
+            if (GUILayout.Button("定位节点旗气泡距离和旗面素材")) ProjectNavigation.LocateNodeHint();
             EditorGUILayout.LabelField("伙伴救援", EditorStyles.boldLabel);
             Row(lines, nameof(SnowTuning.TrackEnabled), true);
             Row(lines, nameof(SnowTuning.ApproachMetres));

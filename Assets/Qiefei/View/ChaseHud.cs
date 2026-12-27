@@ -61,6 +61,9 @@ namespace Qiefei
             return colour;
         }
 
+        const float DigitStagger = .83f;
+        float CountdownPhase => 14.8f * display.Time;
+
         // 按字符独立抬起和拉伸，数值取整与百分号分开，个位、十位变化不会推走右侧单位。
         void Digits(string text, float right, float mid, float size, Color colour,
             float amplitude = 0, float phase = 0, bool map = false, float maxWidth = 999)
@@ -74,7 +77,7 @@ namespace Qiefei
                 char c = text[n];
                 int index = c == '.' ? 10 : c == '+' ? 11 : c == ',' ? 12 : c == '%' ? 13 : c-'0';
                 float w = Cell(c)*size;
-                float angle = phase - .83f*n;
+                float angle = phase - DigitStagger*n;
                 float wave = .5f+.5f*Mathf.Sin(angle);
                 float lift = (wave*wave-.22f)*amplitude;
                 float h = size * 1.28f * (1f+.009f*amplitude*Mathf.Sin(angle-.6f));
@@ -92,6 +95,9 @@ namespace Qiefei
             painter.Icon(MapBox(x-radius,y-radius,radius*2,radius*2),384,360,192,192,color);
         }
 
+        // 地图与节点气泡共用数字切片、弹跳强度和柔和模式。时钟来自同一张显示快照。
+        float DigitSpring => tuning.DigitBounce * (tuning.SoftFlash > 0 ? .68f : 1);
+
         // Flow: 小图只保留航线和主数字。右上角展开后再加入解释文字和越线动效。
         void DrawMap()
         {
@@ -100,7 +106,6 @@ namespace Qiefei
             var route = new ChaseRoute(c, Nodes.Spacing);
             painter.Map(MapBox(-40,-40,500,257), c, route, tuning);
             float detail = MapDetail;
-            float spring = tuning.DigitBounce * (tuning.SoftFlash > 0 ? .68f : 1);
             float gleam = (tuning.SoftFlash > 0 ? .44f : 1f) * detail;
             Color accent = c.Hot ? Gold : c.Passed ? Cyan : Aqua;
             DrawTrack(route);
@@ -119,7 +124,7 @@ namespace Qiefei
             }
             if (!c.Hot && !c.Passed)
             {
-                ApproachText(c,detail,spring);
+                ApproachText(c,detail,DigitSpring);
                 return;
             }
             // 目标与百分比在展开后才有足够空间。收回时先淡出它们，保留主读数。
@@ -142,7 +147,7 @@ namespace Qiefei
                 float bounce = 6f + 3.4f*Mathf.InverseLerp(tuning.CountdownPercent,100f,c.Ratio*100);
                 Glow(.5f*(start+365),42,57,Opacity(Gold,.24f*gleam));
                 MapText(start-89,22,85,44,"还差",Mathf.Lerp(36,22,detail),Paper,true,true);
-                Digits(metres,365,42,size,Gold,bounce*spring,14.8f*c.Clock,true);
+                Digits(metres,365,42,size,Gold,bounce*DigitSpring,CountdownPhase,true);
                 MapText(375,24,40,43,"米",Mathf.Lerp(36,23,detail),Paper);
                 Sparkles(c.Clock,gleam,true);
             }

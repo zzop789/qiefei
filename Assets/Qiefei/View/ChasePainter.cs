@@ -50,7 +50,7 @@ namespace Qiefei
         internal readonly Texture2D Sheet = GameAssets.ChaseArt;
         readonly Material material = new Material(GameAssets.ChaseIce) { hideFlags = HideFlags.HideAndDontSave };
         static readonly int Route = Shader.PropertyToID("_Route"), State = Shader.PropertyToID("_MapState"),
-            Cloth = Shader.PropertyToID("_Flag"), Partner = Shader.PropertyToID("_Partner"),
+            HintTint = Shader.PropertyToID("_HintTint"), Cloth = Shader.PropertyToID("_Flag"), Partner = Shader.PropertyToID("_Partner"),
             Burst = Shader.PropertyToID("_Burst"), Bird = Shader.PropertyToID("_Bird"), Trail = Shader.PropertyToID("_Trail");
 
         // GUI 的左上角坐标统一转换为图集 UV，切片边缘留出半个像素避免双线性采到相邻图。
@@ -71,6 +71,13 @@ namespace Qiefei
             var texture = GameAssets.NodeFlag(rank);
             material.SetVector(Cloth, new Vector4(clock,rank*1.87f,Mathf.Clamp01(alpha),0));
             Graphics.DrawTexture(at, texture, new Rect(0,0,1,1),0,0,0,0,Color.white,material,2);
+        }
+
+        // 单次绘制小气泡的圆角、尾尖和边线。只用已有材质，旗布另走 Pennant。
+        internal void Hint(Rect padded, Color tint, float alpha)
+        {
+            material.SetVector(HintTint, new Vector4(tint.r, tint.g, tint.b, alpha));
+            Graphics.DrawTexture(padded, Sheet, new Rect(0,0,1,1), 0,0,0,0, Color.white, material, 3);
         }
 
         // 航线、扫光、虚实段在同一次绘制中完成。图集只提供静态山景。
