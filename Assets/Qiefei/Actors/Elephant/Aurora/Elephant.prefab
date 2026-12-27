@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 300380667662434887}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.100000024, y: 0.060000014, z: -0.06599992}
+  m_LocalPosition: {x: 0.030999899, y: -0.32600003, z: 0.05199997}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -109,7 +109,7 @@ MonoBehaviour:
     layer: 0
     clip: {fileID: 0}
     parameterValue: 0
-  offset: {x: -3.113, y: 0, z: 0.1}
+  offset: {x: -3.668, y: 0, z: 0.12}
   heldOffset: {x: 0, y: 0, z: 0}
   bodyOrigin: {fileID: 0}
   beak: {fileID: 0}
@@ -150,16 +150,16 @@ MonoBehaviour:
   grip: {fileID: 5214180439694464786}
   head: {fileID: 0}
   headJoint: {fileID: 0}
-  fromRoot: {x: 0.628, y: -0.749, z: -0.082}
-  fromTip: {x: -0.218, y: -0.786, z: -0.086}
-  curl: {x: 0.046, y: -0.072, z: -0.144}
+  fromRoot: {x: 0.727, y: -0.69, z: -0.034}
+  fromTip: {x: 0.511, y: -1.08, z: -0.278}
+  curl: {x: 0.078, y: -0.086, z: -0.145}
   minimumHeight: 0.13
   bindSkin: {fileID: 8752501351697416782}
   followTip: 1
   fullReach: 1.101
-  overheadHeights: {x: 1.82, y: 2.755}
-  highFromRoot: {x: 0.918, y: 0.035, z: -0.083}
-  highFromTip: {x: 0.81, y: -0.455, z: 0.068}
+  overheadHeights: {x: 1.145, y: 2.44}
+  highFromRoot: {x: 1.09, y: 0.041, z: -0.06}
+  highFromTip: {x: 1.045, y: -1.05, z: -0.209}
 --- !u!114 &3451448970181054067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -175,7 +175,7 @@ MonoBehaviour:
   body: {fileID: 2882355852613875493}
   nearFoot: {fileID: 5358540106188735378}
   farFoot: {fileID: 5067060434680322655}
-  hip: {x: -0.68, y: 0.72, z: 0}
+  hip: {x: -0.831, y: 0.756, z: 0}
   lift:
     serializedVersion: 2
     m_Curve:
@@ -222,8 +222,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 1.2
-      value: 41
+      time: 1.42
+      value: 42
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -231,8 +231,8 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 1.57
-      value: 28
+      time: 1.98
+      value: 37.5
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -240,7 +240,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 2.12
+      time: 2.53
       value: 0
       inSlope: 0
       outSlope: 0

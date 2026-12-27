@@ -6,7 +6,7 @@
 
 [单文件审阅与三维转台](docs/design/大飞企鹅-伙伴新造型审阅.html) · [六角色相对大小](docs/design/partners/cast.png) · [制作与接入说明](docs/design/partners.md) · [原速实机](docs/design/partners/flight.mp4) · [新旧接力同步近景](docs/design/partners/comparison.mp4) · [复测材料](docs/design/partners/evidence.zip)
 
-保留红围巾主角。雪人双手握棒，野人跨步抱接，小象抬身卷鼻，长颈鹿低头衔住，接力企鹅戴护目镜贴雪滑行。审阅页可以旋转模型、切换白模、逐帧看动作，也能比较实际抓取时的姿势。
+[五位伙伴的造型定稿](docs/design/大飞企鹅-伙伴造型方向稿.html)已做成可编辑的三维模型。雪人抬眼握棒，野人跨步抱接，大象俯身卷鼻，长颈鹿弓颈探头，白眉接力企鹅收翼贴雪滑行。红围巾主角和雪坑中的伙伴保持原样。审阅页可对照原画、旋转模型、切换白模、逐帧看动作和原速接力。
 
 ![五位伙伴改版前后](docs/design/partners/pair.png)
 

@@ -14,7 +14,7 @@
 
 <!-- BEGIN UNITY INVENTORY -->
 
-**Unity 6000.4.0b9 · 清单 `02d361b0a3cf`**　6 个正式角色，31 个必需动作槽，13 个模板。未绑定 7 个，其中待修 0 个。
+**Unity 6000.4.0b9 · 清单 `cfd88c64b0dc`**　6 个正式角色，31 个必需动作槽，13 个模板。未绑定 7 个，其中待修 0 个。
 
 | 角色与 ID | 当前绑定 | 动画模式需要的动作 | 当前模式、控制及已设挂点 |
 | --- | --- | --- | --- |
@@ -99,13 +99,15 @@
 | 角色 | Unity 子目录与素材 | 模板控制和复查动作 |
 | --- | --- | --- |
 | 主角 | `Actors/HeroPenguin/Snowcap/`，独用 `Plumage.png` 和 `Satin.mat` | 红围巾主角有 9 根骨骼。鳍肢、脚掌交给 `SnowcapWings`。受击允许压缩，滑行保持躯干比例。查看平飞、翻滚、滑行和雪坑中的副本。 |
-| 雪人 | `Actors/SnowBatter/Aurora/` | 两手戴雪花手套，握同一支木棒。`ClubPose` 让棒尖沿实际挥棒弧线走。核对真实触球和挥空时观察红色棒头与双手的关系。 |
+| 雪人 | `Actors/SnowBatter/Aurora/` | 雪人的视线朝上，深色手套握住同一支原木球棒。`ClubPose` 让棒尖沿实际挥棒弧线走。观察触球和挥空时棒头、手套与肩膀的关系。 |
 | 大象 | `Actors/Elephant/Aurora/` | `ElephantLiftPose` 先以后脚为支撑抬身，`GripCurvePose` 再调整 17 节象鼻。低位卷起，中位避让脸部，高位托举后收鼻。 |
 | 长颈鹿 | `Actors/Giraffe/Aurora/` | `GripCurvePose` 连接 11 节颈骨与独立头骨。侧面应能看见错开的四蹄、鬃毛和颈部曲线。接住时嘴衔企鹅后身，躯干站定。 |
 | 野人 | `Actors/Runner/Aurora/` | `RunnerCarryPose` 控制跨步、起跳和远侧托手。`GripCurvePose` 控制近侧手臂。两臂各 7 节，分别检查低身抄起、高处接住、带行与放手。 |
-| 接力企鹅 | `Actors/RelayPenguin/Aurora/` | 下方企鹅有青金色护目镜和翘起的脚蹼，主角戴红围巾。叠滑和恢复由动作片段演出，可用 `heldOffset` 调整下方企鹅的位置。 |
+| 接力企鹅 | `Actors/RelayPenguin/Aurora/` | 下方企鹅用白眉、细长喙和橙色脚蹼辨认，叠滑时近侧鳍肢沿腹部收起。主角保留红围巾。叠滑和恢复由动作片段演出，可用 `heldOffset` 调整下方企鹅的位置。 |
 
-五位伙伴共用一张 4096 × 2048 的 `Runtime/Content/Aurora/Aurora.png` 和 `Aurora.mat`，其中同一套 UV 和贴图需要成套更新。修改前先确认是否要影响全部角色。只改一位时复制贴图和材质，在对应的外层 Prefab 上改蒙皮渲染器。模型、状态机和外层 Prefab 位于同一角色子目录。源文件以米为单位，FBX 使用 −Z Forward、Y Up，导出网格和骨架、所有动作，关闭叶骨、NLA 条带和关键帧简化。回到 Unity 核对侧视朝 +X、Generic 动画、禁用根运动及贴图引用。
+五位伙伴按 2026 年 12 月 27 日确认的造型稿建模。共用 `Runtime/Content/Aurora/` 下的 `Aurora.png`（4096 × 2048）、`Aurora.mat` 和 `AuroraSnowLight.shader`。复制到其他 Unity 6 URP 工程时，三项资源及各自的 `.meta` 要一起带上。材质面板可调雪地反光、主光强度、轮廓光颜色、强度与收窄程度。外部模板可单独选择合适的材质。
+
+贴图重排时，五套 UV、FBX 和源文件内嵌图集要成套更新。修改前先确认是否要影响全部角色。只改一位时复制贴图和材质，在对应的外层 Prefab 上改蒙皮渲染器。模型、状态机和外层 Prefab 位于同一角色子目录。源文件以米为单位，FBX 使用 −Z Forward、Y Up，导出网格和骨架、所有动作，关闭叶骨、NLA 条带和关键帧简化。回到 Unity 核对侧视朝 +X、Generic 动画、禁用根运动及贴图引用。
 
 ### 代码如何适配新模型
 

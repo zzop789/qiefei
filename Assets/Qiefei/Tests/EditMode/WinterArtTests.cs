@@ -154,10 +154,35 @@ namespace Qiefei.Tests
             finally { Object.DestroyImmediate(clone); }
         }
 
+        [Test]
+        public void AuroraPartnersUseTheSameSnowMaterialAndImportedAtlas()
+        {
+            const string root = "Assets/Qiefei/Runtime/Content/Aurora/";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(root + "Aurora.mat");
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(root + "AuroraSnowLight.shader");
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(root + "Aurora.png");
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
+            Assert.That(material.shader, Is.EqualTo(shader));
+            Assert.That(material.GetTexture("_BaseMap"), Is.EqualTo(atlas));
+            Assert.That(atlas.width, Is.EqualTo(4096));
+            Assert.That(atlas.height, Is.EqualTo(2048));
+            foreach (string name in new[] { "_SnowColor", "_KeyWeight", "_EdgeTint", "_EdgeStrength", "_EdgeFalloff" })
+                Assert.That(material.HasProperty(name), Is.True, name);
+
+            foreach (string id in new[] { "SnowBatter", "Runner", "Elephant", "Giraffe", "RelayPenguin" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder(id) + id + ".prefab");
+                Assert.That(prefab.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial,
+                    Is.EqualTo(material), id);
+            }
+        }
+
         [TestCase("Elephant")]
         [TestCase("Giraffe")]
         [TestCase("RelayPenguin")]
-        public void GroundedAuroraBodiesRemainOnTheSnowInEveryClip(string id)
+        [TestCase("Runner")]
+        public void AuroraFeetOrBellyMeetTheSnowInEveryClip(string id)
         {
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Folder(id) + id + ".prefab"));
             var mesh = new Mesh();
@@ -168,6 +193,7 @@ namespace Qiefei.Tests
                 var points = new System.Collections.Generic.List<Vector3>();
                 foreach (var clip in art.animator.runtimeAnimatorController.animationClips)
                 {
+                    float lowest = float.PositiveInfinity, highest = float.NegativeInfinity;
                     for (int frame = 0; frame <= 30; frame++)
                     {
                         clip.SampleAnimation(art.modelRoot.gameObject, frame / 30f);
@@ -176,8 +202,13 @@ namespace Qiefei.Tests
                         float bottom = float.PositiveInfinity;
                         var toRig = instance.transform.worldToLocalMatrix * skin.transform.localToWorldMatrix;
                         foreach (var p in points) bottom = Mathf.Min(bottom, toRig.MultiplyPoint3x4(p).y);
-                        Assert.That(bottom, Is.InRange(-.012f, .012f), $"{id} {clip.name} {frame}");
+                        lowest = Mathf.Min(lowest, bottom);
+                        highest = Mathf.Max(highest, bottom);
                     }
+
+                    // 野人每步允许有腾空期，落脚时要踩到雪面。这里只看本地片段，不含高位接力的跃起。
+                    Assert.That(lowest, Is.InRange(-.012f, .012f), clip.name);
+                    Assert.That(highest, id == "Runner" ? Is.InRange(.025f, .10f) : Is.InRange(-.012f, .012f), clip.name);
                 }
             }
             finally

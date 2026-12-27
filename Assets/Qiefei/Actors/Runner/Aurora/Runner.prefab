@@ -78,7 +78,7 @@ MonoBehaviour:
     layer: 0
     clip: {fileID: 0}
     parameterValue: 0
-  offset: {x: -2.169, y: 0, z: 0.1}
+  offset: {x: -2.487, y: 0, z: 0.1}
   heldOffset: {x: 0, y: 0, z: 0}
   bodyOrigin: {fileID: 0}
   beak: {fileID: 0}
@@ -109,16 +109,16 @@ MonoBehaviour:
   grip: {fileID: 4439400230078308779}
   head: {fileID: 0}
   headJoint: {fileID: 0}
-  fromRoot: {x: -0.013, y: -0.405, z: -0.452}
-  fromTip: {x: -0.242, y: -0.094, z: -0.124}
+  fromRoot: {x: 0.152, y: -0.555, z: -0.324}
+  fromTip: {x: -0.293, y: -0.173, z: -0.073}
   curl: {x: 0.045, y: -0.027, z: -0.064}
   minimumHeight: 0.186
   bindSkin: {fileID: 8589053930917177344}
   followTip: 0
   fullReach: 0.97
-  overheadHeights: {x: 1.15, y: 2.19}
-  highFromRoot: {x: 0.78, y: -0.195, z: -0.45}
-  highFromTip: {x: 0.054, y: -0.567, z: -0.123}
+  overheadHeights: {x: 0.61, y: 1.52}
+  highFromRoot: {x: 0.333, y: -0.586, z: -0.246}
+  highFromTip: {x: -0.466, y: -0.542, z: -0.089}
 --- !u!114 &2419389674809959271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -139,12 +139,12 @@ MonoBehaviour:
   - {fileID: 2438410596940636483}
   - {fileID: 5831867936473858799}
   - {fileID: 2209540098574695329}
-  palmOffset: {x: 0.19, y: -0.112, z: 0.765}
-  fromShoulder: {x: 0.04, y: -0.37, z: 0.34}
-  fromPalm: {x: -0.29, y: -0.1, z: 0.071}
+  palmOffset: {x: 0.215, y: -0.148, z: 0.681}
+  fromShoulder: {x: 0.148, y: -0.676, z: 0.343}
+  fromPalm: {x: -0.376, y: -0.267, z: 0.079}
   body: {fileID: 6211866301645271188}
   jumpHeight: 1.57
-  carryReach: {x: 0.76, y: 1.25}
+  carryReach: {x: 0.923, y: 1.582}
   stride:
     serializedVersion: 2
     m_Curve:
@@ -212,7 +212,7 @@ Transform:
   m_GameObject: {fileID: 4965544493281931781}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.007000029, y: -0.22300003, z: 0.01600009}
+  m_LocalPosition: {x: 0.09399998, y: -0.19000004, z: 0.1330001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

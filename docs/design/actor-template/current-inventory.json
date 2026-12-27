@@ -14,9 +14,9 @@
     "Assets/Qiefei/Actors/Elephant/Animation/Release.anim.meta": "27b0d8a0dac0e5232c7b48e738dd63c177789e92c0f4a60086c08c8098c228e1",
     "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.controller": "6ef8194f416cb36daf7198eeb0c4174fe0f1e6c219b315a54215f94513bb1af4",
     "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.controller.meta": "032a750772b8baf6cbf7080e129522c6641eed0f5c2ab46bcf6a5cf217984710",
-    "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.fbx": "d7489b4d065dede41d24575bbb4436c046a6bd7b4103d762878df0f5a9e2b74c",
+    "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.fbx": "a6589728ea12c15cca4d683726c4e451e577e2891e8649fba31fd3f30cd023c4",
     "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.fbx.meta": "5d1a1f448ef9d7d1e9e32378bde0b033c305a9a630c142411a5be940f7e512fd",
-    "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab": "0b0e72e0b15334a96f7b79734042f4d76a221f34c6e6c9cb68326bb10563fe69",
+    "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab": "0db84f4809671ec6f781776ff590ed78e64cff27f031460bd8a0007c1ea06fac",
     "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.prefab.meta": "f0439461b221066aef0ab8b5a1b1ca8fb4ca75348878dafc915e3e3893a3ffce",
     "Assets/Qiefei/Actors/Elephant/Elephant.prefab": "d05bea64add131700ec5dc5c76af4ae840a5a47ea4bf0a3a07e7451eac9c3724",
     "Assets/Qiefei/Actors/Elephant/Elephant.prefab.meta": "90ae5b0cf08e1db7ffd031843c6513a3758a310cba1d74999d413e3961fc4e7b",
@@ -46,9 +46,9 @@
     "Assets/Qiefei/Actors/Giraffe/Animation/Sweep.anim.meta": "f2dc7f1b3bdc8e623a97296ea63f960362073397e69ae10ba37953696506dca6",
     "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.controller": "83af6fbcd704214ebf6b53107f971fa49a9e2bb21900526e2e80ad38fc8a1fa5",
     "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.controller.meta": "5272717cf73ecc98fdc57968e63f3d7016c611bd0c65e2cacfdcdeffb68eeb9a",
-    "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.fbx": "cee9f71c4afdab9e1465ae37a726fa582a2ec2341059c2f7530409cb7455f19e",
+    "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.fbx": "c7c91411215a8a2f4389a3c1aa57f3d27d1fcd186b4f4643a3d6ca15079e6dc6",
     "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.fbx.meta": "602912a210f2eb602aaa59185df91d57222d63dbc966b684277b76e82131970f",
-    "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.prefab": "12926a6a426341963e22812d05ca44a7b1e3b9e6c1c73c5d2b6d0fafac612b2b",
+    "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.prefab": "cfeac63346c543050c47829e21f2a050a76d6e36803a6b1f55fca1ea10b1ea4c",
     "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.prefab.meta": "6ae23df533c3282b55a399742ac66598803e4274a81991a22d7fa37e8debfe47",
     "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab": "475af8f30cb69088d5355807d528e57e18b1a310155cc3c095996dc4e43689e7",
     "Assets/Qiefei/Actors/Giraffe/Giraffe.prefab.meta": "b814562fde1cbe38b173fc86096dd8c82901b51c616a52f2c7fc7e8123aa6880",
@@ -120,9 +120,9 @@
     "Assets/Qiefei/Actors/RelayPenguin/Animation/Stack.anim.meta": "5c41f507f6b2ec09d569fe3d1f48d9e1f9376db6e5ac93529938bb913f9ea71e",
     "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.controller": "32e846a50b44dcb023c5abffed2917025f0fde580de9646045975ed8d39d7e5b",
     "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.controller.meta": "86d382b0473d2a04a0caf005620bb5ca61bfdc0117974dd4bcef0be2cbc85697",
-    "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.fbx": "0d983c27e7240aa69ce802a5f1feeedf8bdc9cf0217570cb48efe6be2f0b27ec",
+    "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.fbx": "5ffc1defb1fff4f87c6c2f188354db10112816ef16aa7160f2dbbe2f5c4e5272",
     "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.fbx.meta": "12e79744aaee562be029e6966ec5d29c36bee83428849d48f6e0d2016a4f9a19",
-    "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab": "021d738d0d81607fc4011380064921da45a0be40656363d3a3b6157386aadb7d",
+    "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab": "19a139e259c8d7879768ca9f93bc6ce07a7cc6f5cfdaf46f9edf14978fe5d72c",
     "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab.meta": "3b7fdebac7960d908e0821fca6c6e32f9b62739d161d0d37d664e54891c79a10",
     "Assets/Qiefei/Actors/RelayPenguin/Model/Body.asset": "3ce14a9c9919cc5b1052a639790ff957fa7734c36a35ed3784f7b1770de98f99",
     "Assets/Qiefei/Actors/RelayPenguin/Model/Body.asset.meta": "c184fd8eb92a112cf7e2d63b3379c1f212feec08a80667e8deef93a3dc7e23db",
@@ -146,9 +146,9 @@
     "Assets/Qiefei/Actors/Runner/Animation/Runner.controller.meta": "43304fa054460c73c6a7b994e4172f1810afc0d81ee62d0ee61ed52e11897e25",
     "Assets/Qiefei/Actors/Runner/Aurora/Runner.controller": "a9d0d9b618e024103c01bd7c0d81668faba0a8d1e9cfd2c6164a85e50d49642a",
     "Assets/Qiefei/Actors/Runner/Aurora/Runner.controller.meta": "7383da1cd5f03a7c1328c8d2c1a159ef8b8e41fbaa72ca342cc57bd17bc9157f",
-    "Assets/Qiefei/Actors/Runner/Aurora/Runner.fbx": "33e2f660bbe879e844ccc843cf87d388a86720fa0c6b5793ea63a988cc96e799",
+    "Assets/Qiefei/Actors/Runner/Aurora/Runner.fbx": "dc665544b8cb225386507f6b35744c4f82dfd66978fcf1d7421f8b8b58a3b5d0",
     "Assets/Qiefei/Actors/Runner/Aurora/Runner.fbx.meta": "21c00bffb64cbead62dc0b041b72f652edfeedb4dd0a1d943db90c3ad8e410fd",
-    "Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab": "156b6d9d6b947b0e5d5903100bc7c07841299c8988e49c08c26e2a99df07c1ea",
+    "Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab": "4e32e7ca14ab63a70869db08d2f20a0be9330eed09bb9bd78e771a7f61df9b56",
     "Assets/Qiefei/Actors/Runner/Aurora/Runner.prefab.meta": "c60c1649d3ef8f86766277ddcc5ee7d9effccf8fab41234c38d8c34fe4b38330",
     "Assets/Qiefei/Actors/Runner/Model/Body.asset": "217c0dc7d323c95c862c46d406e0126285bbb31d7370c9e129f638b5abc37c3b",
     "Assets/Qiefei/Actors/Runner/Model/Body.asset.meta": "ac07a6b7aa5dc36b024ce3d7cdd9f6a068456e6e0f934d61288a1bb45a4fc195",
@@ -182,9 +182,9 @@
     "Assets/Qiefei/Actors/SnowBatter/Animation/Swing.anim.meta": "9596cd47c5781e70b45d58e4ec65ab84529436fb9ba28c19228763d21461a822",
     "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.controller": "b304cf826df1b23f38d0471128a457336720c600ed46a990c19f804b89bba50d",
     "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.controller.meta": "30ba6c7b178b20055a671bce7f8b0a4ec8ce434cff382b01efa4b45ff8f3e485",
-    "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.fbx": "aa27309dc591ec3d9bf4d2e6e55303653a244cd96aaadca275d4ec5378204d96",
+    "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.fbx": "96d78368d0548089febbc86b25b45c601b25ccd0c579b6e951fe2df6a9ff6af7",
     "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.fbx.meta": "77fa8f42223295ce05658e1a9eeef08f080fb8b56ad413c1dd2c550ac8163219",
-    "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.prefab": "b593b11b8d0f37d482876eb8e7a565ead74180fc41551e64ca2d51348f1a20a5",
+    "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.prefab": "8975707d9461609e802a845842f6da473d711bbb2ce7a3630f961b63ad13813e",
     "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.prefab.meta": "7da9a0206627493545b481ab6da728214993c74a282423ea14a81bb4d2c36143",
     "Assets/Qiefei/Actors/SnowBatter/Model/Bat.asset": "11026490c80f858ae347b34457792cf6765688ab234cf83e49be20b3b384a288",
     "Assets/Qiefei/Actors/SnowBatter/Model/Bat.asset.meta": "ddc8dbb329885190dd418bcdd3bf8b6ea6d0b12bf719050dfa94d1fd80e4f1ed",
@@ -194,7 +194,7 @@
     "Assets/Qiefei/Actors/SnowBatter/Model/Paint.mat.meta": "553c9d2f10bf0fb8c04291e2c149a609d5b9b0699c9b331d6d616cdcc9e7fb0d",
     "Assets/Qiefei/Actors/SnowBatter/Model/Palette.asset": "e2fb896f0f4e14f8cc4451a9f5e81ba258e5a566841d40124f2fea205fa9a94f",
     "Assets/Qiefei/Actors/SnowBatter/Model/Palette.asset.meta": "487a1fe1a0df9b09b32d269915437d71abc6cf231945bd904b43f35d7e9bc375",
-    "Assets/Qiefei/Actors/SnowBatter/Scripts/ClubPose.cs": "812750c4be501393b9e4abb3f5bfc8eba92c17cddd9a1eadbc0e222a9655765c",
+    "Assets/Qiefei/Actors/SnowBatter/Scripts/ClubPose.cs": "518fc54c00891eaff3a0b02dc68c61d5474ddbb6ec03ee977d6a9069bc6f73a1",
     "Assets/Qiefei/Actors/SnowBatter/Scripts/ClubPose.cs.meta": "09cef7c34b6286ce943d0a9b2b724bfd8a1e1d08adb8fb0bd3802afcfd206440",
     "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab": "a6dec8f93f8eedcd3516032592efd2d29520cfd7ecf5745f082ebe45be35b829",
     "Assets/Qiefei/Actors/SnowBatter/SnowBatter.prefab.meta": "332ea4fb6a2af8412029e6db60f86ac421a77eef57ac466b579494661cc27947",
@@ -208,10 +208,12 @@
     "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs.meta": "eefe74134f74efa02a9799a111531c2e262a13a6d44ce78a1e769219347b3b7a",
     "Assets/Qiefei/Runtime/Content/ActorPrefabCatalog.cs": "311e85059bf350d2de0b960d9f397ac15686e510e0ba27773c3c72e1bca20fd7",
     "Assets/Qiefei/Runtime/Content/ActorPrefabCatalog.cs.meta": "153d0c49136eba2f049ffeb0ea8a807604477e1bc2f9780fe170c1a434087fe7",
-    "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat": "4fb6af9e60cf511e110aad04f4b4bcfcb21e38432bca1c490675ce4f7f00ca56",
+    "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat": "3a5218fb2dd879ab593e120664ca527f52d98d3986bdf8029944adae56826ae8",
     "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat.meta": "ac01a77fc411302dcd9f19830a5a6f9a741ac45b65c461ea4a5d385038da4cc4",
-    "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png": "2e6a77ac35d8ff932e8c2cb8fcc3ef319f9ee937c434c013e1020efaa2747261",
+    "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png": "ffbd8cb1bb8f215b36702439f55673f50101eeb78e8888e24f812f137397dd63",
     "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png.meta": "a1fb7aab2b7b501a55525326b4e073877dd2396e23c5b50564e29220293d5d79",
+    "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader": "4a0136b2af00af1a12ae5513246ab7b5954840a316de10fe4dc9fe37a4290aad",
+    "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader.meta": "b9626d0d434244ccb0c13cb2d28ce53f0286d74532874023eb0b4c03818c3f93",
     "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset": "b2bdfd8e28293931de77d0bd9245b677722c4bb2e4e6132de188ba59ddafe9e7",
     "Assets/Qiefei/Runtime/Content/Resources/QiefeiActors.asset.meta": "9c9b95e8d9f54be49985356cd30f80a7458b5f4fdcc4e1b66387f1fd23444f5e",
     "Assets/Qiefei/View/ActorReachDriver.cs": "e7b07cfd0e83eb49013a780d9d01d8d8c97468f597128343104d39c6506dcf84",
@@ -355,6 +357,7 @@
           "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png",
+          "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader",
           "Assets/Qiefei/View/GripCurvePose.cs"
         ],
         "driver": "GripCurvePose、ElephantLiftPose",
@@ -472,6 +475,7 @@
           "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png",
+          "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader",
           "Assets/Qiefei/View/GripCurvePose.cs"
         ],
         "driver": "GripCurvePose",
@@ -831,7 +835,8 @@
           "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.prefab",
           "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat",
-          "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png"
+          "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png",
+          "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader"
         ],
         "driver": "",
         "error": "",
@@ -950,6 +955,7 @@
           "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png",
+          "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader",
           "Assets/Qiefei/View/GripCurvePose.cs"
         ],
         "driver": "GripCurvePose、RunnerCarryPose",
@@ -1069,7 +1075,8 @@
           "Assets/Qiefei/Actors/SnowBatter/Scripts/ClubPose.cs",
           "Assets/Qiefei/Runtime/Content/ActorArtTemplate.cs",
           "Assets/Qiefei/Runtime/Content/Aurora/Aurora.mat",
-          "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png"
+          "Assets/Qiefei/Runtime/Content/Aurora/Aurora.png",
+          "Assets/Qiefei/Runtime/Content/Aurora/AuroraSnowLight.shader"
         ],
         "driver": "ClubPose",
         "error": "",
@@ -1151,12 +1158,12 @@
   "sources": [
     {
       "path": "ArtSource/Elephant/Aurora.blend",
-      "revision": "4abe196fa4f3",
+      "revision": "ca7749f3821a",
       "role": "Elephant"
     },
     {
       "path": "ArtSource/Giraffe/Aurora.blend",
-      "revision": "ef87100e3204",
+      "revision": "41c6977ca14f",
       "role": "Giraffe"
     },
     {
@@ -1171,27 +1178,27 @@
     },
     {
       "path": "ArtSource/RelayPenguin/Aurora.blend",
-      "revision": "37812c3ef9b9",
+      "revision": "1c9ce39a8976",
       "role": "RelayPenguin"
     },
     {
       "path": "ArtSource/Runner/Aurora.blend",
-      "revision": "48c9394eb7b3",
+      "revision": "31a2ae01bfb8",
       "role": "Runner"
     },
     {
       "path": "ArtSource/SnowBatter/Aurora.blend",
-      "revision": "7bdf1ab4b489",
+      "revision": "d3c0d0a219aa",
       "role": "SnowBatter"
     },
     {
       "path": "Assets/Qiefei/Actors/Elephant/Aurora/Elephant.fbx",
-      "revision": "525715af992c",
+      "revision": "544d614ed13d",
       "role": "Elephant"
     },
     {
       "path": "Assets/Qiefei/Actors/Giraffe/Aurora/Giraffe.fbx",
-      "revision": "6a2a7011825c",
+      "revision": "f71d5adee546",
       "role": "Giraffe"
     },
     {
@@ -1206,17 +1213,17 @@
     },
     {
       "path": "Assets/Qiefei/Actors/RelayPenguin/Aurora/RelayPenguin.fbx",
-      "revision": "c41b3980e8be",
+      "revision": "5d1346354c3c",
       "role": "RelayPenguin"
     },
     {
       "path": "Assets/Qiefei/Actors/Runner/Aurora/Runner.fbx",
-      "revision": "6c1e26d31d50",
+      "revision": "cf5f25fbf322",
       "role": "Runner"
     },
     {
       "path": "Assets/Qiefei/Actors/SnowBatter/Aurora/SnowBatter.fbx",
-      "revision": "327bfcc5e2a0",
+      "revision": "6401c9a4be82",
       "role": "SnowBatter"
     }
   ]

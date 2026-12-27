@@ -247,6 +247,58 @@ namespace Qiefei.Tests
             Assert.That(Vector3.Distance(lift.nearFoot.position, near), Is.LessThan(.0001f));
         }
 
+        // Jump: 从同一组接力截图里取低、中、高位的局部坐标，连同抓住到上抛的中间姿态一起检查。
+        // 这里只驱动模板，不给规则层添加第二套捕获判定。外部模板不要求采用 Aurora 的骨架。
+        [TestCase("Runner", 1.18f, .29f, 1.76f, .63f)]
+        [TestCase("Runner", .82f, 1.64f, 1.4f, 1.99f)]
+        [TestCase("Runner", 2.13f, 3f, 2.71f, 3.34f)]
+        [TestCase("Elephant", 2.76f, .29f, 4.02f, 1.54f)]
+        [TestCase("Elephant", 1.72f, 2.07f, 2.97f, 3.33f)]
+        [TestCase("Elephant", 3.25f, 3.86f, 4.51f, 5.11f)]
+        [TestCase("Giraffe", 3.8f, 2.01f, 5.06f, 2.35f)]
+        [TestCase("Giraffe", 2.45f, 3.67f, 3.71f, 4.01f)]
+        [TestCase("Giraffe", 3.8f, 5.32f, 5.06f, 5.66f)]
+        public void AuroraFollowsTheCarryWithoutPullingItsFeetOffTheirSupports(
+            string id, float x0, float y0, float x1, float y1)
+        {
+            using var actor = new ActorAnimator(id, host.transform, catalog);
+            var rig = actor.Template;
+            var curve = rig.GetComponent<GripCurvePose>();
+            var lift = rig.GetComponent<ElephantLiftPose>();
+            var carry = rig.GetComponent<RunnerCarryPose>();
+            var anchor = rig.transform.position;
+            actor.Sample(ActorAction.Idle, 0);
+            actor.Contact(default, default, 0, false);
+            var planted = lift ? new[] { lift.nearFoot, lift.farFoot } : rig
+                .GetComponentInChildren<SkinnedMeshRenderer>().bones
+                .Where(b => b.name == "RearR" || b.name == "RearL" || b.name == "ForeR" || b.name == "ForeL").ToArray();
+            if (id == "Giraffe") Assert.That(planted, Has.Length.EqualTo(4));
+            var rest = planted.Select(b => b.position).ToArray();
+
+            for (int i = 0; i <= 10; ++i)
+            {
+                float t = i * .1f;
+                var target = new Vector3(Mathf.SmoothStep(x0, x1, t),
+                    Mathf.SmoothStep(y0, y1, t) + .30f * Mathf.Sin(t * Mathf.PI), -.24f);
+                actor.Sample(ActorAction.Hold, t);
+                actor.Contact(target, default, t, true);
+                Assert.That(rig.transform.position, Is.EqualTo(anchor));
+                Assert.That(Vector3.Distance(curve.grip.position, rig.transform.TransformPoint(target)), Is.LessThan(.0002f));
+                for (int j = 0; j < planted.Length; ++j)
+                    Assert.That(Vector3.Distance(planted[j].position, rest[j]), Is.LessThan(.0002f), planted[j].name);
+                if (!carry) continue;
+
+                float length = 0;
+                for (int j = 1; j < curve.joints.Length; j++)
+                    length += Vector3.Distance(curve.joints[j - 1].position, curve.joints[j].position);
+                Assert.That(length, Is.InRange(.7f, 2.10f));
+                var support = target + carry.palmOffset;
+                support.y = Mathf.Max(support.y, curve.minimumHeight);
+                Assert.That(Vector3.Distance(carry.support.Last().position, rig.transform.TransformPoint(support)),
+                    Is.LessThan(.0002f));
+            }
+        }
+
         [UnityTest]
         public IEnumerator BuriedCopyKicksIndependentlyAndHasNoVisibleBeakOrExposedEyes()
         {
