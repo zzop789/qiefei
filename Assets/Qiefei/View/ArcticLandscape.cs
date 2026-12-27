@@ -6,75 +6,8 @@ namespace Qiefei
     // The landscape is made from repeatable painted ice shelves. Only the playable strip follows world metres.
     internal static class ArcticLandscape
     {
-        internal const float GroundWidth = 12f, RidgeWidth = 38f;
+        internal const float GroundWidth = 12f;
         static readonly Vector3 Front = Vector3.back;
-
-        // Single-faced mountain wedges keep the skyline legible as the slower parallax layers move.
-        internal static void Mountains(ArcticMesh m,bool distant,int variant)
-        {
-            float dx = variant==0 ? 0 : 2.9f;
-            // 冰蓝侧面与白色积雪分层，保持原有地平线、拼接宽度和深度。
-            int shadow = distant ? 0x8cb4cd : 0x6597b4;
-            int light = distant ? 0xb5d4df : 0x96c4dc;
-            int cap = distant ? 0xe8e9df : 0xe7f0e9;
-            int capBlue = distant ? 0xb9d5df : 0xaed4df;
-            for(int k=0;k<4;k++)
-            {
-                float x = k*10.8f-1.7f+(k%2==0?dx:-dx);
-                float y = distant ? 5.15f+(k%3)*1.63f : 1.74f+(k%3)*1.15f;
-                float w = 7.4f+k%2*2.2f;
-                Vector3 top=V(x,y), left=V(x-w,-.32f), right=V(x+w,-.32f);
-                Vector3 fold=V(x+w*.23f,-.32f,-.14f);
-                m.Face(left,top,fold,light,Front);
-                m.Face(top,right,fold,shadow,Front);
-                // 山体折面使变焦时的前后景移动清晰，又不会增加新的实体或碰撞体。
-                Vector3 foldA = Vector3.Lerp(top,fold,.58f) + V(0,0,-.05f);
-                Vector3 foldB = Vector3.Lerp(top,right,.49f) + V(0,0,-.11f);
-                Vector3 foldC = Vector3.Lerp(top,left,.61f) + V(0,0,-.12f);
-                m.Face(foldA,right+V(0,0,-.15f),foldB,distant ? 0x9bc3d7 : 0x77b0ce,Front);
-                m.Face(foldC,foldA,left+V(0,0,-.08f),distant ? 0xa4cddd : 0x85bdd4,Front);
-                m.Face(foldA,foldC,fold+V(0,0,-.05f),distant ? 0x9bc3d7 : 0x72a9c6,Front);
-                Vector3 lc=Vector3.Lerp(top,left,.42f), rc=Vector3.Lerp(top,right,.38f);
-                Vector3 mid=Vector3.Lerp(top,fold,.52f)+V(0,0,-.08f);
-                Vector3 tooth=Vector3.Lerp(top,left,.28f)+V(w*.15f,-.23f,-.06f);
-                m.Face(top+V(0,0,-.035f),lc+V(0,0,-.05f),tooth,cap,Front);
-                m.Face(top+V(0,0,-.035f),tooth,mid,cap,Front);
-                m.Face(top+V(0,0,-.035f),mid,rc+V(0,0,-.05f),capBlue,Front);
-            }
-            if (!distant)
-            {
-                for(int k=0;k<8;k++)
-                {
-                    float x = 1.5f + k*4.5f, y=.20f+.11f*(k%3);
-                    m.Stone(V(x,y,-.40f),V(3.6f,.40f+.18f*(k%3),.75f),0xa1c0c7,0,8,4);
-                }
-            }
-        }
-
-        internal static void Clouds(ArcticMesh m)
-        {
-            const int cloud=0xaaccd4, soft=0x98c5d1;
-            for(int k=0;k<6;k++)
-            {
-                float x = k*8.6f-14f, y=6.7f+Mathf.Sin(k*4.9f)*1.52f;
-                float w=2.4f+k%3*.85f;
-                m.Stone(V(x,y,.02f),V(w,.085f,.055f),soft,0,9,4);
-                m.Stone(V(x+w*.12f,y+.15f,0),V(w*.69f,.16f,.12f),cloud,0,9,4);
-                m.Stone(V(x-w*.12f,y+.22f,-.04f),V(w*.31f,.11f,.09f),cloud,0,9,4);
-            }
-        }
-
-        internal static void Sun(ArcticMesh m)
-        {
-            // Front-facing disc and warm reflection bands behind the distant peaks.
-            for(int k=0;k<40;k++)
-            {
-                float a=k*Mathf.PI/20,b=(k+1)*Mathf.PI/20;
-                m.Face(V(0,0),V(Mathf.Cos(a)*1.12f,Mathf.Sin(a)*1.12f),V(Mathf.Cos(b)*1.12f,Mathf.Sin(b)*1.12f),0xffda9a,Front);
-            }
-            m.Stone(V(.25f,-.79f,-.06f),V(2.65f,.075f,.11f),0xffe8bf,0,10,4);
-            m.Stone(V(-.18f,-.93f,-.07f),V(1.95f,.057f,.1f),0xffe8bf,0,10,4);
-        }
 
         static void Surface(ArcticMesh m,Vector3 a,Vector3 b,Vector3 c,Vector3 d,int ink)
         {
@@ -84,12 +17,12 @@ namespace Qiefei
         internal static void Ground(ArcticMesh m,SurfaceKind kind,int pattern)
         {
             bool ice=kind==SurfaceKind.Ice, soft=kind==SurfaceKind.Powder;
-            int top=ice?0x9dd7da:soft?0xffeee0:0xe4eeea;
-            int edge=ice?0x72bdc8:soft?0xd7c7ba:0xb8d6d8;
+            int top=ice?0x83b7be:soft?0xd3bba6:0xb4c4ca;
+            int edge=ice?0x72abb4:soft?0xb6a396:0x92abb9;
             // At 100 m/s two-metre repeated teeth advance a whole period per physics step.
             // Keep surface cues at the lip, with broad low-contrast irregular facets underneath.
-            int wall=ice?0x63a5c4:soft?0x78abbe:0x6ca7bc;
-            int facet=ice?0x85bad0:soft?0x98bfc8:0x8abbd1;
+            int wall=ice?0x61879b:soft?0x798d9b:0x6e889c;
+            int facet=ice?0x7498ac:soft?0x879ea9:0x829db1;
             for(int k=0;k<6;k++)
             {
                 float x=k*2f, xn=x+2;
@@ -106,8 +39,8 @@ namespace Qiefei
                 float pos=x+.40f+((k+pattern)%3)*.26f;
                 if (ice)
                 {
-                    m.Rod(V(pos,-.11f,-1.31f),V(pos+.57f,-.18f,-1.73f),.015f,.010f,0xd6eeea,5);
-                    m.Rod(V(pos+.57f,-.18f,-1.73f),V(pos+.38f,-.23f,-1.92f),.012f,.007f,0xd6eeea,5);
+                    m.Rod(V(pos,-.11f,-1.31f),V(pos+.57f,-.18f,-1.73f),.015f,.010f,0xb9d6d6,5);
+                    m.Rod(V(pos+.57f,-.18f,-1.73f),V(pos+.38f,-.23f,-1.92f),.012f,.007f,0xb9d6d6,5);
                 }
                 else
                 {
@@ -117,8 +50,8 @@ namespace Qiefei
                 }
             }
             // World-locked ice seams remain visible on long stretches between relay points.
-            int depth = ice ? 0x50899e : soft ? 0x638b98 : 0x5b8da0;
-            int seam = ice ? 0x669db1 : soft ? 0x7199a7 : 0x6897a7;
+            int depth = ice ? 0x567b8f : soft ? 0x617886 : 0x5b7689;
+            int seam = ice ? 0x61899e : soft ? 0x728898 : 0x68849a;
             float fold = 3.2f + pattern * 1.25f;
             float lip = -1.32f - .19f * ((pattern + 2) % 4);
             m.Face(V(0,-.37f,-2.43f), V(fold,-.36f,-2.43f),
@@ -139,12 +72,12 @@ namespace Qiefei
             if (pattern == 1 || pattern == 3) return;
             if(ice)
             {
-                Crystal(m,V(9.2f,0,2.22f),.63f,0x88c7ce);
-                Crystal(m,V(9.51f,0,2.21f),.36f,0xb3e5e1);
+                Crystal(m,V(9.2f,0,2.22f),.63f,0x7aabb5);
+                Crystal(m,V(9.51f,0,2.21f),.36f,0x99bec2);
             }
             else
             {
-                m.Stone(V(8.8f,0,2.25f),V(1.45f,.41f,.83f),0xb7d0d5,7,7,4);
+                m.Stone(V(8.8f,0,2.25f),V(1.45f,.41f,.83f),0x95aeb9,7,7,4);
                 m.Stone(V(8.72f,.10f,2.19f),V(1.23f,.26f,.76f),top,7,7,4);
                 m.Stone(V(9.57f,.02f,2.17f),V(.58f,.24f,.46f),top,-9,8,4);
             }
@@ -153,7 +86,7 @@ namespace Qiefei
         static void Crystal(ArcticMesh m,Vector3 p,float height,int ink)
         {
             m.Rod(p,p+V(.11f,height*.66f),height*.23f,height*.18f,ink,5);
-            m.Rod(p+V(.11f,height*.66f),p+V(.15f,height),height*.18f,.005f,0xc7ece6,5);
+            m.Rod(p+V(.11f,height*.66f),p+V(.15f,height),height*.18f,.005f,0xaac9ca,5);
         }
 
     }

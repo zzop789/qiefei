@@ -10,7 +10,7 @@ namespace Qiefei
     public sealed class ArcticStage : MonoBehaviour
     {
         // Keep enough overlapping tiles for the widest supported view and the receding depth layers.
-        const int TerrainSlots=23, RidgeSlots=9, ShelfPatterns=5;
+        const int TerrainSlots=23, RidgeSlots=5, ShelfPatterns=5;
         readonly Dictionary<string,Mesh> meshes = new Dictionary<string,Mesh>();
         readonly Transform[] terrain=new Transform[TerrainSlots];
         readonly Transform[] backRidges=new Transform[RidgeSlots], nearRidges=new Transform[RidgeSlots];
@@ -19,9 +19,9 @@ namespace Qiefei
         HeroPenguinVisual hero;
         SnowBatterVisual batter;
         readonly Transform[] clouds=new Transform[RidgeSlots];
-        Transform decor, sun, sky;
-        Material skyMaterial;
-        Texture2D skyGradient;
+        Transform decor, sky;
+        Material skyMaterial, cloudMaterial, backMaterial, nearMaterial;
+        static readonly int SunScreen = Shader.PropertyToID("_Sun");
         ArcticPalette palette;
         Camera film;
         ICourse course;
@@ -52,15 +52,7 @@ namespace Qiefei
             palette=new ArcticPalette();
             decor=Group(transform,"Expedition diorama");
             SetLightingAndCamera();
-            MakeSky();
-            sun=Part(decor,"Midnight sun",ArcticLandscape.Sun);
-            for (int i=0;i<RidgeSlots;i++)
-            {
-                clouds[i]=Part(decor,"Ribbon clouds",ArcticLandscape.Clouds);
-                int pattern=i%2;
-                backRidges[i]=Part(decor,"Distant peaks "+pattern,m=>ArcticLandscape.Mountains(m,true,pattern));
-                nearRidges[i]=Part(decor,"Glacier spurs "+pattern,m=>ArcticLandscape.Mountains(m,false,pattern));
-            }
+            MakeVista();
             for(int k=0;k<3;k++)
             for(int p=0;p<ShelfPatterns;p++)
             {
@@ -151,40 +143,28 @@ namespace Qiefei
             daylight.shadows=LightShadows.None;
         }
 
-        // A small generated sky texture paints a continuous sunrise without requiring a separate shader.
-        void MakeSky()
+        // Explicit back-to-front order keeps transparent edges soft at every field of view.
+        Material Layer(string name, int order, Mesh mesh, Transform[] tiles)
         {
-            const int w=384, h=192;
-            skyGradient=new Texture2D(w,h,TextureFormat.RGBA32,false) {
-                name="Polar dawn",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
-            };
-            // 蓝色顶光给白色尾流留出对比度，地表仍是明亮的雪面。
-            Color low=new Color32(208,220,209,255), middle=new Color32(133,196,207,255), high=new Color32(65,150,187,255);
-            Color dawn = new Color32(224,212,164,255);
-            var pixels = new Color32[w*h];
-            for(int j=0; j<h; j++)
-            {
-                float y = j/(h-1f);
-                Color gradient = y<.54f ? Color.Lerp(low,middle,y/.54f) : Color.Lerp(middle,high,(y-.54f)/.46f);
-                for(int i=0; i<w; i++)
-                {
-                    float u=(i/(w-1f)-.637f)*1.85f, v=y-.674f;
-                    float glow = Mathf.Exp(-29f*(u*u+v*v));
-                    pixels[j*w+i] = Color.Lerp(gradient, dawn, glow*.55f);
-                }
-            }
-            skyGradient.SetPixels32(pixels);
-            skyGradient.Apply(false,true);
-            skyMaterial=new Material(palette.Material){name="Sky gradient"};
-            skyMaterial.SetTexture("_BaseMap",skyGradient);
-            var skyMesh=new Mesh {name="Painted horizon"};
-            skyMesh.vertices=new[]{V(-.5f,-.5f),V(-.5f,.5f),V(.5f,.5f),V(.5f,-.5f)};
-            skyMesh.normals=new[]{Vector3.back,Vector3.back,Vector3.back,Vector3.back};
-            skyMesh.uv=new[]{new Vector2(0,0),new Vector2(0,1),new Vector2(1,1),new Vector2(1,0)};
-            skyMesh.triangles=new[]{0,1,2,0,2,3};
-            meshes.Add(skyMesh.name,skyMesh);
-            sky=FromMesh(decor,skyMesh.name,skyMesh);
-            sky.GetComponent<MeshRenderer>().sharedMaterial=skyMaterial;
+            var material = new Material(GameAssets.WinterLight) { name=name, renderQueue=2600+order };
+            meshes.Add(mesh.name,mesh);
+            for (int i=0; i<tiles.Length; i++)
+                tiles[i]=FromMesh(decor,name,mesh,material);
+            return material;
+        }
+
+        void MakeVista()
+        {
+            skyMaterial = new Material(GameAssets.WinterLight) { name="Winter sky", renderQueue=2600 };
+            var plane = new Mesh { name="Painted horizon" };
+            plane.vertices=new[]{V(-.5f,-.5f),V(-.5f,.5f),V(.5f,.5f),V(.5f,-.5f)};
+            plane.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
+            plane.triangles=new[]{0,1,2,0,2,3};
+            meshes.Add(plane.name,plane);
+            sky=FromMesh(decor,plane.name,plane,skyMaterial);
+            cloudMaterial=Layer("Ribbon clouds",1,WinterVista.Clouds(),clouds);
+            backMaterial=Layer("Distant peaks",2,WinterVista.Mountains(true),backRidges);
+            nearMaterial=Layer("Glacier spurs",3,WinterVista.Mountains(false),nearRidges);
         }
 
         // Only the gradient covers the current frustum. Scenery is laid out once at the resting
@@ -193,18 +173,20 @@ namespace Qiefei
         {
             float skyScale = lens.ScaleAt(48f);
             sky.localPosition=V(lens.FocusX+lens.ShiftX*skyScale,lens.ShiftY*skyScale,48);
-            sky.localScale=V(lens.HalfWidth*2.1f*skyScale,lens.HalfHeight*2.02f*skyScale,1);
+            sky.localScale=V(lens.HalfWidth*2f*skyScale,lens.HalfHeight*2f*skyScale,1);
             float solar = lens.RestScaleAt(40f);
             // 太阳避让右上角小地图，前后景仍采用各自深度的视差。
             float sunScale = solar * lens.RestHalfHeight / 8.3f;
             float sunDistance = solar * lens.RestHalfHeight / lens.HalfHeight;
-            sun.localPosition=V(lens.FocusX + (lens.ShiftX + lens.HalfWidth * .30f) * sunDistance,
-                (lens.ShiftY+.38f*lens.HalfHeight)*sunDistance,40);
-            sun.localScale=V(sunScale,sunScale,1);
-            // Wrap cloud and ridge tiles in layer space. A run can now cross many kilometres.
-            PositionStrip(clouds, lens, 34f, .035f, 51.6f, 0);
-            PositionStrip(backRidges, lens, 21f, .12f, ArcticLandscape.RidgeWidth, -.15f);
-            PositionStrip(nearRidges, lens, 11f, .34f, ArcticLandscape.RidgeWidth, -.11f);
+            Vector3 centerSun = film.WorldToViewportPoint(V(
+                lens.FocusX + (lens.ShiftX + lens.HalfWidth * .30f) * sunDistance,
+                (lens.ShiftY+.38f*lens.HalfHeight)*sunDistance,40));
+            float radius = 1.12f*sunScale/(2*lens.HalfHeight*lens.ScaleAt(40f));
+            skyMaterial.SetVector(SunScreen,new Vector4(centerSun.x,centerSun.y,radius/film.aspect,radius));
+
+            PositionStrip(clouds, lens, 34f, .035f, 0);
+            PositionStrip(backRidges, lens, 21f, .12f, -.15f);
+            PositionStrip(nearRidges, lens, 11f, .34f, -.11f);
 
             // Include the rear edge of the ice shelf so a wide lens never reveals a missing tile.
             float rear = lens.ScaleAt(3.8f);
@@ -229,19 +211,19 @@ namespace Qiefei
         // Convert repeat distances from illustrated metres to resting world depth. The origin
         // follows the player at each layer's parallax rate, independent of the zoom response.
         static void PositionStrip(Transform[] strip, DollyLens lens, float depth, float parallax,
-            float repeat, float bottom)
+            float bottom)
         {
             float resting = lens.RestScaleAt(depth);
             float scale = resting * lens.RestHalfHeight / 7f;
             float travel = lens.FocusX * parallax * resting;
-            float step = repeat * scale;
+            float step = WinterVista.Width * scale;
             int first = Mathf.FloorToInt(travel / step) - strip.Length / 2;
             for (int i = 0; i < strip.Length; i++)
             {
                 int index = first + i;
                 int slot = (index % strip.Length + strip.Length) % strip.Length;
                 var layer = strip[slot];
-                layer.localPosition = V(lens.FocusX + (index * step - travel), bottom * scale, depth + slot % 2 * .15f);
+                layer.localPosition = V(lens.FocusX + (index * step - travel), bottom * scale, depth);
                 layer.localScale = V(scale, scale, 1);
             }
         }
@@ -259,12 +241,12 @@ namespace Qiefei
             build(geometry); mesh=geometry.Finish(key); meshes.Add(key,mesh); return mesh;
         }
 
-        Transform FromMesh(Transform parent,string key,Mesh mesh)
+        Transform FromMesh(Transform parent,string key,Mesh mesh,Material material = null)
         {
             var node=Group(parent,key);
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=node.gameObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial=palette.Material;
+            renderer.sharedMaterial=material ? material : palette.Material;
             renderer.shadowCastingMode=ShadowCastingMode.Off;
             renderer.receiveShadows=false;
             return node;
@@ -292,7 +274,9 @@ namespace Qiefei
             relayActors?.Dispose();
             foreach(var mesh in meshes.Values) Destroy(mesh);
             if(skyMaterial) Destroy(skyMaterial);
-            if(skyGradient) Destroy(skyGradient);
+            if(cloudMaterial) Destroy(cloudMaterial);
+            if(backMaterial) Destroy(backMaterial);
+            if(nearMaterial) Destroy(nearMaterial);
             palette?.Dispose();
             if(decor) Destroy(decor.gameObject);
         }

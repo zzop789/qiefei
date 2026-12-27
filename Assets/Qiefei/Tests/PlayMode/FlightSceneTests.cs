@@ -85,6 +85,85 @@ namespace Qiefei.Tests
         }
 
         [UnityTest]
+        public IEnumerator MountainLayersMeetAcrossTilesAndKeepTheirOwnDepth()
+        {
+            var stage = game.GetComponent<ArcticStage>();
+            var filters = stage.GetComponentsInChildren<MeshFilter>();
+            float lastDepth = float.PositiveInfinity;
+            foreach (string layer in new[] { "Distant peaks", "Glacier spurs" })
+            {
+                var tiles = System.Array.FindAll(filters, f => f.name == layer);
+                Assert.Greater(tiles.Length, 1);
+                System.Array.Sort(tiles, (a,b) => a.transform.position.x.CompareTo(b.transform.position.x));
+                var mesh = tiles[0].sharedMesh;
+                Assert.AreSame(GameAssets.WinterLight, tiles[0].GetComponent<MeshRenderer>().sharedMaterial.shader);
+                float depth = tiles[0].transform.position.z;
+                Assert.That(depth, Is.InRange(1f,lastDepth-1f));
+                lastDepth = depth;
+                var vertices = mesh.vertices;
+                var colors = mesh.colors;
+                Assert.AreEqual(vertices.Length, colors.Length);
+                int end = System.Array.FindIndex(vertices, p => Mathf.Approximately(p.x,mesh.bounds.max.x));
+                Assert.Greater(end, 0);
+                for (int i=0; i<vertices.Length && vertices[i].x==0; i++)
+                {
+                    var a = tiles[0].transform.TransformPoint(vertices[end+i]);
+                    var b = tiles[1].transform.TransformPoint(vertices[i]);
+                    Assert.Less(Vector3.Distance(a,b), .001f);
+                    Assert.Less(Vector4.Distance(colors[i],colors[end+i]), .001f);
+                }
+                Assert.IsFalse(System.Array.Exists(colors, c => c.r>.96f && c.g>.96f && c.b>.96f));
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MusicFollowsBothSlidersAndPausesWithoutRewindingOnRetry()
+        {
+            var hud = game.GetComponent<FlightHud>();
+            var sources = game.GetComponents<AudioSource>();
+            var music = System.Array.Find(sources, s => s.clip == GameAssets.FlightMusic);
+            var actions = System.Array.Find(sources, s => s.outputAudioMixerGroup && s.outputAudioMixerGroup.name == "Contact");
+            Assert.IsNotNull(music);
+            Assert.IsNotNull(actions);
+            Assert.AreEqual("Music", music.outputAudioMixerGroup.name);
+            Assert.IsTrue(music.loop);
+            Assert.Zero(music.spatialBlend);
+            Assert.Greater(hud.MusicVolume, 0f);
+            float level = hud.Volume * hud.MusicVolume;
+            yield return WaitForState(() => Mathf.Approximately(music.volume, level), "music fade-in during Ready");
+            float before = actions.volume;
+            hud.SetMusicVolume(0f);
+            Assert.Zero(music.volume);
+            Assert.AreEqual(before, actions.volume);
+            hud.SetVolume(0f);
+            hud.SetMusicVolume(.4f);
+            Assert.Zero(music.volume);
+            Assert.Zero(actions.volume);
+            hud.SetVolume(.5f);
+            Assert.That(music.volume, Is.EqualTo(.2f).Within(.001f));
+            Assert.Positive(actions.volume);
+
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));
+            yield return WaitForPhase(RunPhase.Charging);
+            Assert.AreEqual(1f, music.pitch);
+            Assert.That(music.volume, Is.EqualTo(.2f).Within(.001f));
+            hud.PauseRequested();
+            yield return null;
+            Assert.IsFalse(music.isPlaying);
+            int pausedSample = music.timeSamples;
+            yield return null;
+            Assert.AreEqual(pausedSample, music.timeSamples);
+            hud.RestartRequested();
+            yield return WaitForPhase(RunPhase.Ready);
+            Assert.AreEqual(1, System.Array.FindAll(game.GetComponents<AudioSource>(),
+                s => s.clip == GameAssets.FlightMusic).Length);
+            Assert.That(music.volume, Is.EqualTo(.2f).Within(.001f));
+            Assert.IsTrue(music.isPlaying);
+            Assert.GreaterOrEqual(music.timeSamples, pausedSample);
+        }
+
+        [UnityTest]
         public IEnumerator FlightReadsBothTiltDirectionsFromTheKeyboard()
         {
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Space));

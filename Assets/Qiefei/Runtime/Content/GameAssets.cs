@@ -32,8 +32,10 @@ namespace Qiefei
         }
 
         public static Material StageMaterial => Require(Catalog.StageMaterial, nameof(ContentCatalog.StageMaterial));
+        public static Shader WinterLight => Require(Catalog.WinterLight, nameof(ContentCatalog.WinterLight));
         public static Material WakeMaterial => Require(Catalog.WakeMaterial, nameof(ContentCatalog.WakeMaterial));
         public static Font HudFont => Require(Catalog.HudFont, nameof(ContentCatalog.HudFont));
+        public static AudioClip FlightMusic => Require(Catalog.FlightMusic, nameof(ContentCatalog.FlightMusic));
         // Calls: 只共享导入资源。运行时材质由使用它的 HUD 创建和释放。
         public static Texture2D ChaseArt => Require(Catalog.ChaseArt, nameof(ContentCatalog.ChaseArt));
         public static Shader ChaseIce => Require(Catalog.ChaseIce, nameof(ContentCatalog.ChaseIce));

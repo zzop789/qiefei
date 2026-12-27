@@ -7,7 +7,7 @@ namespace Qiefei
     public sealed partial class FlightHud : MonoBehaviour
     {
         public Action PrimaryPressed, PrimaryReleased, RestartRequested, PauseRequested;
-        public Action<float> VolumeChanged;
+        public Action<float> VolumeChanged, MusicVolumeChanged;
         public Action SeedModeChanged;
         int seed;
         public RelayForecast Forecast { private get; set; }
@@ -37,7 +37,9 @@ namespace Qiefei
         public Vector2 ScoreOffsetPixels { private get; set; }
         public Vector2 BatterScreenPoint { private get; set; }
         public float PenguinScreenX { private get; set; }
-        public float Volume { get; private set; } = 0.8f;
+        const float DefaultVolume = .8f, DefaultMusicVolume = .3f;
+        public float Volume { get; private set; } = DefaultVolume;
+        public float MusicVolume { get; private set; } = DefaultMusicVolume;
 
         static readonly Color Ink = new Color32(13, 39, 57, 242);
         static readonly Color Paper = new Color32(250, 251, 239, 255);
