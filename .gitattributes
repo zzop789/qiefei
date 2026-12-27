@@ -47,3 +47,8 @@ docs/design/partners/*.mp4 binary
 docs/design/大飞企鹅-前方节点旗审阅.html binary
 docs/design/node-cues/*.zip binary
 docs/design/node-cues/*.mp4 binary
+*.ogg binary
+*.mp3 binary
+docs/design/大飞企鹅-冬日暖阳审阅.html binary
+docs/design/winter-sun/*.zip binary
+docs/design/winter-sun/*.mp4 binary
