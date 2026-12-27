@@ -2,6 +2,8 @@
 
 3D 横版游戏《大飞企鹅》的 Unity 6 工程。Windows Demo 已实现从雪人击飞、空中调姿、动物接力到落地结算的可玩回合。
 
+**设计研究 · 待试玩**　[特技与长颈鹿的取舍](docs/design/flight-rhythm.md) · [单文件审阅页](docs/design/大飞企鹅-飞行节奏与接力取舍审阅.html)　下载 HTML 后可离线观看原速接力、切换三条航线和六个释放角，另附 1,024 条赛道的试算与复核包。现行玩法和数值保持不变。
+
 ## 当前试玩 · 平飞、卷旗与触雪声
 
 [单文件审阅与五组声音对比](docs/design/大飞企鹅-平飞与卷旗审阅.html) · [13.5 秒画面对照](docs/design/flag-flight/comparison.mp4) · [38.4 秒完整实录](docs/design/flag-flight/flight.mp4) · [调参与验证](docs/design/flag-flight.md) · [复测材料](docs/design/flag-flight/evidence.zip)
