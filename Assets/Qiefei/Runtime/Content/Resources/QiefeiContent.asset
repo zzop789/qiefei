@@ -32,6 +32,12 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 3767221f63934a4fbd89b31f16d80638, type: 3}
   - {fileID: 2800000, guid: 162acbd793b94261ae3abedae99f4eea, type: 3}
   - {fileID: 2800000, guid: 3e1f16d3c001432891b1d65e53a4d4f7, type: 3}
+  flagCloth: {fileID: 4800000, guid: b0273d7dd4cb4fb49381ff6ce7ce924d, type: 3}
+  worldFlags:
+    Width: 1.5
+    Duration: 1.08
+    Lead: 8
+    Lift: 3.8
   rescueBadge: {fileID: 2800000, guid: 2ee75a7261be4df1af4ce1ce6b01c13a, type: 3}
   flightWake:
     FullSpeed: 115

@@ -132,7 +132,8 @@ namespace Qiefei
             Row(lines, nameof(ChaseTuning.NodeSpacing), false, ChasePrefix);
             EditorGUILayout.HelpBox("第一面旗立在一个间距处，之后等距。每 5 面同级旗合为 1 面高一级旗。间距独立于动物排布和伙伴位置。", MessageType.None);
             EditorGUILayout.HelpBox("左下显示前方 150 米的旗。右侧气泡的提示距离在资源目录的「镜头与撞击反馈」下修改，0 关闭气泡。气泡与小地图共用下方的数字弹跳。", MessageType.None);
-            if (GUILayout.Button("定位节点旗气泡距离和旗面素材")) ProjectNavigation.LocateNodeHint();
+            EditorGUILayout.HelpBox("在「地面旗与卷飞」调整场景旗的宽度、卷飞时长、前移和扬起高度。面板、地图和气泡的旗面尺寸不变。", MessageType.None);
+            if (GUILayout.Button("定位地面旗、卷飞、气泡距离和旗面素材")) ProjectNavigation.LocateNodeHint();
             EditorGUILayout.LabelField("伙伴救援", EditorStyles.boldLabel);
             Row(lines, nameof(SnowTuning.TrackEnabled), true);
             Row(lines, nameof(SnowTuning.ApproachMetres));

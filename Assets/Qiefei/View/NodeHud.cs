@@ -6,24 +6,27 @@ namespace Qiefei
     public sealed partial class FlightHud
     {
         public NodeProgress Nodes { get; private set; }
-        float pickupAt;
-        const float PickupSeconds = .58f;
+        float pickupAt, pickupHeight;
+        WorldFlagField worldFlags;
         public float PickupAge => Nodes.Count > 0 ? display.Time - pickupAt : -1f;
         public int PickupRank => NodeProgress.RankAt(Nodes.Count);
 
         // 到达节点即收旗。若一帧越过多个密集节点，数字全部入账，卷起最近一面。
-        void ReadNodes(RunFrame pose)
+        void ReadNodes(RunFrame pose, ChaseProjection view)
         {
             var next = new NodeProgress(pose.Distance, tuning.NodeSpacing);
-            if (next.Count > Nodes.Count)
+            bool crossed = next.Count > Nodes.Count;
+            if (crossed)
             {
                 float fraction = Mathf.InverseLerp(display.Distance, pose.Distance, next.Count * next.Spacing);
-                pickupAt = Mathf.Lerp(display.Time,pose.Time,fraction);
+                pickupAt = Mathf.Lerp(display.Time, pose.Time, fraction);
+                pickupHeight = Mathf.Lerp(display.Y, pose.Y, fraction);
             }
             Nodes = next;
+            worldFlags.Present(pose, view, Snow, Nodes, crossed, pickupAt, pickupHeight);
         }
 
-        // 接受物理像素坐标，旗杆和旗布在地面、面板、小地图三处等比例缩放。
+        // 接受物理像素坐标。面板和小地图各按界面尺寸缩放，场景旗独立使用米制模型。
         void FlagAt(float x, float y, float size, int rank, float alpha, float mast = 1.12f, float behind = 0)
         {
             if (alpha <= .001f || size <= 0) return;
@@ -34,46 +37,6 @@ namespace Qiefei
             Fill(new Rect(x-pole*.25f,top,Mathf.Max(.75f,pole*.5f),y-top),Opacity(Cloud,alpha));
             painter.Pennant(new Rect(x-size*.01f,top-size*.032f,size,size*.75f),rank,display.Time,alpha);
             Panel(new Rect(x-pole,top-pole,pole*2,pole*2),Opacity(Gold,alpha),pole/scale);
-        }
-
-        // 只枚举镜头内尚未拾取的旗。缩放由本帧飞行平面决定，角色回退不会重复捡旗。
-        void DrawGroundFlags()
-        {
-            if (projection.Span <= 0 || Nodes.Spacing <= 0) return;
-            float px = Screen.width / projection.Span;
-            float ground = projection.Ground * Screen.height;
-            float size = Mathf.Clamp(.9f*px,25*scale,48*scale);
-            int last = Mathf.FloorToInt((projection.Travel + (1-projection.Pivot)*projection.Span) / Nodes.Spacing);
-            // 新旗靠近伙伴时保留同一个旗脚，提高旗面，给雪坑和伙伴留空。
-            for (int n=Nodes.Count+1; n>0 && n<=last; n++)
-            {
-                float metres = n * Nodes.Spacing;
-                float x = projection.NodeX(metres)*Screen.width;
-                float near = Mathf.Abs(x - projection.Body.x*Screen.width);
-                float clear = Mathf.Max(Mathf.InverseLerp(size*.5f,size*1.6f,near),
-                    Mathf.InverseLerp(size,size*2.5f,ground-(1-projection.Body.y)*Screen.height));
-                float delta = Mathf.Abs(metres-Snow.Target);
-                bool partner = !Snow.Passed && Snow.Target>0 && delta<1.6f;
-                float mast = partner ? 2.56f : 1.70f;
-                // 旗脚仍落在节点，挡在它前面的是伙伴和雪堆。避免把杆投在伙伴的背上。
-                float behind = partner ? (delta<.87f ? 1.27f : .33f)*px : 0;
-                float alpha = Mathf.Lerp(.34f,1,clear);
-                if (!partner) Panel(new Rect(x-size*.29f,ground-size*.058f,size*.65f,size*.108f),Opacity(Ink,alpha*.34f),2);
-                FlagAt(x,ground,size,NodeProgress.RankAt(n),alpha,mast,behind);
-            }
-            // 过线后的旗沿尾流向后卷起。角色的速度不改变可读时间，暂停不漂移。
-            float u = PickupAge / PickupSeconds;
-            if (u < 0 || u >= 1) return;
-            float rise = 1-(1-u)*(1-u)*(1-u);
-            bool together = Snow.Target>0 && Mathf.Abs(Nodes.Count*Nodes.Spacing-Snow.Target)<15;
-            float left = projection.Pivot*Screen.width - ((together ? 5.2f : 2.1f)*rise + u*u*3.2f)*px;
-            float lift = Mathf.Min(height*.25f*scale,((together ? 1.8f : 2.9f)*rise + .52f*Mathf.Sin(5*u))*px);
-            float angle = -38*Mathf.Sin(3.4f*u) - 44*u;
-            var saved = GUI.matrix;
-            GUIUtility.RotateAroundPivot(angle,new Vector2(left,ground-lift));
-            FlagAt(left,ground-lift,size*(1-.39f*u),PickupRank,1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.46f,1,u)),
-                Mathf.Lerp(1.70f,1.0f,rise));
-            GUI.matrix = saved;
         }
 
         // 先画高阶旗，再画余数。极长航程允许两排，旁边的读数始终是原始节点数。

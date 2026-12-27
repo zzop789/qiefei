@@ -108,6 +108,14 @@ namespace Qiefei
             if (!catalog.ChaseArt || catalog.ChaseArt.width != 1024 || catalog.ChaseArt.height != 1024 ||
                 !catalog.ChaseIce || ShaderUtil.ShaderHasError(catalog.ChaseIce))
                 throw new BuildFailedException("检查 QiefeiContent 的追逐图集与着色器。");
+            if (!catalog.FlagCloth || catalog.WorldFlags == null)
+                throw new BuildFailedException("检查 QiefeiContent 的场景旗布着色器和卷飞参数。");
+            if (ShaderUtil.ShaderHasError(catalog.FlagCloth))
+            {
+                foreach (var issue in ShaderUtil.GetShaderMessages(catalog.FlagCloth))
+                    Debug.LogError($"WorldFlag.shader ({issue.line}) {issue.message}");
+                throw new BuildFailedException("场景旗布着色器编译失败。");
+            }
             if (!catalog.RescueBadge || catalog.FlagKinds < 2)
                 throw new BuildFailedException("QiefeiContent 需要伙伴救援标志以及普通和进阶旗面。");
             for (int rank = 0; rank < catalog.FlagKinds; rank++)

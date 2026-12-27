@@ -28,6 +28,8 @@ namespace Qiefei
             display = default;
             Nodes = new NodeProgress(0,tuning.NodeSpacing);
             pickupAt = -1;
+            pickupHeight = 0;
+            worldFlags?.Reset();
             CancelSlider();
             soundOpen = false;
         }
@@ -35,7 +37,7 @@ namespace Qiefei
         // 使用同一次插值的分数、相机和模型。主动暂停不重复推进动效。
         public void ShowFlight(RunFrame pose, ChaseProjection view)
         {
-            ReadNodes(pose);
+            ReadNodes(pose, view);
             display = pose;
             projection = view;
             Chase = new ChaseReading(pose, Snow, tuning ?? defaults, snowStyle == null || snowStyle.TrackEnabled > 0);
@@ -260,6 +262,12 @@ namespace Qiefei
         }
 
         // 材质按场景释放，不能 Destroy 共享图集或字体。
-        void OnDestroy() => painter?.Dispose();
+        void OnDisable() => worldFlags?.Reset();
+
+        void OnDestroy()
+        {
+            worldFlags?.Dispose();
+            painter?.Dispose();
+        }
     }
 }

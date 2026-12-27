@@ -27,6 +27,15 @@ namespace Qiefei
         [SerializeField, Min(0f)] float attackSeconds = 0.08f, releaseSeconds = 0.12f, rollPulseSeconds = 0.03f;
         [SerializeField, Min(0f)] float speedFilterSeconds = 0.125f;
 
+        [Header("声层衔接")]
+        [SerializeField, InspectorName("风与雪交叠（秒）"), Range(.05f, .42f)]
+        [Tooltip("离开稳飞或滑行时旧声层的衰减时间常数。新声层同时按原有渐入速度接上。")]
+        float tailSeconds = .19f;
+        [SerializeField, InspectorName("音高过渡（秒）"), Range(.01f, .25f)] float pitchSeconds = .092f;
+        [SerializeField, InspectorName("接触让位（秒）"), Range(.01f, .1f)] float duckAttackSeconds = .038f;
+        [SerializeField, InspectorName("暂停与恢复淡化（秒）"), Range(.03f, .25f)] float pauseSeconds = .085f;
+        [SerializeField, InspectorName("触雪响度"), Range(0, 1)] float landingGain = .94f;
+
         // Named slots avoid relying on a designer remembering the order of a clip array.
         [System.Serializable] sealed class LoopClips
         {
@@ -63,14 +72,16 @@ namespace Qiefei
         readonly AudioSource[] beds = new AudioSource[WindClipLibrary.LoopCount];
         WindClipLibrary library;
         readonly WindSignalMap mix = new WindSignalMap();
-        readonly float[] gains = new float[WindClipLibrary.LoopCount];
+        readonly WindVoice[] voices = new WindVoice[WindClipLibrary.LoopCount];
         AudioSource effects, comic;
         AudioClip comicClip;
         [SerializeField, Range(0f, 1f)] float comicGain = 0.38f;
         [SerializeField] bool muteComic;
         [SerializeField, Range(0f, 1f)] float impactDuckDepth = 0.42f;
         [SerializeField, Min(0.01f)] float duckRecoverySeconds = 0.13f;
-        float duck;
+        WindContact contact;
+        WindFader fader;
+        bool suspended;
         bool comicRequested;
         float master = 0.8f;
         float rushGain = 1f;
@@ -90,9 +101,10 @@ namespace Qiefei
             effects = NewSource(false, "Contact");
             // Warm the chosen one-shots during setup so the first bat hit adds no synthesis work.
             for (int i = 0; i < WindClipLibrary.CueCount; i++) GetAction((EventKind)i);
+            fader = default;
             active = true;
             if (comicRequested) EnableComicLayer();
-            SetVolume(master);
+            ApplyLevels();
         }
 
         AudioSource NewSource(bool loop, string bus)
@@ -116,7 +128,7 @@ namespace Qiefei
             speedScale = 28f / Mathf.Max(1f, launchReference);
             snow = proximity ?? new SnowTuning();
             rushGain = chase?.RushGain ?? 1f;
-            gains[WindClipLibrary.Slot(WindLayer.Skim)] = 0f;
+            voices[WindClipLibrary.Slot(WindLayer.Skim)] = default;
             air = Mathf.Clamp01(levels[0]);
             steady = Mathf.Clamp01(levels[1]);
             roll = Mathf.Clamp01(levels[2]);
@@ -124,7 +136,7 @@ namespace Qiefei
             braking = Mathf.Clamp01(levels[4]);
             ground = Mathf.Clamp01(levels[5]);
             actions = Mathf.Clamp01(levels[6]);
-            SetVolume(master);
+            ApplyLevels();
         }
 
         // The funny presentation opts in; the independent Comic bus can be muted during play.
@@ -134,7 +146,7 @@ namespace Qiefei
             if (!active || comic != null) return;
             comicClip = library.GetComic();
             comic = NewSource(false, "Comic");
-            SetVolume(master);
+            ApplyLevels();
         }
 
         public bool ComicEnabled => comicRequested;
@@ -142,7 +154,7 @@ namespace Qiefei
         public void SetComicMuted(bool value)
         {
             muteComic = value;
-            SetVolume(master);
+            ApplyLevels();
         }
 
         // Scene components have no guaranteed Awake order. Store the setting even if App calls
@@ -150,11 +162,29 @@ namespace Qiefei
         public void SetVolume(float amount)
         {
             master = Mathf.Clamp01(amount);
+            ApplyLevels();
+        }
+
+        void ApplyLevels()
+        {
             if (!active) return;
+            float volume = fader.Output * master;
             for (int i = 0; i < beds.Length; i++)
-                beds[i].volume = Audible(WindClipLibrary.Layer(i)) ? gains[i] * master * (1f - duck) : 0f;
-            effects.volume = Audible(WindLayer.Actions) ? actions * master : 0f;
-            if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? master * comicGain : 0f;
+                beds[i].volume = Audible(WindClipLibrary.Layer(i)) ? voices[i].Gain * volume * (1 - contact.Duck) : 0f;
+            effects.volume = Audible(WindLayer.Actions) ? actions * volume : 0f;
+            if (comic != null) comic.volume = Audible(WindLayer.Comic) && !muteComic ? volume * comicGain : 0f;
+        }
+
+        void Update()
+        {
+            if (!active || !fader.Step(wasPaused, Time.unscaledDeltaTime, pauseSeconds)) return;
+            ApplyLevels();
+            if (!wasPaused || !fader.Silent || suspended) return;
+            // Wait for silence before parking the loops. A rapid pause/resume reverses the same ramp.
+            foreach (var bed in beds) bed.Pause();
+            effects.Stop();
+            if (comic != null) comic.Stop();
+            suspended = true;
         }
 
         bool Audible(WindLayer channel) => solo == WindLayer.All || solo == channel;
@@ -181,24 +211,22 @@ namespace Qiefei
             {
                 wasPaused = paused;
                 mix.ResetTracking();
-                foreach (var bed in beds)
+                if (!paused && suspended)
                 {
-                    if (paused) bed.Pause();
-                    else bed.UnPause();
+                    foreach (var bed in beds) bed.UnPause();
+                    suspended = false;
                 }
-                if (paused) { effects.Stop(); if (comic != null) comic.Stop(); }
             }
             if (paused) return;
-            SetVolume(master);
-            duck *= 1f - WindSignalMap.Response(dt, duckRecoverySeconds);
 
             if (mix.ClockRestarted(f.Time))
             {
-                // A restart discards tails and impulses belonging to the previous attempt.
+                // Retry discards the previous attempt, including its contact and fade state.
                 effects.Stop();
                 if (comic != null) comic.Stop();
-                duck = 0f;
-                System.Array.Clear(gains, 0, gains.Length);
+                contact = default;
+                fader = default;
+                System.Array.Clear(voices, 0, voices.Length);
                 mix.ResetTracking();
             }
             bool impulse = false;
@@ -208,16 +236,17 @@ namespace Qiefei
                 {
                     RunEvent cue = events[i];
                     if (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Release) impulse = true;
-                    if (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Catch || cue.Kind == EventKind.Land)
-                        duck = Mathf.Max(duck, impactDuckDepth * Mathf.Clamp01(cue.Strength));
-                    if (comic != null && comic.volume > 0f && (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Release))
+                    contact.Trigger(cue.Kind, cue.Strength, impactDuckDepth);
+                    if (comic != null && !muteComic && master > 0 && Audible(WindLayer.Comic) &&
+                        (cue.Kind == EventKind.Hit || cue.Kind == EventKind.Release))
                         comic.PlayOneShot(comicClip);
-                    if (effects.volume > 0f)
+                    if (master > 0 && actions > 0 && Audible(WindLayer.Actions))
                     {
                         float strength01 = Mathf.Clamp01(cue.Strength);
                         float gain = Mathf.Clamp01(impactToGain.Evaluate(strength01));
                         // 冲刺不压低原有风声，不播挥棒或搞笑敲击。
                         if (cue.Kind == EventKind.SnowBurst) gain *= rushGain;
+                        if (cue.Kind == EventKind.Land) gain *= landingGain * contact.TouchLevel;
                         if (gain > 0) effects.PlayOneShot(GetAction(cue.Kind), gain);
                     }
                 }
@@ -226,6 +255,7 @@ namespace Qiefei
             // Flow: sample the same committed frame for high wind, the low pass and actual sliding.
             mix.Sample(f, impulse, speedToIntensity, speedFilterSeconds, speedScale, snow, rushGain);
             float mixTime = Mathf.Clamp(dt, 0f, 0.12f);
+            contact.Step(f, mixTime, duckAttackSeconds, duckRecoverySeconds);
             Apply(WindLayer.Air, air, mixTime);
             Apply(WindLayer.Steady, steady, mixTime);
             Apply(WindLayer.Roll, roll, mixTime);
@@ -233,6 +263,7 @@ namespace Qiefei
             Apply(WindLayer.Brake, braking, mixTime);
             Apply(WindLayer.Ground, ground, mixTime);
             Apply(WindLayer.Skim, snow.SkimGain, mixTime);
+            ApplyLevels();
         }
 
         void Apply(WindLayer layer, float level, float dt)
@@ -246,25 +277,28 @@ namespace Qiefei
                 source.clip = clip;
                 source.Play();
             }
-            // Fast roll pulses use their own response; leaving the layer uses the common release.
-            float seconds = gain > gains[index] ? attackSeconds : releaseSeconds;
+            ref WindVoice voice = ref voices[index];
+            float seconds = gain > voice.Gain ? attackSeconds : releaseSeconds;
+            // Keep roll pulses legible. Only the broad textures overlap into the next surface.
             if (layer == WindLayer.Roll && gain > 0f) seconds = rollPulseSeconds;
-            // End the air texture promptly on contact even with a very long designer-selected fade.
+            if (gain <= 0 && (layer == WindLayer.Air || layer == WindLayer.Steady || layer == WindLayer.Ground))
+                seconds = Mathf.Max(releaseSeconds, tailSeconds);
             if (layer == WindLayer.Skim)
-                seconds = gain > 0 ? snow.SkimResponseSeconds : Mathf.Min(.055f, snow.SkimResponseSeconds);
-            gains[index] = Mathf.Lerp(gains[index], gain, WindSignalMap.Response(dt, seconds));
-            source.volume = Audible(layer) ? gains[index] * master * (1f - duck) : 0f;
-            source.pitch = pitch;
+                seconds = gain > 0 ? snow.SkimResponseSeconds : Mathf.Clamp(snow.SkimResponseSeconds, .08f, .12f);
+            voice.Step(gain, pitch, dt, seconds, pitchSeconds);
+            if (voice.Pitch > 0) source.pitch = voice.Pitch;
         }
 
         void OnDisable()
         {
             if (!active) return;
             foreach (var bed in beds) bed.Stop();
-            System.Array.Clear(gains, 0, gains.Length);
+            System.Array.Clear(voices, 0, voices.Length);
             effects.Stop();
             if (comic != null) comic.Stop();
-            duck = 0f;
+            contact = default;
+            fader = default;
+            suspended = false;
             mix.ResetTracking();
         }
 
@@ -277,7 +311,7 @@ namespace Qiefei
                 {
                     bed.volume = 0f;
                     bed.Play();
-                    if (wasPaused) bed.Pause();
+                    if (wasPaused) { bed.Pause(); suspended = true; }
                 }
             }
         }

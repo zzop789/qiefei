@@ -102,7 +102,7 @@ namespace Qiefei
             PenguinScreenX = film.WorldToScreenPoint(V(f.X, f.Y, DollyLens.FlightPlaneZ)).x;
             PositionLandscape(pose.Lens);
             snow.Present(f, pose.Lens);
-            hero.Present(f, pose.ImpactOffset, wakeSettings);
+            hero.Present(f, pose.ImpactOffset, wakeSettings, film);
             ChaseProjection = new ChaseProjection(film.WorldToViewportPoint(hero.Body),
                 film.WorldToViewportPoint(hero.Tail), hero.Silhouette * .5f / pose.HalfHeight,
                 pose.Lens, f.X - settings.PivotUp, snow.Project(film));
