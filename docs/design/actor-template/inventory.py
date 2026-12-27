@@ -41,7 +41,7 @@ def signature(value) -> str:
 
 def digest(path: Path) -> str:
     # Git checkouts with different core.autocrlf settings must produce the same revision.
-    if path.suffix.lower() in {".cs", ".prefab", ".meta", ".controller", ".txt", ".anim", ".mat", ".asset"}:
+    if path.suffix.lower() in {".cs", ".shader", ".prefab", ".meta", ".controller", ".txt", ".anim", ".mat", ".asset"}:
         with path.open("rb") as stream:
             if path.suffix != ".asset" or stream.read(5) == b"%YAML":
                 return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
